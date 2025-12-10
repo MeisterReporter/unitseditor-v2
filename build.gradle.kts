@@ -1,13 +1,12 @@
 plugins {
     java
     application
-    id("org.javamodularity.moduleplugin") version "1.8.15"
     id("org.openjfx.javafxplugin") version "0.0.13"
     id("org.beryx.jlink") version "2.25.0"
 }
 
 group = "org.rawedit"
-version = "1.0-SNAPSHOT"
+version = "2.0 Alpha"
 
 repositories {
     mavenCentral()
@@ -26,18 +25,19 @@ tasks.withType<JavaCompile> {
 }
 
 application {
-    mainModule.set("org.rawedit.unitseditor2")
-    mainClass.set("org.rawedit.unitseditor2.HelloApplication")
+    mainClass.set("org.rawedit.unitseditor.UnitsEditorApplication")
 }
 
 javafx {
     version = "21.0.6"
-    modules = listOf("javafx.controls", "javafx.fxml")
+    modules = listOf("javafx.controls", "javafx.fxml", "javafx.web", "javafx.swing")
 }
 
 dependencies {
     // JavaFX
     implementation("org.controlsfx:controlsfx:11.2.2")
+
+    implementation("net.raumzeitfalle.fx:scenic-view:11.0.2")
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")

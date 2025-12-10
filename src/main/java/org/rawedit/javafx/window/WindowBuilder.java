@@ -42,6 +42,10 @@ public class WindowBuilder {
      */
     public static String ICON_PATH = "";
     /**
+     * The default CSS file which is applied to all windows. With a leading "/".
+     */
+    public static String DEFAULT_CSS = "/org/rawedit/unitseditor/assets/css/islands-dark.css";
+    /**
      * The primary color accent of the application. This color can be a hex value, rgba or CSS color name. It will only
      * affect windows created after changing.
      */
@@ -102,7 +106,6 @@ public class WindowBuilder {
      *
      * @param width  The width of the window
      * @param height The height of the window
-     *
      * @return The center position of the screen as an array with the x and y coordinates.
      */
     public static double[] centerWindow(double width, double height) {
@@ -127,7 +130,6 @@ public class WindowBuilder {
      * Create and show the window.
      *
      * @return The controller as object or null if the creation failed.
-     *
      * @throws IllegalArgumentException If the provided layout file is empty or null
      */
     public Object create() {
@@ -156,6 +158,8 @@ public class WindowBuilder {
             return null;
         }
 
+        // Add Default Style
+        scene.getStylesheets().add(loadCSS(DEFAULT_CSS));
         // Load optional style files
         if (styleFiles != null) {
             for (String style : styleFiles) {
@@ -240,7 +244,6 @@ public class WindowBuilder {
      * Modify the title of the window.
      *
      * @param title The new title of the window
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setTitle(String title) {
@@ -252,7 +255,6 @@ public class WindowBuilder {
      * Set the layout file, which is required.
      *
      * @param layoutFile The new layout file. No leading "/".
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setLayoutFile(String layoutFile) {
@@ -263,8 +265,7 @@ public class WindowBuilder {
     /**
      * Set additional style files with a resource relative path.
      *
-     * @param styleFiles The style files
-     *
+     * @param styleFiles The style files, with leading '/'.
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setStyleFiles(String... styleFiles) {
@@ -276,7 +277,6 @@ public class WindowBuilder {
      * Set additional arguments which the {@link BaseWindow} class can read.
      *
      * @param args The arguments
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setArgs(Object... args) {
@@ -288,7 +288,6 @@ public class WindowBuilder {
      * Set the minimum height of the window.
      *
      * @param minHeight The new minimum height.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setMinHeight(double minHeight) {
@@ -300,7 +299,6 @@ public class WindowBuilder {
      * Set the maximum height of the window.
      *
      * @param maxHeight The new maximum height.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setMaxHeight(double maxHeight) {
@@ -312,7 +310,6 @@ public class WindowBuilder {
      * Set the minimum height of the window.
      *
      * @param minWidth The new minimum width.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setMinWidth(double minWidth) {
@@ -324,7 +321,6 @@ public class WindowBuilder {
      * Set the maximum height of the window.
      *
      * @param maxWidth The new maximum width.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setMaxWidth(double maxWidth) {
@@ -336,7 +332,6 @@ public class WindowBuilder {
      * Sets whether the window should be opened maximized.
      *
      * @param openMaximized If true the window will be opened maximized.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setOpenMaximized(boolean openMaximized) {
@@ -348,7 +343,6 @@ public class WindowBuilder {
      * Sets the flag for the window to launch at the previous window position. The default value is {@code true}.
      *
      * @param launchAtPreviousPosition If true the new window will launch at the previous position.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setLaunchAtPreviousPosition(boolean launchAtPreviousPosition) {
@@ -360,7 +354,6 @@ public class WindowBuilder {
      * Sets the flag for the window to use a custom title bar. The default value is {@code false}.
      *
      * @param customTitleBar If true the window will have no title bar and you have to add it yourself.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setCustomTitleBar(boolean customTitleBar) {
@@ -372,7 +365,6 @@ public class WindowBuilder {
      * Sets whether the window should be resizable.
      *
      * @param allowResizing If true the window will be resizable.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setAllowResizing(boolean allowResizing) {
@@ -384,7 +376,6 @@ public class WindowBuilder {
      * Set the resource bundle for the window file.
      *
      * @param resourceBundle The path to the resource bundle.
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setResourceBundle(String resourceBundle) {
@@ -397,7 +388,6 @@ public class WindowBuilder {
      * controller, scene and stage references.
      *
      * @param callback The callback
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setCallback(WindowCreationCallback callback) {
@@ -410,7 +400,6 @@ public class WindowBuilder {
      *
      * @param x The x position from the top left corner
      * @param y The y position from the top left corner
-     *
      * @return A reference of the builder to chain functions.
      */
     public WindowBuilder setStagePosition(double x, double y) {
@@ -427,9 +416,7 @@ public class WindowBuilder {
      * Load the FXML Layout file from the resource folder.
      *
      * @param fxml The path to the layout file with extension
-     *
      * @return The {@link FXMLLoadResult} constructed from the FXML file.
-     *
      * @throws IOException If the file could not be found.
      */
     private FXMLLoadResult loadFXML(String fxml, String bundle) throws IOException {
@@ -444,7 +431,6 @@ public class WindowBuilder {
      * Load a CSS file from the resource folder.
      *
      * @param css The path with extension
-     *
      * @return The external path to the CSS file
      */
     private String loadCSS(String css) {

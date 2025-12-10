@@ -2,8 +2,10 @@ package org.rawedit.unitseditor;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
+import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.unitseditor.window.MainWindow;
+import org.scenicview.ScenicView;
 
 public class UnitsEditorApplication extends Application {
 

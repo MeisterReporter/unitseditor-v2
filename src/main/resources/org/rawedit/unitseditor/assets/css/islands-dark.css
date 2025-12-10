@@ -1,102 +1,311 @@
-/* islands-dark.css - IntelliJ Islands Dark Theme für JavaFX */
+/* islands-dark.css - IntelliJ Islands Dark Theme for JavaFX */
+
+/* ================================================================================
+   ROOT VARIABLES
+   ================================================================================
+   Component: Root container - applies to all JavaFX nodes
+
+   This selector sets global color variables that are inherited by all components.
+   These variables can be referenced throughout the stylesheet using their names.
+
+   Available root selectors:
+   - .root                    : Main root container
+   - .root:disabled          : Disabled state
+
+   Common properties you can add:
+   - -fx-font-family         : Default font family
+   - -fx-font-size           : Default font size
+   - -fx-cursor              : Default cursor style
+   ================================================================================ */
 
 .root {
-    /* Hauptfarben */
-    -fx-base: #2B2D30;
-    -fx-background: #1E1F22;
-    -fx-control-inner-background: #2B2D30;
-    -fx-control-inner-background-alt: #313438;
+    /* Base colors - foundation for all components */
+    -fx-base: #1E1F22; /* Primary base color for controls */
+    -fx-background: #2B2D30; /* Main background color */
+    -fx-control-inner-background: #2B2D30; /* Interior background of input controls */
+    -fx-control-inner-background-alt: #313438; /* Alternate background for striped patterns */
 
-    /* Akzentfarben */
-    -fx-accent: #3574F0;
-    -fx-default-button: #3574F0;
-    -fx-focus-color: #3574F0;
-    -fx-faint-focus-color: #3574F022;
+    /* Accent colors - used for interactive elements */
+    -fx-accent: #3574F0; /* Primary accent color (blue) */
+    -fx-default-button: #3574F0; /* Default button color */
+    -fx-focus-color: #3574F0; /* Focus indicator color */
+    -fx-faint-focus-color: #3574F022; /* Semi-transparent focus color */
 
-    /* Textfarben */
-    -fx-text-base-color: #BCBEC4;
-    -fx-text-fill: #BCBEC4;
-    -fx-text-inner-color: #BCBEC4;
-    -fx-prompt-text-fill: #6C707E;
+    /* Text colors */
+    -fx-text-base-color: #BCBEC4; /* Base text color */
+    -fx-text-fill: #BCBEC4; /* Default text fill color */
+    -fx-text-inner-color: #BCBEC4; /* Text color inside controls */
+    -fx-prompt-text-fill: #6C707E; /* Placeholder/prompt text color */
 
-    /* Auswahlfarben */
-    -fx-selection-bar: #2C5096;
-    -fx-selection-bar-non-focused: #3E4347;
+    /* Selection colors */
+    -fx-selection-bar: #2C5096; /* Selected item background (focused) */
+    -fx-selection-bar-non-focused: #3E4347; /* Selected item background (unfocused) */
 
-    /* Rahmen */
-    -fx-box-border: #43454A;
-    -fx-text-box-border: #43454A;
-    -fx-shadow-highlight-color: transparent;
+    /* Border colors */
+    -fx-box-border: #43454A; /* Standard border color */
+    -fx-text-box-border: #43454A; /* Text input border color */
+    -fx-shadow-highlight-color: transparent; /* Removes default shadow highlights */
 
-    /* Hover-Effekte */
-    -fx-hover-base: #353739;
+    /* Hover effects */
+    -fx-hover-base: #353739; /* Base color for hover states */
 }
 
-/* Buttons */
+/* ================================================================================
+   BUTTONS
+   ================================================================================
+   Component: Button control (javafx.scene.control.Button)
+
+   Styles all button types including standard buttons, default buttons, and cancel buttons.
+   Uses transparent borders with fixed 2px width to prevent layout shifts on focus.
+
+   Available button selectors:
+   - .button                  : Base button style
+   - .button:hover            : Mouse hover state
+   - .button:pressed          : Button pressed/active state
+   - .button:focused          : Keyboard focus state
+   - .button:disabled         : Disabled state
+   - .button:default          : Default button (usually "OK" or primary action)
+   - .button:cancel           : Cancel button
+   - .button:armed            : Button armed (mouse down but not yet released)
+
+   Sub-components you can style:
+   - .button .text            : Button text label
+   - .button .graphic         : Button icon/graphic
+
+   Common properties to customize:
+   - -fx-font-weight          : Button text weight
+   - -fx-font-size            : Button text size
+   - -fx-cursor               : Cursor style on hover
+   - -fx-effect               : Drop shadow or other effects
+   ================================================================================ */
+
 .button {
     -fx-background-color: #3C3F41;
     -fx-text-fill: #BCBEC4;
-    -fx-border-color: #5E6060;
-    -fx-border-width: 1px;
-    -fx-background-radius: 4px;
-    -fx-border-radius: 4px;
+    -fx-border-color: transparent; /* Transparent border (becomes visible on focus) */
+    -fx-border-width: 2px; /* Fixed width prevents layout shift */
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
     -fx-padding: 5px 14px;
+    -fx-background-insets: 0; /* Aligns background with border */
+    -fx-border-insets: 0; /* Aligns border with background */
 }
 
 .button:hover {
     -fx-background-color: #4C5052;
+    -fx-border-color: transparent;
 }
 
 .button:pressed {
     -fx-background-color: #2D2F30;
+    -fx-border-color: transparent;
 }
 
 .button:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: #3574F0; /* Blue border appears on keyboard focus */
     -fx-border-width: 2px;
 }
 
 .button:default {
-    -fx-background-color: #3574F0;
+    -fx-background-color: #3574F0; /* Blue background for primary actions */
     -fx-text-fill: white;
+    -fx-border-color: transparent;
 }
 
 .button:default:hover {
     -fx-background-color: #4580F6;
 }
 
-/* TextFields und TextArea */
+.button:default:focused {
+    -fx-border-color: #5A8FF8; /* Lighter blue border for focused default button */
+}
+
+/* ================================================================================
+   TOGGLE BUTTON
+   ================================================================================ */
+
+.toggle-button {
+    -fx-background-color: #3C3F41;
+    -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent; /* Transparent border (becomes visible on focus) */
+    -fx-border-width: 2px; /* Fixed width prevents layout shift */
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 5px 14px;
+    -fx-background-insets: 0; /* Aligns background with border */
+    -fx-border-insets: 0; /* Aligns border with background */
+}
+
+.toggle-button:hover {
+    -fx-background-color: #4C5052;
+    -fx-border-color: transparent;
+}
+
+/* If the button is pressed */
+.toggle-button:selected {
+    -fx-background-color: #2C5096;
+    -fx-text-fill: white;
+    -fx-border-color: #2C5096;
+    -fx-border-width: 2px;
+}
+
+.toggle-button:selected:hover {
+    -fx-background-color: #335089;
+}
+
+/* ================================================================================
+   TEXT INPUT FIELDS
+   ================================================================================
+   Components: TextField, TextArea, PasswordField
+
+   Styles all text input controls with consistent rounded corners and focus behavior.
+   Fixed 2px border width prevents layout shifts when gaining focus.
+
+   Available TextField selectors:
+   - .text-field              : Base text field
+   - .text-field:focused      : Keyboard focus state
+   - .text-field:disabled     : Disabled state
+   - .text-field:readonly     : Read-only state
+
+   Available TextArea selectors:
+   - .text-area               : Base text area
+   - .text-area:focused       : Keyboard focus state
+   - .text-area .content      : The content pane inside TextArea
+   - .text-area .scroll-pane  : The scroll pane inside TextArea
+
+   Available PasswordField selectors:
+   - .password-field          : Base password field
+   - .password-field:focused  : Keyboard focus state
+
+   Common properties to customize:
+   - -fx-font-family          : Font for input text
+   - -fx-font-size            : Size of input text
+   - -fx-prompt-text-fill     : Color of placeholder text
+   - -fx-highlight-fill       : Text selection highlight color
+   - -fx-highlight-text-fill  : Selected text color
+   ================================================================================ */
+
 .text-field, .text-area {
     -fx-background-color: #2B2D30;
     -fx-text-fill: #BCBEC4;
-    -fx-border-color: #43454A;
-    -fx-border-width: 1px;
-    -fx-background-radius: 4px;
-    -fx-border-radius: 4px;
-    -fx-prompt-text-fill: #6C707E;
+    -fx-border-color: #43454A; /* Visible border in normal state */
+    -fx-border-width: 2px; /* Fixed width prevents layout shift */
+    -fx-background-radius: 8px;
+    -fx-border-radius: 6px;
+    -fx-prompt-text-fill: #6C707E; /* Placeholder text color */
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
 }
 
 .text-field:focused, .text-area:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: #3574F0; /* Blue border indicates focus */
     -fx-border-width: 2px;
 }
 
 .text-area .content {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: #2B2D30; /* Content area background matches field */
+    -fx-background-radius: 4px; /* Slightly smaller radius than outer border */
+    -fx-padding: 2px; /* Padding prevents content from covering border */
 }
 
-/* Labels */
+.text-area .scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background-insets: 2; /* Inset by 2px to not cover the border */
+    -fx-padding: 3px 7px 3px 7px;
+}
+
+.text-area .scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.text-area .scroll-pane .content {
+    -fx-background-color: transparent;
+}
+
+.password-field {
+    -fx-background-color: #2B2D30;
+    -fx-text-fill: #BCBEC4;
+    -fx-border-color: #43454A;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-prompt-text-fill: #6C707E;
+}
+
+.password-field:focused {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 2px;
+}
+
+/* ================================================================================
+   LABELS
+   ================================================================================
+   Component: Label control (javafx.scene.control.Label)
+
+   Simple text display component. Inherits most properties from root.
+
+   Available selectors:
+   - .label                   : Base label style
+   - .label:disabled          : Disabled state
+
+   Sub-components:
+   - .label .text             : The text node inside label
+   - .label .graphic          : Icon or graphic inside label
+
+   Common properties:
+   - -fx-font-weight          : Text weight (bold, normal)
+   - -fx-font-size            : Text size
+   - -fx-text-alignment       : Text alignment
+   - -fx-wrap-text            : Enable text wrapping
+   ================================================================================ */
+
+.text,
 .label {
     -fx-text-fill: #BCBEC4;
 }
 
-/* ComboBox */
+/* ================================================================================
+   COMBOBOX
+   ================================================================================
+   Component: ComboBox control (javafx.scene.control.ComboBox)
+
+   Dropdown selection control with rounded corners and rounded popup menu.
+   The popup menu has rounded corners and pill-shaped selection highlighting.
+
+   Available ComboBox selectors:
+   - .combo-box               : Base combo box
+   - .combo-box:focused       : Keyboard focus state
+   - .combo-box:disabled      : Disabled state
+   - .combo-box:showing       : When dropdown is open
+
+   Sub-components:
+   - .combo-box .list-cell    : The selected value display
+   - .combo-box .arrow        : Dropdown arrow button
+   - .combo-box .arrow-button : Container for arrow
+
+   Popup menu selectors:
+   - .combo-box-popup .list-view       : The dropdown list
+   - .combo-box-popup .list-view .list-cell : Individual dropdown items
+
+   Common properties:
+   - -fx-pref-width           : Preferred width
+   - -fx-max-width            : Maximum width
+   - -fx-visibleRowCount      : Number of visible rows in dropdown
+   ================================================================================ */
+
 .combo-box {
     -fx-background-color: #3C3F41;
-    -fx-border-color: #5E6060;
-    -fx-border-width: 1px;
-    -fx-background-radius: 4px;
-    -fx-border-radius: 4px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+.combo-box:focused {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 2px;
 }
 
 .combo-box .list-cell {
@@ -107,11 +316,20 @@
 .combo-box-popup .list-view {
     -fx-background-color: #2B2D30;
     -fx-border-color: #5E6060;
+    -fx-padding: 6px 4px 6px 4px; /* 8px spacing: 6px padding + 2px from insets */
+    -fx-background-radius: 8px; /* Rounded popup menu */
+    -fx-border-radius: 8px;
+    -fx-background-insets: 4 0 0 0; /* 4px gap between trigger and menu */
+    -fx-border-insets: 4 0 0 0;
 }
 
 .combo-box-popup .list-view .list-cell {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: transparent;
     -fx-text-fill: #BCBEC4;
+    -fx-background-radius: 4px; /* Rounded selection highlight */
+    -fx-background-insets: 2 4; /* Spacing from edges */
+    -fx-padding: 4px 8px; /* Internal padding for text */
+    -fx-font-size: 13;
 }
 
 .combo-box-popup .list-view .list-cell:hover {
@@ -122,24 +340,143 @@
     -fx-background-color: #2C5096;
 }
 
-/* CheckBox und RadioButton */
+/* ================================================================================
+   CHOICEBOX
+   ================================================================================
+   Component: ChoiceBox control (javafx.scene.control.ChoiceBox)
+
+   Similar to ComboBox but simpler. Used for selecting from a list of choices.
+
+   Available selectors:
+   - .choice-box              : Base choice box
+   - .choice-box:focused      : Keyboard focus state
+   - .choice-box:disabled     : Disabled state
+   - .choice-box:showing      : When dropdown is open
+
+   Sub-components:
+   - .choice-box .label       : The selected value display
+   - .choice-box .open-button : The dropdown arrow button
+
+   Common properties:
+   - -fx-pref-width           : Preferred width
+   ================================================================================ */
+
+.choice-box {
+    -fx-background-color: #3C3F41;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.choice-box:focused {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 2px;
+}
+
+/* ================================================================================
+   CHECKBOX & RADIOBUTTON
+   ================================================================================
+   Components: CheckBox, RadioButton
+
+   Selection controls with rounded boxes (CheckBox) and circular buttons (RadioButton).
+   Both use the same color scheme and focus behavior.
+
+   Available CheckBox selectors:
+   - .check-box               : Base checkbox
+   - .check-box:selected      : Checked state
+   - .check-box:indeterminate : Indeterminate state (partially checked)
+   - .check-box:focused       : Keyboard focus state
+   - .check-box:disabled      : Disabled state
+
+   CheckBox sub-components:
+   - .check-box .box          : The checkbox square
+   - .check-box .mark         : The checkmark inside
+   - .check-box .text         : Label text
+
+   Available RadioButton selectors:
+   - .radio-button            : Base radio button
+   - .radio-button:selected   : Selected state
+   - .radio-button:focused    : Keyboard focus state
+   - .radio-button:disabled   : Disabled state
+
+   RadioButton sub-components:
+   - .radio-button .radio     : The circular button
+   - .radio-button .dot       : The dot inside when selected
+   - .radio-button .text      : Label text
+
+   Common properties:
+   - -fx-spacing              : Gap between box/radio and text
+   ================================================================================ */
+
 .check-box, .radio-button {
     -fx-text-fill: #BCBEC4;
 }
 
-.check-box .box, .radio-button .radio {
+.check-box .box {
     -fx-background-color: #2B2D30;
     -fx-border-color: #5E6060;
     -fx-border-width: 1px;
+    -fx-background-radius: 4px; /* Slightly rounded checkbox */
+    -fx-border-radius: 4px;
 }
 
-.check-box:selected .mark, .radio-button:selected .dot {
-    -fx-background-color: #3574F0;
+.check-box:focused .box {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 1px; /* Width stays same (no layout shift) */
 }
 
-/* ScrollBar */
-.scroll-bar {
+.check-box:selected .mark {
+    -fx-background-color: #3574F0; /* Blue checkmark */
+}
+
+.radio-button .radio {
     -fx-background-color: #2B2D30;
+    -fx-border-color: #5E6060;
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px; /* Fully circular */
+    -fx-border-radius: 12px;
+}
+
+.radio-button:focused .radio {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 1px;
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: #3574F0; /* Blue dot when selected */
+    -fx-background-insets: 0 0 0 0;
+}
+
+/* ================================================================================
+   SCROLLBAR
+   ================================================================================
+   Component: ScrollBar control (javafx.scene.control.ScrollBar)
+
+   Vertical and horizontal scrollbars with rounded thumb (draggable part).
+   Arrow buttons are hidden for a cleaner look.
+
+   Available selectors:
+   - .scroll-bar              : Base scrollbar
+   - .scroll-bar:horizontal   : Horizontal orientation
+   - .scroll-bar:vertical     : Vertical orientation
+   - .scroll-bar:disabled     : Disabled state
+
+   Sub-components:
+   - .scroll-bar .thumb       : The draggable slider
+   - .scroll-bar .track       : The background track
+   - .scroll-bar .increment-button : Up/Right arrow button
+   - .scroll-bar .decrement-button : Down/Left arrow button
+   - .scroll-bar .increment-arrow  : Arrow icon
+   - .scroll-bar .decrement-arrow  : Arrow icon
+
+   Common properties:
+   - -fx-pref-width           : Width for vertical scrollbar
+   - -fx-pref-height          : Height for horizontal scrollbar
+   ================================================================================ */
+
+.scroll-bar {
+    -fx-background-color: transparent; /* Hide the background for the buttons */
 }
 
 .scroll-bar .thumb {
@@ -152,35 +489,186 @@
 }
 
 .scroll-bar .increment-button, .scroll-bar .decrement-button {
-    -fx-background-color: transparent;
+    -fx-background-color: transparent; /* Hides arrow buttons */
+    -fx-padding: 0; /* Remove padding */
+    -fx-pref-width: 0; /* Set width to 0 */
+    -fx-pref-height: 0; /* Set height to 0 */
 }
 
-/* TabPane */
+.scroll-bar:vertical .increment-button,
+.scroll-bar:vertical .decrement-button {
+    -fx-pref-height: 0; /* Vertical scrollbar button height */
+}
+
+.scroll-bar:horizontal .increment-button,
+.scroll-bar:horizontal .decrement-button {
+    -fx-pref-width: 0; /* Horizontal scrollbar button width */
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent; /* Hide the track */
+}
+
+/* ================================================================================
+   TABPANE
+   ================================================================================
+   Component: TabPane control (javafx.scene.control.TabPane)
+
+   Tabbed interface with rounded top corners on tabs (like IntelliJ).
+   Selected tab has a blue underline indicator.
+   Tabs have spacing between them for a modern look.
+
+   Available TabPane selectors:
+   - .tab-pane                : Base tab pane
+   - .tab-pane:top            : Tabs on top (default)
+   - .tab-pane:bottom         : Tabs on bottom
+   - .tab-pane:left           : Tabs on left
+   - .tab-pane:right          : Tabs on right
+
+   Tab header area selectors:
+   - .tab-pane .tab-header-area       : Container for all tabs
+   - .tab-pane .tab-header-background : Background behind tabs
+   - .tab-pane .headers-region        : Region containing tab headers
+   - .tab-pane .control-buttons-tab   : Container for tab control buttons
+
+   Individual tab selectors:
+   - .tab-pane .tab           : Base tab style
+   - .tab-pane .tab:selected  : Currently selected tab
+   - .tab-pane .tab:hover     : Mouse hover state
+   - .tab-pane .tab:disabled  : Disabled tab
+   - .tab-pane .tab:top       : Tab positioned on top
+
+   Tab sub-components:
+   - .tab-pane .tab .tab-label       : Text label in tab
+   - .tab-pane .tab .tab-close-button: Close button (X)
+   - .tab-pane .tab .focus-indicator : Focus indicator (hidden here)
+
+   Content area selectors:
+   - .tab-pane .tab-content-area     : Container for tab content
+
+   Common properties:
+   - -fx-tab-min-width        : Minimum tab width
+   - -fx-tab-max-width        : Maximum tab width
+   - -fx-tab-min-height       : Minimum tab height
+   - -fx-tab-max-height       : Maximum tab height
+   ================================================================================ */
+
 .tab-pane {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: #2B2D30;
+    -fx-tab-min-height: 28px;
+    -fx-tab-min-width: 50px;
 }
 
 .tab-pane .tab-header-area {
+    -fx-background-color: #2B2D30; /* Header background */
+    -fx-padding: 0;
+}
+
+.tab-pane .tab-header-area .tab-header-background {
     -fx-background-color: #2B2D30;
 }
 
-.tab {
+.tab-pane .headers-region {
     -fx-background-color: #2B2D30;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8px 8px 8px 8px; /* Rounded corners (IntelliJ style) */
+    -fx-border-radius: 8px 8px 8px 8px;
+    -fx-padding: 0px 8px 0px 8px;
+    -fx-background-insets: 4 4 4 4; /* Creates spacing between tabs */
+    -fx-border-color: transparent; /* Transparent border (prevents size shift) */
+    -fx-border-width: 1; /* Same width as selected state */
+    -fx-border-insets: 4 4 4 4; /* Same insets as selected state */
+}
+
+.tab-pane .tab .tab-label {
     -fx-text-fill: #BCBEC4;
-    -fx-border-color: transparent;
+    -fx-alignment: CENTER;
 }
 
-.tab:selected {
-    -fx-background-color: #1E1F22;
-    -fx-border-color: #3574F0 transparent transparent transparent;
-    -fx-border-width: 2px 0 0 0;
-}
-
-.tab:hover {
+.tab-pane .tab:hover {
     -fx-background-color: #353739;
 }
 
-/* MenuBar und Menu */
+.tab-pane .tab:selected {
+    -fx-background-color: #25324d; /* Custom background color */
+    -fx-background-insets: 4 4 4 4; /* Spacing outside (3px visible + 1px for border) */
+    -fx-border-color: #335089; /* Blue border all around */
+    -fx-border-width: 1; /* 1px border */
+    -fx-border-insets: 4 4 4 4; /* Border at same position as background (directly at label) */
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #6da3ea;
+}
+
+.tab-pane .tab:selected .focus-indicator {
+    -fx-border-width: 0; /* Hides default focus indicator */
+}
+
+.tab-pane .tab-content-area {
+    -fx-background-color: transparent; /* Content area background */
+    -fx-border-color: transparent;
+    -fx-background-insets: 4;
+    -fx-padding: 4px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+}
+
+.tab-pane .tab .tab-close-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 4 0 8;
+}
+
+.tab-pane .tab .tab-close-button:hover {
+    -fx-background-color: #4C5052; /* Highlight close button on hover */
+    -fx-background-radius: 3px;
+}
+
+/* ================================================================================
+   MENUBAR & MENU
+   ================================================================================
+   Components: MenuBar, Menu, MenuItem, ContextMenu
+
+   Main application menu and context menus with rounded corners.
+   Individual menu items have rounded backgrounds when hovered/focused.
+
+   MenuBar selectors:
+   - .menu-bar                : Base menu bar
+   - .menu-bar .container     : Container for menus
+
+   Menu selectors:
+   - .menu                    : Individual menu in menu bar
+   - .menu:showing            : When menu is open
+   - .menu:hover              : Mouse hover state
+
+   MenuItem selectors:
+   - .menu-item               : Base menu item
+   - .menu-item:focused       : Keyboard focus state
+   - .menu-item:hover         : Mouse hover state
+   - .menu-item:disabled      : Disabled menu item
+
+   Specialized MenuItem types:
+   - .check-menu-item         : Menu item with checkbox
+   - .radio-menu-item         : Menu item with radio button
+   - .custom-menu-item        : Custom content menu item
+
+   Sub-components:
+   - .menu-item .label        : Text label in menu item
+   - .menu-item .graphic      : Icon in menu item
+   - .menu-item .accelerator  : Keyboard shortcut display
+   - .menu-item .arrow        : Submenu arrow indicator
+
+   ContextMenu selectors:
+   - .context-menu            : Popup context menu
+
+   Common properties:
+   - -fx-spacing              : Space between menu items
+   - -fx-padding              : Internal padding
+   ================================================================================ */
+
 .menu-bar {
     -fx-background-color: #2B2D30;
 }
@@ -190,143 +678,1187 @@
 }
 
 .menu-item {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: transparent;
     -fx-text-fill: #BCBEC4;
+    -fx-background-radius: 4px;
+    -fx-background-insets: 3 6; /* Spacing from edges */
+    -fx-padding: 4px 10px; /* Internal padding for text */
+    -fx-font-size: 13;
 }
 
 .menu-item:focused {
-    -fx-background-color: #3E4347;
+    -fx-background-color: #2C5096;
 }
 
+/* Context Menu - for right-click menus and MenuBar dropdowns */
 .context-menu {
     -fx-background-color: #2B2D30;
     -fx-border-color: #5E6060;
+    -fx-background-radius: 8px; /* Rounded context menu corners */
+    -fx-border-radius: 8px;
+    -fx-padding: 3px 0px 3px 0px; /* 6px total spacing: 3px padding + 3px from insets */
+    -fx-background-insets: 4 0 0 0; /* 4px gap between trigger and menu */
+    -fx-border-insets: 4 0 0 0;
 }
 
-/* TableView */
-.table-view {
-    -fx-background-color: #1E1F22;
-    -fx-table-cell-border-color: #43454A;
-}
-
-.table-view .column-header {
-    -fx-background-color: #2B2D30;
-    -fx-text-fill: #BCBEC4;
+/* Separator in menus */
+.separator-menu-item .line {
     -fx-border-color: #43454A;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 0 4px 0 4px;
 }
 
+/* ================================================================================
+   TABLEVIEW
+   ================================================================================
+   Component: TableView control (javafx.scene.control.TableView)
+
+   Data table with rows, columns, and headers.
+   Selected rows have pill-shaped rounded backgrounds with spacing from edges.
+
+   TableView base selectors:
+   - .table-view              : Base table
+   - .table-view:focused      : When table has keyboard focus
+   - .table-view:disabled     : Disabled state
+
+   Column header selectors:
+   - .table-view .column-header          : Individual column header
+   - .table-view .column-header-background : Background for all headers
+   - .table-view .column-header .label   : Header text
+   - .table-view .filler                 : Empty space filler in header
+
+   Row selectors:
+   - .table-row-cell          : Individual table row
+   - .table-row-cell:odd      : Odd-numbered rows (for striping)
+   - .table-row-cell:even     : Even-numbered rows
+   - .table-row-cell:selected : Selected row
+   - .table-row-cell:hover    : Mouse hover state
+   - .table-row-cell:focused  : Focused row
+
+   Cell selectors:
+   - .table-cell              : Individual table cell
+   - .table-cell:selected     : Cell in selected row
+   - .table-cell:focused      : Focused cell
+
+   Additional selectors:
+   - .table-view .placeholder : Shown when table is empty
+   - .table-view .corner      : Corner between scrollbars
+
+   Common properties:
+   - -fx-fixed-cell-size      : Fixed height for rows
+   - -fx-cell-size            : Cell size
+   ================================================================================ */
+
+.table-view {
+    -fx-background-color: #2B2D30;
+    -fx-table-cell-border-color: transparent; /* Remove cell borders */
+    -fx-border-color: transparent;
+    -fx-background-radius: 8px; /* Rounded corners */
+    -fx-border-radius: 8px;
+}
+
+.table-view:focused {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: transparent; /* No border change on focus */
+    -fx-background-insets: 0;
+}
+
+/* Column header area */
+.table-view .column-header-background {
+    -fx-background-color: #2B2D30; /* Flat header background */
+    -fx-background-radius: 8px 8px 0 0; /* Rounded top corners */
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent; /* Flat header color */
+    -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent #43454A #43454A transparent; /* Only bottom border */
+    -fx-border-width: 0 1 1 0;
+    -fx-padding: 6px 8px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #BCBEC4;
+    -fx-font-weight: normal; /* Remove bold */
+}
+
+/* Filler (empty space in header when columns don't fill width) */
+.table-view .filler {
+    -fx-background-color: transparent;
+}
+
+/* Remove column resize indicators */
+.table-view .column-resize-line {
+    -fx-background-color: #43454A;
+    -fx-padding: 0 1 0 1;
+}
+
+/* Column drag header */
+.table-view .column-drag-header {
+    -fx-background-color: #3C3F41;
+    -fx-background-radius: 8px 8px 0 0;
+}
+
+/* Table cells */
 .table-view .table-cell {
     -fx-text-fill: #BCBEC4;
     -fx-border-color: transparent;
+    -fx-padding: 4px 8px;
+    -fx-background-color: transparent;
 }
 
+.table-view .table-cell:focused {
+    -fx-border-color: transparent;
+}
+
+/* Table rows */
 .table-row-cell {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px; /* Pill-shaped selection */
+    -fx-background-insets: 2 4 2 4; /* Spacing from table edges */
 }
 
 .table-row-cell:odd {
-    -fx-background-color: #232528;
+    -fx-background-color: transparent; /* No alternating row colors */
 }
 
 .table-row-cell:selected {
-    -fx-background-color: #2C5096;
+    -fx-background-color: #2C5096; /* Blue selection background */
+    -fx-background-radius: 6px;
 }
 
 .table-row-cell:hover {
-    -fx-background-color: #3E4347;
+    -fx-background-color: #3E4347; /* Gray hover background */
+    -fx-background-radius: 6px;
 }
 
-/* ListView */
+/* Placeholder (shown when table is empty) */
+.table-view .placeholder {
+    -fx-background-color: transparent;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #6C707E;
+}
+
+/* Corner between scrollbars */
+.table-view .corner {
+    -fx-background-color: #2B2D30;
+}
+
+/* ================================================================================
+   LISTVIEW
+   ================================================================================
+   Component: ListView control (javafx.scene.control.ListView)
+
+   Scrollable list of items with pill-shaped selection highlighting.
+   Selected and hovered items have rounded backgrounds with spacing from edges.
+
+   ListView base selectors:
+   - .list-view               : Base list view
+   - .list-view:focused       : When list has keyboard focus
+   - .list-view:disabled      : Disabled state
+   - .list-view:horizontal    : Horizontal orientation
+   - .list-view:vertical      : Vertical orientation (default)
+
+   ListCell selectors:
+   - .list-cell               : Individual list item
+   - .list-cell:filled        : Cell containing an item
+   - .list-cell:empty         : Empty cell
+   - .list-cell:selected      : Selected cell
+   - .list-cell:hover         : Mouse hover state
+   - .list-cell:focused       : Focused cell
+   - .list-cell:odd           : Odd-numbered cells
+   - .list-cell:even          : Even-numbered cells
+
+   Sub-components:
+   - .list-cell .text         : Text content in cell
+   - .list-cell .graphic      : Graphic/icon in cell
+
+   Additional selectors:
+   - .list-view .placeholder  : Shown when list is empty
+   - .list-view .virtual-flow : The scrolling container
+
+   Common properties:
+   - -fx-fixed-cell-size      : Fixed height for cells
+   - -fx-cell-size            : Cell size
+   ================================================================================ */
+
 .list-view {
     -fx-background-color: #1E1F22;
-    -fx-border-color: #43454A;
+    -fx-padding: 2px 0px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.list-view:focused {
+    -fx-border-color: transparent; /* Border doesn't change on focus */
+    -fx-border-width: 0;
 }
 
 .list-cell {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: transparent;
     -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent;
+    -fx-background-radius: 6px; /* Pill-shaped selection */
+    -fx-background-insets: 2 4 2 4; /* Spacing from list edges (IntelliJ style) */
 }
 
 .list-cell:filled:hover {
-    -fx-background-color: #3E4347;
+    -fx-background-color: #3E4347; /* Gray hover background */
+    -fx-background-radius: 6px;
 }
 
 .list-cell:filled:selected {
-    -fx-background-color: #2C5096;
+    -fx-background-color: #2C5096; /* Blue selection background */
+    -fx-background-radius: 6px;
 }
 
-/* TreeView */
+.list-cell:focused {
+    -fx-border-color: transparent; /* No visible focus border */
+}
+
+/* ================================================================================
+   ELEVATED LISTVIEW VARIANT
+   ================================================================================
+   A ListView variant with a lighter, rounded background - similar to IntelliJ's
+   tool window panels and side panels.
+
+   Usage: listView.getStyleClass().add("elevated");
+   ================================================================================ */
+
+.list-view.elevated {
+    -fx-background-color: #2B2D30; /* Lighter background */
+    -fx-background-radius: 10px; /* Rounded corners */
+}
+
+.list-view:focused.elevated {
+    -fx-background-insets: 0
+}
+
+/* ================================================================================
+   TREEVIEW
+   ================================================================================
+   Component: TreeView control (javafx.scene.control.TreeView)
+
+   Hierarchical tree structure with expandable/collapsible nodes.
+   Same pill-shaped selection style as ListView.
+
+   TreeView base selectors:
+   - .tree-view               : Base tree view
+   - .tree-view:focused       : When tree has keyboard focus
+   - .tree-view:disabled      : Disabled state
+
+   TreeCell selectors:
+   - .tree-cell               : Individual tree item
+   - .tree-cell:expanded      : Expanded node (showing children)
+   - .tree-cell:collapsed     : Collapsed node (hiding children)
+   - .tree-cell:selected      : Selected cell
+   - .tree-cell:hover         : Mouse hover state
+   - .tree-cell:focused       : Focused cell
+
+   Sub-components:
+   - .tree-cell .tree-disclosure-node : Expand/collapse arrow
+   - .tree-cell .text                 : Text content in cell
+   - .tree-cell .graphic              : Graphic/icon in cell
+
+   Disclosure node (arrow) selectors:
+   - .tree-cell .tree-disclosure-node        : The arrow button
+   - .tree-cell:expanded .tree-disclosure-node : Arrow when expanded (points down)
+   - .tree-cell:collapsed .tree-disclosure-node : Arrow when collapsed (points right)
+
+   Additional selectors:
+   - .tree-view .placeholder  : Shown when tree is empty
+   - .tree-view .virtual-flow : The scrolling container
+
+   Common properties:
+   - -fx-indent               : Indentation per level
+   ================================================================================ */
+
 .tree-view {
     -fx-background-color: #1E1F22;
+    -fx-padding: 2px 0px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.tree-view:focused {
+    -fx-border-color: transparent; /* Border doesn't change on focus */
 }
 
 .tree-cell {
     -fx-background-color: transparent;
     -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent;
+    -fx-background-radius: 6px; /* Pill-shaped selection */
+    -fx-background-insets: 2 4 2 4; /* Spacing from tree edges */
 }
 
 .tree-cell:selected {
-    -fx-background-color: #2C5096;
+    -fx-background-color: #2C5096; /* Blue selection */
+    -fx-background-radius: 6px;
 }
 
 .tree-cell:hover {
-    -fx-background-color: #3E4347;
+    -fx-background-color: #3E4347; /* Gray hover */
+    -fx-background-radius: 6px;
 }
 
-/* ProgressBar */
+.tree-cell:focused {
+    -fx-border-color: transparent;
+}
+
+/* ================================================================================
+   ELEVATED TREEVIEW VARIANT
+   ================================================================================
+   A TreeView variant with a lighter, rounded background - similar to IntelliJ's
+   tool window panels and side panels.
+
+   Usage: treeView.getStyleClass().add("elevated");
+   ================================================================================ */
+
+.tree-view.elevated {
+    -fx-background-color: #2B2D30; /* Lighter background */
+    -fx-background-radius: 10px; /* Rounded corners */
+}
+
+.tree-view:focused.elevated {
+    -fx-background-insets: 0;
+}
+
+/* ================================================================================
+   PROGRESSBAR
+   ================================================================================
+   Component: ProgressBar control (javafx.scene.control.ProgressBar)
+
+   Shows progress of a task. Can be determinate (0-100%) or indeterminate (animated).
+
+   ProgressBar selectors:
+   - .progress-bar            : Base progress bar
+   - .progress-bar:disabled   : Disabled state
+   - .progress-bar:indeterminate : Indeterminate/animated state
+
+   Sub-components:
+   - .progress-bar .track     : Background track
+   - .progress-bar .bar       : Filled progress indicator
+
+   Common properties:
+   - -fx-pref-width           : Preferred width
+   - -fx-pref-height          : Preferred height
+   ================================================================================ */
+
 .progress-bar {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: transparent;
+    -fx-min-height: 12px;
+    -fx-padding: 0;
 }
 
 .progress-bar .track {
     -fx-background-color: #2B2D30;
     -fx-border-color: #43454A;
+    -fx-border-width: 1px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 0;
 }
 
 .progress-bar .bar {
     -fx-background-color: #3574F0;
+    -fx-background-radius: 6px;
+    -fx-background-insets: 0;
 }
 
-/* Slider */
+/* ================================================================================
+   SLIDER
+   ================================================================================
+   Component: Slider control (javafx.scene.control.Slider)
+
+   Allows selecting a value by dragging a thumb along a track.
+   Can be horizontal or vertical.
+
+   Slider selectors:
+   - .slider                  : Base slider
+   - .slider:horizontal       : Horizontal orientation
+   - .slider:vertical         : Vertical orientation
+   - .slider:focused          : Keyboard focus state
+   - .slider:disabled         : Disabled state
+
+   Sub-components:
+   - .slider .track           : Background track
+   - .slider .thumb           : Draggable circular button
+   - .slider .axis            : Tick mark axis
+
+   Common properties:
+   - -fx-show-tick-labels     : Show/hide tick labels
+   - -fx-show-tick-marks      : Show/hide tick marks
+   - -fx-major-tick-unit      : Spacing of major ticks
+   - -fx-minor-tick-count     : Number of minor ticks
+   ================================================================================ */
+
 .slider .track {
     -fx-background-color: #43454A;
+    -fx-background-radius: 4px;
 }
 
 .slider .thumb {
-    -fx-background-color: #3574F0;
+    -fx-background-color: #3574F0; /* Blue thumb */
+    -fx-background-radius: 8px; /* Fully circular */
 }
 
-/* Separator */
+.slider:focused .thumb {
+    -fx-background-color: #4580F6; /* Lighter blue on focus */
+}
+
+/* ================================================================================
+   SEPARATOR
+   ================================================================================
+   Component: Separator control (javafx.scene.control.Separator)
+
+   Visual divider between content sections.
+   Can be horizontal or vertical.
+
+   Separator selectors:
+   - .separator               : Base separator
+   - .separator:horizontal    : Horizontal line
+   - .separator:vertical      : Vertical line
+
+   Sub-components:
+   - .separator .line         : The actual dividing line
+
+   Common properties:
+   - -fx-padding              : Spacing around separator
+   ================================================================================ */
+
+.separator {
+    -fx-background-color: transparent;
+}
+
 .separator .line {
     -fx-border-color: #43454A;
+    -fx-border-width: 1px;
 }
 
-/* TitledPane */
+/* Horizontal separator (default) */
+.separator:horizontal .line {
+    -fx-border-width: 1px 0 0 0; /* Only top border = horizontal line */
+    -fx-padding: 0;
+}
+
+/* Vertical separator */
+.separator:vertical .line {
+    -fx-border-width: 0 0 0 1px; /* Only left border = vertical line */
+    -fx-padding: 0;
+}
+
+/* ================================================================================
+   TITLEDPANE
+   ================================================================================
+   Component: TitledPane control (javafx.scene.control.TitledPane)
+
+   Collapsible panel with a title bar. Often used in Accordions.
+   Title has rounded top corners, content has rounded bottom corners.
+
+   TitledPane selectors:
+   - .titled-pane             : Base titled pane
+   - .titled-pane:expanded    : When content is visible
+   - .titled-pane:collapsed   : When content is hidden
+   - .titled-pane:focused     : Keyboard focus state
+   - .titled-pane:disabled    : Disabled state
+
+   Sub-components:
+   - .titled-pane > .title    : Title bar with text and arrow
+   - .titled-pane > .content  : Content area
+   - .titled-pane .arrow      : Expand/collapse arrow
+   - .titled-pane .text       : Title text
+
+   Common properties:
+   - -fx-collapsible          : Allow/prevent collapsing
+   - -fx-animated             : Enable/disable animation
+   ================================================================================ */
+
 .titled-pane {
     -fx-background-color: #2B2D30;
+    -fx-background-radius: 8px; /* Rounded corners */
 }
 
 .titled-pane > .title {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: transparent;
     -fx-text-fill: #BCBEC4;
+    -fx-background-radius: 8px 8px 0 0; /* Rounded top corners */
+    -fx-padding: 8px 12px;
+}
+
+.titled-pane:focused > .title {
+    -fx-background-color: transparent; /* No color change on focus */
+}
+
+.titled-pane:expanded > .title {
+    -fx-background-radius: 8px 8px 0 0; /* Keep top corners rounded when expanded */
+}
+
+.titled-pane:collapsed > .title {
+    -fx-background-radius: 8px; /* All corners rounded when collapsed */
 }
 
 .titled-pane > .content {
     -fx-background-color: #1E1F22;
-    -fx-border-color: #43454A;
+    -fx-border-color: #2B2D30;
+    -fx-border-width: 0 1 1 1;
+    -fx-background-radius: 0 0 8px 8px; /* Rounded bottom corners */
+    -fx-border-radius: 0 0 8px 8px;
+    -fx-padding: 8px 12px;
 }
 
-/* ToolBar */
+/* Arrow (expand/collapse indicator) */
+.titled-pane > .title > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+/* Remove blue glow effect on focus */
+.titled-pane:focused > .title > .arrow-button > .arrow {
+    -fx-background-color: white;
+    -fx-effect: null; /* Remove any effect */
+    -fx-background-insets: 0;
+}
+
+/* ================================================================================
+   ACCORDION
+   ================================================================================
+   Component: Accordion control (javafx.scene.control.Accordion)
+
+   Container for multiple TitledPanes where only one can be expanded at a time.
+
+   Accordion selectors:
+   - .accordion               : Base accordion
+
+   Note: Individual panes are styled via .titled-pane selectors
+   ================================================================================ */
+
+.accordion {
+    -fx-background-color: #1E1F22;
+}
+
+.accordion > .titled-pane {
+    -fx-background-radius: 0 0 0 0;
+}
+
+.accordion > .first-titled-pane {
+    -fx-background-radius: 8px 8px 0 0;
+}
+
+.accordion > .last-titled-pane {
+    -fx-background-radius: 0 0 8px 8px;
+}
+
+/* ================================================================================
+   TOOLBAR
+   ================================================================================
+   Component: ToolBar control (javafx.scene.control.ToolBar)
+
+   Container for tools/actions, typically at top or bottom of window.
+
+   ToolBar selectors:
+   - .tool-bar                : Base toolbar
+   - .tool-bar:horizontal     : Horizontal orientation
+   - .tool-bar:vertical       : Vertical orientation
+
+   Sub-components:
+   - .tool-bar .container     : Container for toolbar items
+   - .tool-bar .separator     : Separator between tool groups
+
+   Common properties:
+   - -fx-spacing              : Space between items
+   - -fx-padding              : Internal padding
+   ================================================================================ */
+
+/* Default toolbar - transparent, no border, pill-shaped */
 .tool-bar {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 8px 12px; /* 4px vertical spacing, 8px horizontal padding */
+    -fx-spacing: 4px; /* Space between items */
+    -fx-background-insets: 4; /* 4px outer spacing */
+}
+
+/* toolbar */
+.tool-bar:horizontal,
+.tool-bar:vertical {
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+/* Inset toolbar - dark embedded appearance */
+.tool-bar.inset {
+    -fx-background-color: #1e1f22; /* Darker than base background */
+    -fx-border-color: transparent;
+}
+
+/* Elevated toolbar - light raised appearance */
+.tool-bar.elevated {
+    -fx-background-color: #35373C; /* Lighter background */
+    -fx-border-color: transparent;
+}
+
+/* Toolbar items alignment */
+.tool-bar .container {
+    -fx-background-color: transparent;
+}
+
+/* Toolbar separator styling */
+.tool-bar .separator {
+    -fx-padding: 0 4px;
+}
+
+/* ================================================================================
+   TOOLTIP
+   ================================================================================
+   Component: Tooltip control (javafx.scene.control.Tooltip)
+
+   Popup hint that appears on hover.
+
+   Tooltip selectors:
+   - .tooltip                 : Base tooltip
+
+   Sub-components:
+   - .tooltip .text           : Tooltip text
+   - .tooltip .graphic        : Tooltip icon
+
+   Common properties:
+   - -fx-show-delay           : Delay before showing
+   - -fx-show-duration        : How long to show
+   - -fx-hide-delay           : Delay before hiding
+   ================================================================================ */
+
+.tooltip {
+    -fx-background-color: #2B2D30;
+    -fx-text-fill: #BCBEC4;
+    -fx-border-color: #323438;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 16px;
+    -fx-font-size: 13;
+}
+
+/* ================================================================================
+   DIALOG & ALERT
+   ================================================================================
+   Component: Dialog, Alert (javafx.scene.control.Dialog, javafx.scene.control.Alert)
+
+   Modal dialogs with rounded corners and Islands Dark styling.
+
+   Dialog selectors:
+   - .dialog-pane             : Main dialog container
+   - .dialog-pane .header     : Dialog header area
+   - .dialog-pane .content    : Dialog content area
+   - .dialog-pane .button-bar : Dialog button area
+
+   Header components:
+   - .dialog-pane .header-panel : Header background
+   - .dialog-pane .graphic-container : Icon container
+   - .dialog-pane .label      : Header text
+
+   Common properties:
+   - -fx-padding              : Internal padding
+
+   Usage example:
+   Alert alert = new Alert(Alert.AlertType.INFORMATION);
+   alert.setTitle("Information");
+   alert.setHeaderText("Header Text");
+   alert.setContentText("Content Text");
+   alert.showAndWait();
+   ================================================================================ */
+
+/* Dialog Pane - main container */
+.dialog-pane {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: #5E6060;
+    -fx-border-width: 1px;
+    -fx-padding: 0;
+}
+
+/* Dialog Header */
+.dialog-pane .header-panel {
+    -fx-background-color: #2B2D30;
+    -fx-background-radius: 12px 12px 0 0;
+    -fx-padding: 16px 20px;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-text-fill: #BCBEC4;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+/* Dialog Content */
+.dialog-pane .content {
+    -fx-background-color: #2B2D30;
+    -fx-padding: 16px 20px;
+}
+
+.dialog-pane .label,
+.dialog-pane .content .label {
+    -fx-text-fill: #BCBEC4;
+    -fx-font-size: 13px;
+}
+
+/* Dialog Button Bar */
+.dialog-pane .button-bar {
+    -fx-background-color: #2B2D30;
+    -fx-background-radius: 0 0 12px 12px;
+    -fx-padding: 12px 20px 16px 20px;
+}
+
+/* Dialog buttons inherit from button styles but ensure consistency */
+/*.dialog-pane .button-bar .button {
+    -fx-min-width: 75px;
+}*/
+
+/* Graphic/Icon container */
+.dialog-pane .graphic-container {
+    -fx-padding: 0 10px 0 0;
+}
+
+/* Alert-specific icons */
+.dialog-pane.information .graphic-container,
+.dialog-pane.confirmation .graphic-container,
+.dialog-pane.warning .graphic-container,
+.dialog-pane.error .graphic-container {
+    -fx-padding: 0 10px 0 0;
+}
+
+/* Remove default expandable content styling */
+.dialog-pane .expandable-content {
+    -fx-background-color: #1E1F22;
+    -fx-padding: 12px 20px;
+}
+
+/* ================================================================================
+   SPINNER
+   ================================================================================
+   Component: Spinner control (javafx.scene.control.Spinner)
+
+   Numeric input with increment/decrement buttons.
+
+   Spinner selectors:
+   - .spinner                 : Base spinner
+   - .spinner:focused         : Keyboard focus state
+   - .spinner:disabled        : Disabled state
+
+   Sub-components:
+   - .spinner .text-field     : The text input field
+   - .spinner .increment-arrow-button : Up button
+   - .spinner .decrement-arrow-button : Down button
+   - .spinner .increment-arrow : Up arrow icon
+   - .spinner .decrement-arrow : Down arrow icon
+
+   Common properties:
+   - -fx-pref-width           : Preferred width
+   - -fx-editable             : Allow/prevent manual input
+   ================================================================================ */
+
+.spinner {
     -fx-background-color: #2B2D30;
     -fx-border-color: #43454A;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
 }
 
-/* Tooltip */
-.tooltip {
-    -fx-background-color: #3C3F41;
+.spinner:focused {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 2px;
+}
+
+.spinner .text-field {
+    -fx-background-color: transparent; /* No separate background */
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
     -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent; /* No border on text field */
+    -fx-border-width: 0;
+    -fx-padding: 3px 0px 3px 7px; /* Left padding, no right padding (buttons are there) */
+}
+
+/* Arrow buttons container */
+.spinner .increment-arrow-button,
+.spinner .decrement-arrow-button {
+    -fx-background-color: #3C3F41; /* Button background */
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent; /* No border on buttons */
+    -fx-padding: 0px 4px 1px 4px;
+}
+
+.spinner .increment-arrow-button {
+    -fx-background-radius: 0 4px 0 0; /* Rounded top-right corner only */
+}
+
+.spinner .decrement-arrow-button {
+    -fx-background-radius: 0 0 4px 0; /* Rounded bottom-right corner only */
+}
+
+.spinner .increment-arrow-button:hover,
+.spinner .decrement-arrow-button:hover {
+    -fx-background-color: #4C5052; /* Lighter on hover */
+}
+
+.spinner .increment-arrow-button:pressed,
+.spinner .decrement-arrow-button:pressed {
+    -fx-background-color: #2D2F30; /* Darker when pressed */
+}
+
+/* Arrow icons */
+.spinner .increment-arrow,
+.spinner .decrement-arrow {
+    -fx-background-color: #BCBEC4; /* Arrow color */
+    -fx-shape: "M 0 4 L 4 0 L 8 4 Z"; /* Up arrow shape */
+    -fx-scale-shape: true;
+    -fx-padding: 3px;
+}
+
+.spinner .decrement-arrow {
+    -fx-shape: "M 0 0 L 4 4 L 8 0 Z"; /* Down arrow shape */
+}
+
+/* ================================================================================
+   SPLITPANE
+   ================================================================================
+   Component: SplitPane control (javafx.scene.control.SplitPane)
+
+   Divides area between two or more controls with resizable dividers.
+
+   SplitPane selectors:
+   - .split-pane              : Base split pane
+   - .split-pane:horizontal   : Horizontal divider
+   - .split-pane:vertical     : Vertical divider
+
+   Sub-components:
+   - .split-pane .split-pane-divider : The draggable divider
+
+   Common properties:
+   - -fx-divider-positions    : Initial divider positions (0.0 to 1.0)
+   ================================================================================ */
+
+.split-pane {
+    -fx-background-color: transparent; /* Background shows through the gap */
+    -fx-padding: 0;
+}
+
+.split-pane .split-pane-divider {
+    -fx-background-color: transparent; /* Invisible divider */
+    -fx-padding: 0 2 0 2; /* 4px gap (2px on each side) */
+    -fx-border-color: transparent;
+}
+
+/* Make the panes inside SplitPane rounded */
+.split-pane > .split-pane-divider:horizontal {
+    -fx-padding: 0 2 0 2; /* 4px horizontal gap */
+}
+
+.split-pane > .split-pane-divider:vertical {
+    -fx-padding: 2 0 2 0; /* 4px vertical gap */
+}
+
+/* Round the corners of children in SplitPane */
+.split-pane > * {
+    -fx-background-color: #1E1F22;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px;
+}
+
+/* ================================================================================
+   SCROLLPANE
+   ================================================================================
+   Component: ScrollPane control (javafx.scene.control.ScrollPane)
+
+   Provides scrolling for content larger than visible area.
+
+   ScrollPane selectors:
+   - .scroll-pane             : Base scroll pane
+   - .scroll-pane:focused     : Keyboard focus state
+   - .scroll-pane:disabled    : Disabled state
+
+   Sub-components:
+   - .scroll-pane .viewport   : The visible content area
+   - .scroll-pane .corner     : Corner between scrollbars
+
+   Common properties:
+   - -fx-fit-to-width         : Resize content to fit width
+   - -fx-fit-to-height        : Resize content to fit height
+   - -fx-pannable             : Enable touch/drag panning
+   ================================================================================ */
+
+.scroll-pane {
+    -fx-background-color: #1E1F22;
+    -fx-border-color: transparent;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px;
+}
+
+.scroll-pane .viewport {
+    -fx-background-color: #1E1F22;
+}
+
+.scroll-pane .corner {
+    -fx-background-color: #2B2D30; /* Corner between scrollbars */
+}
+
+/* ================================================================================
+   Status Bar
+   ================================================================================
+   Can be applied to any container (e.g., HBox) to create a status bar appearance.
+   Typically placed at the bottom of the application window.
+   ================================================================================ */
+
+.status-bar {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: #43454A;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 5px 10px;
+    -fx-spacing: 20px;
+}
+
+/* ================================================================================
+   DATE PICKER
+   ================================================================================ */
+
+/* Base container for the DatePicker */
+.date-picker {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: #43454A;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    /* Reset padding to allow inner text field to align correctly */
+    -fx-padding: 0;
+}
+
+/* Focus state for the entire control */
+.date-picker:focused {
+    -fx-border-color: #3574F0;
+    -fx-border-width: 2px;
+}
+
+/* Remove border and background from the internal TextField.
+ * The TextField should look like part of the container, not a separate box.
+ */
+.date-picker > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+    -fx-text-fill: #BCBEC4;
+    -fx-prompt-text-fill: #6C707E;
+    /* Add padding to align text vertically and horizontally */
+    -fx-padding: 4px 8px;
+}
+
+/* Calendar Button Style */
+.date-picker > .arrow-button {
+    -fx-background-color: #43454A;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-cursor: hand;
+    -fx-padding: 0 8px; /* Spacing for the icon */
+}
+
+.date-picker > .arrow-button:hover {
+    -fx-background-color: #3C3F41;
+}
+
+/* The calendar icon inside the button */
+.date-picker > .arrow-button > .arrow {
+    -fx-background-color: #BCBEC4;
+    -fx-padding: 6px; /* Size of the icon */
+    -fx-scale-shape: true;
+}
+
+/* ================================================================================
+   DATE PICKER POPUP
+   ================================================================================ */
+
+.date-picker-popup {
+    -fx-background-color: #2B2D30;
     -fx-border-color: #5E6060;
+    -fx-padding: 8px 8px 8px 8px; /* 8px spacing: 8px padding */
+    -fx-background-radius: 8px; /* Rounded popup menu */
+    -fx-border-radius: 8px;
+    -fx-border-width: 0px;
+    -fx-background-insets: 4 0 0 0; /* 4px gap between trigger and menu */
+    -fx-border-insets: 4 0 0 0;
+}
+
+.date-picker-popup .month-year-pane {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0 8px 0;
+}
+
+.date-picker-popup .month-year-pane .label {
+    -fx-text-fill: #BCBEC4;
+    -fx-font-weight: bold;
+}
+
+/* Subtle Button Style */
+.date-picker-popup .spinner .button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+    -fx-padding: 4px 8px;
+}
+
+/* Add hover effect for navigation buttons */
+.date-picker-popup .spinner .button:hover {
+    -fx-background-color: #3E4347;
     -fx-background-radius: 4px;
+}
+
+/* Color the arrows inside the navigation buttons */
+.date-picker-popup .spinner .button .left-arrow,
+.date-picker-popup .spinner .button .right-arrow {
+    -fx-background-color: #BCBEC4;
+}
+
+/* Calendar grid styling */
+.date-picker-popup .calendar-grid {
+    -fx-background-color: #3E4347;
+    -fx-background-radius: 8px;
+}
+
+.date-picker-popup .day-name-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+}
+
+/* Left side - week column */
+.date-picker-popup .week-number-cell {
+    -fx-text-fill: white;
+    -fx-background-color: #2B2D30;
+}
+
+.date-picker-popup .day-cell {
+    -fx-background-color: #2B2D30;
+    -fx-text-fill: #BCBEC4;
+    -fx-border-color: transparent;
+}
+
+.date-picker-popup .day-cell:hover {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: #BCBEC4;
     -fx-border-radius: 4px;
+    -fx-border-width: 1;
+}
+
+.date-picker-popup .day-cell:focused,
+.date-picker-popup .day-cell:selected,
+.date-picker-popup .day-cell.selected {
+    -fx-background-color: #3574F0;
+    -fx-text-fill: white;
+}
+
+/* Style for today's date */
+.date-picker-popup .day-cell.today {
+    -fx-border-color: #3574F0;
+    -fx-border-radius: 4px;
+}
+
+/* ================================================================================
+   COLOR PICKER
+   ================================================================================ */
+
+.color-picker {
+    -fx-background-color: #3C3F41;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-border-color: transparent;
+    -fx-min-height: 30px;
+}
+
+.color-picker:hover {
+    -fx-background-color: #4C5052;
+}
+
+/* The small color rectangle inside the button */
+.color-picker .color-picker-label .picker-color-rect {
+    -fx-stroke: #5E6060;
+}
+
+/* ================================================================================
+   COLOR PICKER POPUP
+   ================================================================================ */
+
+/* The main popup container (Palette) */
+.color-palette {
+    -fx-background-color: #2B2D30;
+    -fx-border-color: #5E6060;
+    -fx-padding: 8px 8px 8px 8px; /* 8px spacing: 8px padding */
+    -fx-background-radius: 8px; /* Rounded popup menu */
+    -fx-border-radius: 8px;
+    -fx-border-width: 0px;
+    -fx-background-insets: 4 0 0 0; /* 4px gap between trigger and menu */
+    -fx-border-insets: 4 0 0 0;
+}
+
+/* The "Custom Color..." link at the bottom */
+.color-palette-region .hyperlink {
+    -fx-text-fill: #548AF7;
+    -fx-font-size: 12px;
+    -fx-border-width: 0;
+    -fx-underline: false;
+    -fx-padding: 4px 0 0 0;
+}
+
+.color-palette-region .hyperlink:hover {
+    -fx-text-fill: #6DA3EA; /* Blue accent on hover */
+    -fx-underline: true;
+}
+
+/* Separator above the link (if present) */
+.color-palette-region .separator .line {
+    -fx-border-color: #43454A;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* ================================================================================
+   HYPERLINK
+   ================================================================================ */
+
+.hyperlink {
+    -fx-text-fill: #548AF7;
+    -fx-underline: false;
+    -fx-border-color: transparent;
+}
+
+.hyperlink:hover {
+    -fx-text-fill: #6da3ea;
+    -fx-underline: true;
+}
+
+.hyperlink:visited {
+    -fx-text-fill: #9876AA;
+}
+
+/* ================================================================================
+   PAGINATION
+   ================================================================================ */
+
+.pagination .page-information {
+    -fx-text-fill: #6C707E;
+}
+
+.pagination .toggle-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 12px;
+}
+
+.pagination .toggle-button:selected {
+    -fx-background-color: #3574F0;
+    -fx-text-fill: white;
+    -fx-background-radius: 4px;
 }
