@@ -26,6 +26,11 @@ import java.util.ResourceBundle;
  */
 public class FragmentBuilder {
 
+    /**
+     * The default CSS file which is applied to all windows. With a leading "/".
+     */
+    public static String DEFAULT_CSS = "/org/rawedit/unitseditor/assets/css/islands-dark.css";
+
     private String layoutFile;
     private String[] styleFiles;
     private String resourceBundle;
@@ -33,6 +38,8 @@ public class FragmentBuilder {
     private Object[] args;
 
     private FragmentRemoveRequest removeRequest;
+
+    private boolean removeRootStylesheets = true;
 
     //////////////
     // Creating //
@@ -42,7 +49,6 @@ public class FragmentBuilder {
      * Create and return the fragment and the controller.
      *
      * @return The controller as object or null if the creation failed.
-     *
      * @throws IllegalArgumentException If the provided layout file is empty or null
      */
     public FragmentBuilderResult create() {
@@ -70,6 +76,11 @@ public class FragmentBuilder {
             return null;
         }
 
+        // Add Default Style
+        if (removeRootStylesheets) {
+            parent.getStylesheets().clear();
+        }
+        parent.getStylesheets().add(loadCSS(DEFAULT_CSS));
         // Load optional style files
         if (styleFiles != null) {
             for (String style : styleFiles) {
@@ -107,7 +118,6 @@ public class FragmentBuilder {
      * Set the layout file, which is required.
      *
      * @param layoutFile The new layout file.
-     *
      * @return A reference of the builder to chain functions.
      */
     public FragmentBuilder setLayoutFile(String layoutFile) {
@@ -119,7 +129,6 @@ public class FragmentBuilder {
      * Set additional style files with a resource relative path.
      *
      * @param styleFiles The style files
-     *
      * @return A reference of the builder to chain functions.
      */
     public FragmentBuilder setStyleFiles(String... styleFiles) {
@@ -131,7 +140,6 @@ public class FragmentBuilder {
      * Set additional arguments which the {@link BaseWindow} class can read.
      *
      * @param args The arguments
-     *
      * @return A reference of the builder to chain functions.
      */
     public FragmentBuilder setArgs(Object... args) {
@@ -143,7 +151,6 @@ public class FragmentBuilder {
      * Set the resource bundle for the window file.
      *
      * @param resourceBundle The path to the resource bundle.
-     *
      * @return A reference of the builder to chain functions.
      */
     public FragmentBuilder setResourceBundle(String resourceBundle) {
@@ -156,6 +163,17 @@ public class FragmentBuilder {
         return this;
     }
 
+    /**
+     * Sets whether to remove all stylesheets from the root node of the scene. The default value is {@code true}.
+     *
+     * @param removeRootStylesheets If true all stylesheets from the root node will be removed.
+     * @return A reference of the builder to chain functions.
+     */
+    public FragmentBuilder setRemoveRootStylesheets(boolean removeRootStylesheets) {
+        this.removeRootStylesheets = removeRootStylesheets;
+        return this;
+    }
+
     /////////////////////
     // Private Methods //
     /////////////////////
@@ -164,9 +182,7 @@ public class FragmentBuilder {
      * Load the FXML Layout file from the resource folder.
      *
      * @param fxml The path to the layout file with extension
-     *
      * @return The {@link FXMLLoadResult} constructed from the FXML file.
-     *
      * @throws IOException If the file could not be found.
      */
     private FXMLLoadResult loadFXML(String fxml, String bundle) throws IOException {
@@ -181,7 +197,6 @@ public class FragmentBuilder {
      * Load a CSS file from the resource folder.
      *
      * @param css The path with extension
-     *
      * @return The external path to the CSS file
      */
     private String loadCSS(String css) {

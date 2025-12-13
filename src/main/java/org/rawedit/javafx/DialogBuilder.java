@@ -28,7 +28,7 @@ import java.net.URL;
  */
 public class DialogBuilder {
 
-    private static String DEFAULT_CSS = "/org/rawedit/unitseditor/assets/css/islands-dark.css";
+    public static String DEFAULT_CSS = "/org/rawedit/unitseditor/assets/css/islands-dark.css";
 
     private boolean isResizable = false;
 

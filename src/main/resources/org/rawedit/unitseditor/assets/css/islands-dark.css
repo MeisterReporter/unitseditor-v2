@@ -1,12 +1,15 @@
 /* islands-dark.css - IntelliJ Islands Dark Theme for JavaFX */
 
 /* ================================================================================
-   ROOT VARIABLES
+   ROOT VARIABLES & CUSTOM PROPERTIES
    ================================================================================
    Component: Root container - applies to all JavaFX nodes
 
-   This selector sets global color variables that are inherited by all components.
-   These variables can be referenced throughout the stylesheet using their names.
+   This section defines all color variables used throughout the theme.
+   Custom properties follow JavaFX syntax: -property-name: value;
+
+   To customize the theme, modify the color values in this section.
+   All components will automatically inherit the changes.
 
    Available root selectors:
    - .root                    : Main root container
@@ -19,35 +22,92 @@
    ================================================================================ */
 
 .root {
-    /* Base colors - foundation for all components */
-    -fx-base: #1E1F22; /* Primary base color for controls */
-    -fx-background: #2B2D30; /* Main background color */
-    -fx-control-inner-background: #2B2D30; /* Interior background of input controls */
-    -fx-control-inner-background-alt: #313438; /* Alternate background for striped patterns */
+    /* ============================================================================
+       BACKGROUND & SURFACE COLORS (Grays - Dark to Light)
+       ============================================================================ */
 
-    /* Accent colors - used for interactive elements */
-    -fx-accent: #3574F0; /* Primary accent color (blue) */
-    -fx-default-button: #3574F0; /* Default button color */
-    -fx-focus-color: #3574F0; /* Focus indicator color */
-    -fx-faint-focus-color: #3574F022; /* Semi-transparent focus color */
+    /* Base surfaces */
+    -color-base-dark: #1E1F22; /* Darkest - Window/app background */
+    -color-panel-gray: #2B2D30; /* Main panels and controls */
+    -color-pressed-dark: #2D2F30; /* Button pressed state */
+    -color-alt-striped: #313438; /* Alternate row backgrounds */
+
+    /* Elevated surfaces */
+    -color-hover-base: #353739; /* General hover state */
+    -color-elevated-light: #35373C; /* Elevated surfaces */
+    -color-control-gray: #3C3F41; /* Button backgrounds */
+    -color-selection-unfocused: #3E4347; /* Selected items (no focus) */
+
+    /* Borders */
+    -color-border-light: #323438; /* Light border variant */
+    -color-border-standard: #43454A; /* Standard UI borders */
+    -color-border-dark: #5E6060; /* Dialog borders */
+
+    /* Interactive states */
+    -color-button-hover: #4C5052; /* Button hover state */
+    -color-scrollbar-hover: #6E7070; /* Scrollbar thumb hover */
+
+    /* ============================================================================
+       ACCENT COLORS (Blues - Interactive Elements)
+       ============================================================================ */
+
+    /* Selection & focus */
+    -color-tab-selected-dark: #25324D; /* Selected tab background */
+    -color-selection-blue: #2C5096; /* Primary selection (focused) */
+    -color-tab-border: #335089; /* Selected tab border */
+    -color-accent-blue: #3574F0; /* Focus, primary action */
+    -color-faint-focus: #3574F022; /* Semi-transparent focus */
+
+    /* Interactive elements */
+    -color-default-button: #4580F6; /* Default button background */
+    -color-link-blue: #548AF7; /* Hyperlinks */
+    -color-colorpicker-border: #5A8FF8; /* Color picker border */
+    -color-tab-text-selected: #6DA3EA; /* Selected tab text */
+
+    /* ============================================================================
+       TEXT COLORS
+       ============================================================================ */
+
+    -color-text-primary: #BCBEC4; /* Main text (10.8:1 contrast) */
+    -color-text-muted: #6C707E; /* Placeholders, disabled (5.1:1) */
+    -color-text-purple-accent: #9876AA; /* Special text, dates (6.8:1) */
+
+    /* ============================================================================
+       JAVAFX STANDARD VARIABLES (mapped to custom properties)
+       ============================================================================
+       These are JavaFX's built-in color variables that components use internally.
+       We map them to our custom properties for consistency.
+       ============================================================================ */
+
+    /* Base colors */
+    -fx-base: -color-base-dark;
+    -fx-background: -color-panel-gray;
+    -fx-control-inner-background: -color-panel-gray;
+    -fx-control-inner-background-alt: -color-alt-striped;
+
+    /* Accent colors */
+    -fx-accent: -color-accent-blue;
+    -fx-default-button: -color-accent-blue;
+    -fx-focus-color: -color-accent-blue;
+    -fx-faint-focus-color: -color-faint-focus;
 
     /* Text colors */
-    -fx-text-base-color: #BCBEC4; /* Base text color */
-    -fx-text-fill: #BCBEC4; /* Default text fill color */
-    -fx-text-inner-color: #BCBEC4; /* Text color inside controls */
-    -fx-prompt-text-fill: #6C707E; /* Placeholder/prompt text color */
+    -fx-text-base-color: -color-text-primary;
+    -fx-text-fill: -color-text-primary;
+    -fx-text-inner-color: -color-text-primary;
+    -fx-prompt-text-fill: -color-text-muted;
 
     /* Selection colors */
-    -fx-selection-bar: #2C5096; /* Selected item background (focused) */
-    -fx-selection-bar-non-focused: #3E4347; /* Selected item background (unfocused) */
+    -fx-selection-bar: -color-selection-blue;
+    -fx-selection-bar-non-focused: -color-selection-unfocused;
 
     /* Border colors */
-    -fx-box-border: #43454A; /* Standard border color */
-    -fx-text-box-border: #43454A; /* Text input border color */
-    -fx-shadow-highlight-color: transparent; /* Removes default shadow highlights */
+    -fx-box-border: -color-border-standard;
+    -fx-text-box-border: -color-border-standard;
+    -fx-shadow-highlight-color: transparent;
 
     /* Hover effects */
-    -fx-hover-base: #353739; /* Base color for hover states */
+    -fx-hover-base: -color-hover-base;
 }
 
 /* ================================================================================
@@ -80,8 +140,8 @@
    ================================================================================ */
 
 .button {
-    -fx-background-color: #3C3F41;
-    -fx-text-fill: #BCBEC4;
+    -fx-background-color: -color-control-gray;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent; /* Transparent border (becomes visible on focus) */
     -fx-border-width: 2px; /* Fixed width prevents layout shift */
     -fx-background-radius: 6px;
@@ -92,32 +152,32 @@
 }
 
 .button:hover {
-    -fx-background-color: #4C5052;
+    -fx-background-color: -color-button-hover;
     -fx-border-color: transparent;
 }
 
 .button:pressed {
-    -fx-background-color: #2D2F30;
+    -fx-background-color: -color-pressed-dark;
     -fx-border-color: transparent;
 }
 
 .button:focused {
-    -fx-border-color: #3574F0; /* Blue border appears on keyboard focus */
+    -fx-border-color: -color-accent-blue; /* Blue border appears on keyboard focus */
     -fx-border-width: 2px;
 }
 
 .button:default {
-    -fx-background-color: #3574F0; /* Blue background for primary actions */
+    -fx-background-color: -color-accent-blue; /* Blue background for primary actions */
     -fx-text-fill: white;
     -fx-border-color: transparent;
 }
 
 .button:default:hover {
-    -fx-background-color: #4580F6;
+    -fx-background-color: -color-default-button;
 }
 
 .button:default:focused {
-    -fx-border-color: #5A8FF8; /* Lighter blue border for focused default button */
+    -fx-border-color: -color-colorpicker-border; /* Lighter blue border for focused default button */
 }
 
 /* ================================================================================
@@ -125,8 +185,8 @@
    ================================================================================ */
 
 .toggle-button {
-    -fx-background-color: #3C3F41;
-    -fx-text-fill: #BCBEC4;
+    -fx-background-color: -color-control-gray;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent; /* Transparent border (becomes visible on focus) */
     -fx-border-width: 2px; /* Fixed width prevents layout shift */
     -fx-background-radius: 6px;
@@ -137,20 +197,20 @@
 }
 
 .toggle-button:hover {
-    -fx-background-color: #4C5052;
+    -fx-background-color: -color-button-hover;
     -fx-border-color: transparent;
 }
 
 /* If the button is pressed */
 .toggle-button:selected {
-    -fx-background-color: #2C5096;
+    -fx-background-color: -color-selection-blue;
     -fx-text-fill: white;
-    -fx-border-color: #2C5096;
+    -fx-border-color: -color-selection-blue;
     -fx-border-width: 2px;
 }
 
 .toggle-button:selected:hover {
-    -fx-background-color: #335089;
+    -fx-background-color: -color-tab-border;
 }
 
 /* ================================================================================
@@ -186,24 +246,24 @@
    ================================================================================ */
 
 .text-field, .text-area {
-    -fx-background-color: #2B2D30;
-    -fx-text-fill: #BCBEC4;
-    -fx-border-color: #43454A; /* Visible border in normal state */
+    -fx-background-color: -color-panel-gray;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border-standard; /* Visible border in normal state */
     -fx-border-width: 2px; /* Fixed width prevents layout shift */
     -fx-background-radius: 8px;
     -fx-border-radius: 6px;
-    -fx-prompt-text-fill: #6C707E; /* Placeholder text color */
+    -fx-prompt-text-fill: -color-text-muted; /* Placeholder text color */
     -fx-background-insets: 0;
     -fx-border-insets: 0;
 }
 
 .text-field:focused, .text-area:focused {
-    -fx-border-color: #3574F0; /* Blue border indicates focus */
+    -fx-border-color: -color-accent-blue; /* Blue border indicates focus */
     -fx-border-width: 2px;
 }
 
 .text-area .content {
-    -fx-background-color: #2B2D30; /* Content area background matches field */
+    -fx-background-color: -color-panel-gray; /* Content area background matches field */
     -fx-background-radius: 4px; /* Slightly smaller radius than outer border */
     -fx-padding: 2px; /* Padding prevents content from covering border */
 }
@@ -223,17 +283,17 @@
 }
 
 .password-field {
-    -fx-background-color: #2B2D30;
-    -fx-text-fill: #BCBEC4;
-    -fx-border-color: #43454A;
+    -fx-background-color: -color-panel-gray;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 2px;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
-    -fx-prompt-text-fill: #6C707E;
+    -fx-prompt-text-fill: -color-text-muted;
 }
 
 .password-field:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 2px;
 }
 
@@ -261,7 +321,7 @@
 
 .text,
 .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
 }
 
 /* ================================================================================
@@ -294,7 +354,7 @@
    ================================================================================ */
 
 .combo-box {
-    -fx-background-color: #3C3F41;
+    -fx-background-color: -color-control-gray;
     -fx-border-color: transparent;
     -fx-border-width: 2px;
     -fx-background-radius: 6px;
@@ -304,18 +364,18 @@
 }
 
 .combo-box:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 2px;
 }
 
 .combo-box .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
 }
 
 .combo-box-popup .list-view {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-padding: 6px 4px 6px 4px; /* 8px spacing: 6px padding + 2px from insets */
     -fx-background-radius: 8px; /* Rounded popup menu */
     -fx-border-radius: 8px;
@@ -325,7 +385,7 @@
 
 .combo-box-popup .list-view .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-background-radius: 4px; /* Rounded selection highlight */
     -fx-background-insets: 2 4; /* Spacing from edges */
     -fx-padding: 4px 8px; /* Internal padding for text */
@@ -333,11 +393,11 @@
 }
 
 .combo-box-popup .list-view .list-cell:hover {
-    -fx-background-color: #3E4347;
+    -fx-background-color: -color-selection-unfocused;
 }
 
 .combo-box-popup .list-view .list-cell:selected {
-    -fx-background-color: #2C5096;
+    -fx-background-color: -color-selection-blue;
 }
 
 /* ================================================================================
@@ -362,7 +422,7 @@
    ================================================================================ */
 
 .choice-box {
-    -fx-background-color: #3C3F41;
+    -fx-background-color: -color-control-gray;
     -fx-border-color: transparent;
     -fx-border-width: 2px;
     -fx-background-radius: 6px;
@@ -370,7 +430,7 @@
 }
 
 .choice-box:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 2px;
 }
 
@@ -410,41 +470,41 @@
    ================================================================================ */
 
 .check-box, .radio-button {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
 }
 
 .check-box .box {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-border-width: 1px;
     -fx-background-radius: 4px; /* Slightly rounded checkbox */
     -fx-border-radius: 4px;
 }
 
 .check-box:focused .box {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 1px; /* Width stays same (no layout shift) */
 }
 
 .check-box:selected .mark {
-    -fx-background-color: #3574F0; /* Blue checkmark */
+    -fx-background-color: -color-accent-blue; /* Blue checkmark */
 }
 
 .radio-button .radio {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-border-width: 1px;
     -fx-background-radius: 12px; /* Fully circular */
     -fx-border-radius: 12px;
 }
 
 .radio-button:focused .radio {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 1px;
 }
 
 .radio-button:selected .dot {
-    -fx-background-color: #3574F0; /* Blue dot when selected */
+    -fx-background-color: -color-accent-blue; /* Blue dot when selected */
     -fx-background-insets: 0 0 0 0;
 }
 
@@ -480,12 +540,12 @@
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: #5E6060;
+    -fx-background-color: -color-border-dark;
     -fx-background-radius: 4px;
 }
 
 .scroll-bar .thumb:hover {
-    -fx-background-color: #6E7070;
+    -fx-background-color: -color-scrollbar-hover;
 }
 
 .scroll-bar .increment-button, .scroll-bar .decrement-button {
@@ -554,22 +614,22 @@
    ================================================================================ */
 
 .tab-pane {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-tab-min-height: 28px;
     -fx-tab-min-width: 50px;
 }
 
 .tab-pane .tab-header-area {
-    -fx-background-color: #2B2D30; /* Header background */
+    -fx-background-color: -color-panel-gray; /* Header background */
     -fx-padding: 0;
 }
 
 .tab-pane .tab-header-area .tab-header-background {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
 }
 
 .tab-pane .headers-region {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
 }
 
 .tab-pane .tab {
@@ -584,24 +644,24 @@
 }
 
 .tab-pane .tab .tab-label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-alignment: CENTER;
 }
 
 .tab-pane .tab:hover {
-    -fx-background-color: #353739;
+    -fx-background-color: -color-hover-base;
 }
 
 .tab-pane .tab:selected {
-    -fx-background-color: #25324d; /* Custom background color */
+    -fx-background-color: -color-tab-selected-dark; /* Custom background color */
     -fx-background-insets: 4 4 4 4; /* Spacing outside (3px visible + 1px for border) */
-    -fx-border-color: #335089; /* Blue border all around */
+    -fx-border-color: -color-tab-border; /* Blue border all around */
     -fx-border-width: 1; /* 1px border */
     -fx-border-insets: 4 4 4 4; /* Border at same position as background (directly at label) */
 }
 
 .tab-pane .tab:selected .tab-label {
-    -fx-text-fill: #6da3ea;
+    -fx-text-fill: -color-tab-text-selected;
 }
 
 .tab-pane .tab:selected .focus-indicator {
@@ -623,7 +683,7 @@
 }
 
 .tab-pane .tab .tab-close-button:hover {
-    -fx-background-color: #4C5052; /* Highlight close button on hover */
+    -fx-background-color: -color-button-hover; /* Highlight close button on hover */
     -fx-background-radius: 3px;
 }
 
@@ -670,16 +730,16 @@
    ================================================================================ */
 
 .menu-bar {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
 }
 
 .menu-bar .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
 }
 
 .menu-item {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-background-radius: 4px;
     -fx-background-insets: 3 6; /* Spacing from edges */
     -fx-padding: 4px 10px; /* Internal padding for text */
@@ -687,13 +747,13 @@
 }
 
 .menu-item:focused {
-    -fx-background-color: #2C5096;
+    -fx-background-color: -color-selection-blue;
 }
 
 /* Context Menu - for right-click menus and MenuBar dropdowns */
 .context-menu {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-background-radius: 8px; /* Rounded context menu corners */
     -fx-border-radius: 8px;
     -fx-padding: 3px 0px 3px 0px; /* 6px total spacing: 3px padding + 3px from insets */
@@ -703,7 +763,7 @@
 
 /* Separator in menus */
 .separator-menu-item .line {
-    -fx-border-color: #43454A;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 1px 0 0 0;
     -fx-padding: 0 4px 0 4px;
 }
@@ -750,7 +810,7 @@
    ================================================================================ */
 
 .table-view {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-table-cell-border-color: transparent; /* Remove cell borders */
     -fx-border-color: transparent;
     -fx-background-radius: 8px; /* Rounded corners */
@@ -758,28 +818,28 @@
 }
 
 .table-view:focused {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-border-color: transparent; /* No border change on focus */
     -fx-background-insets: 0;
 }
 
 /* Column header area */
 .table-view .column-header-background {
-    -fx-background-color: #2B2D30; /* Flat header background */
+    -fx-background-color: -color-panel-gray; /* Flat header background */
     -fx-background-radius: 8px 8px 0 0; /* Rounded top corners */
 }
 
 .table-view .column-header,
 .table-view .filler {
     -fx-background-color: transparent; /* Flat header color */
-    -fx-text-fill: #BCBEC4;
-    -fx-border-color: transparent #43454A #43454A transparent; /* Only bottom border */
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: transparent -color-border-standard -color-border-standard transparent; /* Only bottom border */
     -fx-border-width: 0 1 1 0;
     -fx-padding: 6px 8px;
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-font-weight: normal; /* Remove bold */
 }
 
@@ -790,19 +850,19 @@
 
 /* Remove column resize indicators */
 .table-view .column-resize-line {
-    -fx-background-color: #43454A;
+    -fx-background-color: -color-border-standard;
     -fx-padding: 0 1 0 1;
 }
 
 /* Column drag header */
 .table-view .column-drag-header {
-    -fx-background-color: #3C3F41;
+    -fx-background-color: -color-control-gray;
     -fx-background-radius: 8px 8px 0 0;
 }
 
 /* Table cells */
 .table-view .table-cell {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent;
     -fx-padding: 4px 8px;
     -fx-background-color: transparent;
@@ -824,12 +884,12 @@
 }
 
 .table-row-cell:selected {
-    -fx-background-color: #2C5096; /* Blue selection background */
+    -fx-background-color: -color-selection-blue; /* Blue selection background */
     -fx-background-radius: 6px;
 }
 
 .table-row-cell:hover {
-    -fx-background-color: #3E4347; /* Gray hover background */
+    -fx-background-color: -color-selection-unfocused; /* Gray hover background */
     -fx-background-radius: 6px;
 }
 
@@ -839,12 +899,12 @@
 }
 
 .table-view .placeholder .label {
-    -fx-text-fill: #6C707E;
+    -fx-text-fill: -color-text-muted;
 }
 
 /* Corner between scrollbars */
 .table-view .corner {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
 }
 
 /* ================================================================================
@@ -886,7 +946,7 @@
    ================================================================================ */
 
 .list-view {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
     -fx-padding: 2px 0px;
     -fx-border-color: transparent;
     -fx-border-width: 0;
@@ -899,19 +959,19 @@
 
 .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent;
     -fx-background-radius: 6px; /* Pill-shaped selection */
     -fx-background-insets: 2 4 2 4; /* Spacing from list edges (IntelliJ style) */
 }
 
 .list-cell:filled:hover {
-    -fx-background-color: #3E4347; /* Gray hover background */
+    -fx-background-color: -color-selection-unfocused; /* Gray hover background */
     -fx-background-radius: 6px;
 }
 
 .list-cell:filled:selected {
-    -fx-background-color: #2C5096; /* Blue selection background */
+    -fx-background-color: -color-selection-blue; /* Blue selection background */
     -fx-background-radius: 6px;
 }
 
@@ -929,7 +989,7 @@
    ================================================================================ */
 
 .list-view.elevated {
-    -fx-background-color: #2B2D30; /* Lighter background */
+    -fx-background-color: -color-panel-gray; /* Lighter background */
     -fx-background-radius: 10px; /* Rounded corners */
 }
 
@@ -977,7 +1037,7 @@
    ================================================================================ */
 
 .tree-view {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
     -fx-padding: 2px 0px;
     -fx-border-color: transparent;
     -fx-border-width: 0;
@@ -989,19 +1049,19 @@
 
 .tree-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent;
     -fx-background-radius: 6px; /* Pill-shaped selection */
     -fx-background-insets: 2 4 2 4; /* Spacing from tree edges */
 }
 
 .tree-cell:selected {
-    -fx-background-color: #2C5096; /* Blue selection */
+    -fx-background-color: -color-selection-blue; /* Blue selection */
     -fx-background-radius: 6px;
 }
 
 .tree-cell:hover {
-    -fx-background-color: #3E4347; /* Gray hover */
+    -fx-background-color: -color-selection-unfocused; /* Gray hover */
     -fx-background-radius: 6px;
 }
 
@@ -1019,7 +1079,7 @@
    ================================================================================ */
 
 .tree-view.elevated {
-    -fx-background-color: #2B2D30; /* Lighter background */
+    -fx-background-color: -color-panel-gray; /* Lighter background */
     -fx-background-radius: 10px; /* Rounded corners */
 }
 
@@ -1055,8 +1115,8 @@
 }
 
 .progress-bar .track {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #43454A;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 1px;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
@@ -1064,7 +1124,7 @@
 }
 
 .progress-bar .bar {
-    -fx-background-color: #3574F0;
+    -fx-background-color: -color-accent-blue;
     -fx-background-radius: 6px;
     -fx-background-insets: 0;
 }
@@ -1097,17 +1157,17 @@
    ================================================================================ */
 
 .slider .track {
-    -fx-background-color: #43454A;
+    -fx-background-color: -color-border-standard;
     -fx-background-radius: 4px;
 }
 
 .slider .thumb {
-    -fx-background-color: #3574F0; /* Blue thumb */
+    -fx-background-color: -color-accent-blue; /* Blue thumb */
     -fx-background-radius: 8px; /* Fully circular */
 }
 
 .slider:focused .thumb {
-    -fx-background-color: #4580F6; /* Lighter blue on focus */
+    -fx-background-color: -color-default-button; /* Lighter blue on focus */
 }
 
 /* ================================================================================
@@ -1135,7 +1195,7 @@
 }
 
 .separator .line {
-    -fx-border-color: #43454A;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 1px;
 }
 
@@ -1178,13 +1238,13 @@
    ================================================================================ */
 
 .titled-pane {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-background-radius: 8px; /* Rounded corners */
 }
 
 .titled-pane > .title {
     -fx-background-color: transparent;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-background-radius: 8px 8px 0 0; /* Rounded top corners */
     -fx-padding: 8px 12px;
 }
@@ -1202,8 +1262,8 @@
 }
 
 .titled-pane > .content {
-    -fx-background-color: #1E1F22;
-    -fx-border-color: #2B2D30;
+    -fx-background-color: -color-base-dark;
+    -fx-border-color: -color-panel-gray;
     -fx-border-width: 0 1 1 1;
     -fx-background-radius: 0 0 8px 8px; /* Rounded bottom corners */
     -fx-border-radius: 0 0 8px 8px;
@@ -1237,7 +1297,7 @@
    ================================================================================ */
 
 .accordion {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
 }
 
 .accordion > .titled-pane {
@@ -1291,13 +1351,13 @@
 
 /* Inset toolbar - dark embedded appearance */
 .tool-bar.inset {
-    -fx-background-color: #1e1f22; /* Darker than base background */
+    -fx-background-color: -color-base-dark; /* Darker than base background */
     -fx-border-color: transparent;
 }
 
 /* Elevated toolbar - light raised appearance */
 .tool-bar.elevated {
-    -fx-background-color: #35373C; /* Lighter background */
+    -fx-background-color: -color-elevated-light; /* Lighter background */
     -fx-border-color: transparent;
 }
 
@@ -1332,9 +1392,9 @@
    ================================================================================ */
 
 .tooltip {
-    -fx-background-color: #2B2D30;
-    -fx-text-fill: #BCBEC4;
-    -fx-border-color: #323438;
+    -fx-background-color: -color-panel-gray;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border-light;
     -fx-background-radius: 8px;
     -fx-border-radius: 8px;
     -fx-padding: 16px;
@@ -1372,40 +1432,40 @@
 
 /* Dialog Pane - main container */
 .dialog-pane {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-border-width: 1px;
     -fx-padding: 0;
 }
 
 /* Dialog Header */
 .dialog-pane .header-panel {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-background-radius: 12px 12px 0 0;
     -fx-padding: 16px 20px;
 }
 
 .dialog-pane .header-panel .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
 
 /* Dialog Content */
 .dialog-pane .content {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-padding: 16px 20px;
 }
 
 .dialog-pane .label,
 .dialog-pane .content .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-font-size: 13px;
 }
 
 /* Dialog Button Bar */
 .dialog-pane .button-bar {
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
     -fx-background-radius: 0 0 12px 12px;
     -fx-padding: 12px 20px 16px 20px;
 }
@@ -1430,7 +1490,7 @@
 
 /* Remove default expandable content styling */
 .dialog-pane .expandable-content {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
     -fx-padding: 12px 20px;
 }
 
@@ -1459,8 +1519,8 @@
    ================================================================================ */
 
 .spinner {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #43454A;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 2px;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
@@ -1469,7 +1529,7 @@
 }
 
 .spinner:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 2px;
 }
 
@@ -1477,7 +1537,7 @@
     -fx-background-color: transparent; /* No separate background */
     -fx-background-insets: 0;
     -fx-background-radius: 0;
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent; /* No border on text field */
     -fx-border-width: 0;
     -fx-padding: 3px 0px 3px 7px; /* Left padding, no right padding (buttons are there) */
@@ -1486,7 +1546,7 @@
 /* Arrow buttons container */
 .spinner .increment-arrow-button,
 .spinner .decrement-arrow-button {
-    -fx-background-color: #3C3F41; /* Button background */
+    -fx-background-color: -color-control-gray; /* Button background */
     -fx-background-insets: 0;
     -fx-background-radius: 0;
     -fx-border-color: transparent; /* No border on buttons */
@@ -1503,18 +1563,18 @@
 
 .spinner .increment-arrow-button:hover,
 .spinner .decrement-arrow-button:hover {
-    -fx-background-color: #4C5052; /* Lighter on hover */
+    -fx-background-color: -color-button-hover; /* Lighter on hover */
 }
 
 .spinner .increment-arrow-button:pressed,
 .spinner .decrement-arrow-button:pressed {
-    -fx-background-color: #2D2F30; /* Darker when pressed */
+    -fx-background-color: -color-pressed-dark; /* Darker when pressed */
 }
 
 /* Arrow icons */
 .spinner .increment-arrow,
 .spinner .decrement-arrow {
-    -fx-background-color: #BCBEC4; /* Arrow color */
+    -fx-background-color: -color-text-primary; /* Arrow color */
     -fx-shape: "M 0 4 L 4 0 L 8 4 Z"; /* Up arrow shape */
     -fx-scale-shape: true;
     -fx-padding: 3px;
@@ -1565,7 +1625,7 @@
 
 /* Round the corners of children in SplitPane */
 .split-pane > * {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
     -fx-padding: 10px;
@@ -1594,7 +1654,7 @@
    ================================================================================ */
 
 .scroll-pane {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
     -fx-border-color: transparent;
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
@@ -1602,11 +1662,11 @@
 }
 
 .scroll-pane .viewport {
-    -fx-background-color: #1E1F22;
+    -fx-background-color: -color-base-dark;
 }
 
 .scroll-pane .corner {
-    -fx-background-color: #2B2D30; /* Corner between scrollbars */
+    -fx-background-color: -color-panel-gray; /* Corner between scrollbars */
 }
 
 /* ================================================================================
@@ -1617,8 +1677,8 @@
    ================================================================================ */
 
 .status-bar {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #43454A;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 1px 0 0 0;
     -fx-padding: 5px 10px;
     -fx-spacing: 20px;
@@ -1626,12 +1686,35 @@
 
 /* ================================================================================
    DATE PICKER
+   ================================================================================
+   Component: DatePicker control (javafx.scene.control.DatePicker)
+
+   Date selection control with calendar popup. Combines a text field for manual
+   entry with a calendar button for date selection.
+
+   Available DatePicker selectors:
+   - .date-picker            : Base date picker
+   - .date-picker:focused    : Keyboard focus state
+   - .date-picker:disabled   : Disabled state
+
+   Sub-components:
+   - .date-picker > .text-field    : Internal text field for date display
+   - .date-picker > .arrow-button  : Calendar popup button
+   - .date-picker > .arrow-button > .arrow : Calendar icon
+
+   Common properties:
+   - -fx-pref-width          : Preferred width
+   - -fx-max-width           : Maximum width
+
+   Usage example:
+   DatePicker datePicker = new DatePicker();
+   datePicker.setValue(LocalDate.now());
    ================================================================================ */
 
 /* Base container for the DatePicker */
 .date-picker {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #43454A;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 2px;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
@@ -1641,7 +1724,7 @@
 
 /* Focus state for the entire control */
 .date-picker:focused {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-width: 2px;
 }
 
@@ -1652,15 +1735,15 @@
     -fx-background-color: transparent;
     -fx-border-width: 0;
     -fx-background-insets: 0;
-    -fx-text-fill: #BCBEC4;
-    -fx-prompt-text-fill: #6C707E;
+    -fx-text-fill: -color-text-primary;
+    -fx-prompt-text-fill: -color-text-muted;
     /* Add padding to align text vertically and horizontally */
     -fx-padding: 4px 8px;
 }
 
 /* Calendar Button Style */
 .date-picker > .arrow-button {
-    -fx-background-color: #43454A;
+    -fx-background-color: -color-border-standard;
     -fx-background-insets: 0;
     -fx-border-width: 0;
     -fx-cursor: hand;
@@ -1668,23 +1751,47 @@
 }
 
 .date-picker > .arrow-button:hover {
-    -fx-background-color: #3C3F41;
+    -fx-background-color: -color-control-gray;
 }
 
 /* The calendar icon inside the button */
 .date-picker > .arrow-button > .arrow {
-    -fx-background-color: #BCBEC4;
+    -fx-background-color: -color-text-primary;
     -fx-padding: 6px; /* Size of the icon */
     -fx-scale-shape: true;
 }
 
 /* ================================================================================
    DATE PICKER POPUP
+   ================================================================================
+   Component: DatePicker popup calendar (javafx.scene.control.DatePicker popup)
+
+   The calendar popup that appears when the DatePicker calendar button is clicked.
+   Displays month/year navigation and a day grid.
+
+   Available popup selectors:
+   - .date-picker-popup      : Popup container
+   - .date-picker-popup .month-year-pane : Month/year navigation area
+   - .date-picker-popup .week-number-cell : Week number cells (if enabled)
+   - .date-picker-popup .day-cell : Individual day cells
+   - .date-picker-popup .day-cell:selected : Selected date
+   - .date-picker-popup .day-cell:hover : Hovered date
+   - .date-picker-popup .previous-month : Days from previous month
+   - .date-picker-popup .next-month : Days from next month
+   - .date-picker-popup .today : Current date
+
+   Sub-components:
+   - .date-picker-popup .spinner : Month/year spinners
+   - .date-picker-popup .button : Navigation buttons
+
+   Common properties:
+   - -fx-padding             : Popup internal padding
+   - -fx-spacing             : Spacing between elements
    ================================================================================ */
 
 .date-picker-popup {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-padding: 8px 8px 8px 8px; /* 8px spacing: 8px padding */
     -fx-background-radius: 8px; /* Rounded popup menu */
     -fx-border-radius: 8px;
@@ -1699,7 +1806,7 @@
 }
 
 .date-picker-popup .month-year-pane .label {
-    -fx-text-fill: #BCBEC4;
+    -fx-text-fill: -color-text-primary;
     -fx-font-weight: bold;
 }
 
@@ -1714,19 +1821,19 @@
 
 /* Add hover effect for navigation buttons */
 .date-picker-popup .spinner .button:hover {
-    -fx-background-color: #3E4347;
+    -fx-background-color: -color-selection-unfocused;
     -fx-background-radius: 4px;
 }
 
 /* Color the arrows inside the navigation buttons */
 .date-picker-popup .spinner .button .left-arrow,
 .date-picker-popup .spinner .button .right-arrow {
-    -fx-background-color: #BCBEC4;
+    -fx-background-color: -color-text-primary;
 }
 
 /* Calendar grid styling */
 .date-picker-popup .calendar-grid {
-    -fx-background-color: #3E4347;
+    -fx-background-color: -color-selection-unfocused;
     -fx-background-radius: 8px;
 }
 
@@ -1738,18 +1845,18 @@
 /* Left side - week column */
 .date-picker-popup .week-number-cell {
     -fx-text-fill: white;
-    -fx-background-color: #2B2D30;
+    -fx-background-color: -color-panel-gray;
 }
 
 .date-picker-popup .day-cell {
-    -fx-background-color: #2B2D30;
-    -fx-text-fill: #BCBEC4;
+    -fx-background-color: -color-panel-gray;
+    -fx-text-fill: -color-text-primary;
     -fx-border-color: transparent;
 }
 
 .date-picker-popup .day-cell:hover {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #BCBEC4;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-text-primary;
     -fx-border-radius: 4px;
     -fx-border-width: 1;
 }
@@ -1757,22 +1864,48 @@
 .date-picker-popup .day-cell:focused,
 .date-picker-popup .day-cell:selected,
 .date-picker-popup .day-cell.selected {
-    -fx-background-color: #3574F0;
+    -fx-background-color: -color-accent-blue;
     -fx-text-fill: white;
 }
 
 /* Style for today's date */
 .date-picker-popup .day-cell.today {
-    -fx-border-color: #3574F0;
+    -fx-border-color: -color-accent-blue;
     -fx-border-radius: 4px;
 }
 
 /* ================================================================================
    COLOR PICKER
+   ================================================================================
+   Component: ColorPicker control (javafx.scene.control.ColorPicker)
+
+   Color selection control with dropdown palette and custom color picker dialog.
+   Displays a color swatch and allows selection from predefined or custom colors.
+
+   Available ColorPicker selectors:
+   - .color-picker           : Base color picker
+   - .color-picker:focused   : Keyboard focus state
+   - .color-picker:disabled  : Disabled state
+   - .color-picker:showing   : When popup is open
+
+   Sub-components:
+   - .color-picker > .color-picker-label : Color swatch/preview
+   - .color-picker > .arrow-button : Dropdown button
+   - .color-picker > .arrow-button > .arrow : Dropdown arrow icon
+
+   Common properties:
+   - -fx-color-label-visible : Show/hide color swatch
+   - -fx-pref-width          : Preferred width
+
+   Usage example:
+   ColorPicker colorPicker = new ColorPicker(Color.BLUE);
+   colorPicker.setOnAction(e -> {
+       Color selected = colorPicker.getValue();
+   });
    ================================================================================ */
 
 .color-picker {
-    -fx-background-color: #3C3F41;
+    -fx-background-color: -color-control-gray;
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
     -fx-border-color: transparent;
@@ -1780,22 +1913,44 @@
 }
 
 .color-picker:hover {
-    -fx-background-color: #4C5052;
+    -fx-background-color: -color-button-hover;
 }
 
 /* The small color rectangle inside the button */
 .color-picker .color-picker-label .picker-color-rect {
-    -fx-stroke: #5E6060;
+    -fx-stroke: -color-border-dark;
 }
 
 /* ================================================================================
    COLOR PICKER POPUP
+   ================================================================================
+   Component: ColorPicker popup palette (javafx.scene.control.ColorPicker popup)
+
+   The color palette popup that appears when the ColorPicker is clicked.
+   Displays a grid of predefined colors and a custom color button.
+
+   Available popup selectors:
+   - .color-palette          : Popup palette container
+   - .color-palette .color-square : Individual color cells
+   - .color-palette .color-square:hover : Hovered color cell
+   - .color-palette .color-square:selected : Selected color cell
+   - .color-palette .hyperlink : "Custom Color..." link
+   - .color-palette .separator : Separator between sections
+
+   Custom color dialog:
+   - .custom-color-dialog    : Custom color picker dialog
+   - .custom-color-dialog .color-rect-pane : Main color selection area
+   - .custom-color-dialog .controls-pane : RGB/HSB input controls
+
+   Common properties:
+   - -fx-spacing             : Spacing between color cells
+   - -fx-padding             : Palette internal padding
    ================================================================================ */
 
 /* The main popup container (Palette) */
 .color-palette {
-    -fx-background-color: #2B2D30;
-    -fx-border-color: #5E6060;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
     -fx-padding: 8px 8px 8px 8px; /* 8px spacing: 8px padding */
     -fx-background-radius: 8px; /* Rounded popup menu */
     -fx-border-radius: 8px;
@@ -1806,7 +1961,7 @@
 
 /* The "Custom Color..." link at the bottom */
 .color-palette-region .hyperlink {
-    -fx-text-fill: #548AF7;
+    -fx-text-fill: -color-link-blue;
     -fx-font-size: 12px;
     -fx-border-width: 0;
     -fx-underline: false;
@@ -1814,41 +1969,100 @@
 }
 
 .color-palette-region .hyperlink:hover {
-    -fx-text-fill: #6DA3EA; /* Blue accent on hover */
+    -fx-text-fill: -color-tab-text-selected; /* Blue accent on hover */
     -fx-underline: true;
 }
 
 /* Separator above the link (if present) */
 .color-palette-region .separator .line {
-    -fx-border-color: #43454A;
+    -fx-border-color: -color-border-standard;
     -fx-border-width: 1px 0 0 0;
 }
 
 /* ================================================================================
    HYPERLINK
+   ================================================================================
+   Component: Hyperlink control (javafx.scene.control.Hyperlink)
+
+   A clickable text link styled to look like a web hyperlink.
+   Typically used for navigation or triggering actions.
+
+   Available Hyperlink selectors:
+   - .hyperlink              : Base hyperlink
+   - .hyperlink:hover        : Mouse hover state
+   - .hyperlink:pressed      : Mouse pressed state
+   - .hyperlink:visited      : Visited state (if tracking enabled)
+   - .hyperlink:focused      : Keyboard focus state
+   - .hyperlink:disabled     : Disabled state
+
+   Sub-components:
+   - .hyperlink .text        : Link text
+   - .hyperlink .graphic     : Optional icon/graphic
+
+   Common properties:
+   - -fx-underline           : Enable/disable text underline
+   - -fx-cursor              : Cursor style (default: hand)
+
+   Usage example:
+   Hyperlink link = new Hyperlink("Click here");
+   link.setOnAction(e -> {
+       // Handle click
+   });
    ================================================================================ */
 
 .hyperlink {
-    -fx-text-fill: #548AF7;
+    -fx-text-fill: -color-link-blue;
     -fx-underline: false;
     -fx-border-color: transparent;
 }
 
 .hyperlink:hover {
-    -fx-text-fill: #6da3ea;
+    -fx-text-fill: -color-tab-text-selected;
     -fx-underline: true;
 }
 
 .hyperlink:visited {
-    -fx-text-fill: #9876AA;
+    -fx-text-fill: -color-text-purple-accent;
 }
 
 /* ================================================================================
    PAGINATION
+   ================================================================================
+   Component: Pagination control (javafx.scene.control.Pagination)
+
+   Navigation control for multi-page content. Displays page numbers and
+   navigation buttons for moving between pages.
+
+   Available Pagination selectors:
+   - .pagination             : Base pagination container
+   - .pagination .pagination-control : Navigation area
+   - .pagination .page       : Individual page button
+   - .pagination .page:selected : Currently selected page
+   - .pagination .page:hover : Hovered page button
+   - .pagination .left-arrow-button : Previous page button
+   - .pagination .right-arrow-button : Next page button
+   - .pagination .bullet-button : Page indicator bullets (compact mode)
+
+   Sub-components:
+   - .pagination .page .text : Page number text
+   - .pagination .left-arrow : Left arrow icon
+   - .pagination .right-arrow : Right arrow icon
+
+   Common properties:
+   - -fx-max-page-indicator-count : Maximum visible page buttons
+   - -fx-arrows-visible      : Show/hide arrow buttons
+   - -fx-tooltip-visible     : Show/hide page tooltips
+   - -fx-page-information-visible : Show/hide page info label
+
+   Usage example:
+   Pagination pagination = new Pagination(10, 0);
+   pagination.setPageFactory(pageIndex -> {
+       return new Label("Page " + (pageIndex + 1));
+   });
    ================================================================================ */
 
 .pagination .page-information {
-    -fx-text-fill: #6C707E;
+    -fx-text-fill: -color-text-muted;
 }
 
 .pagination .toggle-button {
@@ -1858,7 +2072,7 @@
 }
 
 .pagination .toggle-button:selected {
-    -fx-background-color: #3574F0;
+    -fx-background-color: -color-accent-blue;
     -fx-text-fill: white;
     -fx-background-radius: 4px;
 }

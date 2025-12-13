@@ -80,6 +80,7 @@ public class WindowBuilder {
     private boolean openMaximized = false;
     private boolean customTitleBar = false;
     private boolean allowResizing = true;
+    private boolean removeRootStylesheets = true;
 
     /**
      * Removes a controller from the list of created controllers. This method is useful when a controller is no longer
@@ -172,6 +173,9 @@ public class WindowBuilder {
         scene.getRoot()
                 .setStyle(scene.getRoot().getStyle() + "; -primary-color: " + WindowBuilder.PRIMARY_ACCENT_COLOR +
                         "; -secondary-color: " + WindowBuilder.SECONDARY_ACCENT_COLOR + ";");
+        if (removeRootStylesheets) {
+            scene.getRoot().getStylesheets().clear();
+        }
 
         // Create a new Stage and set the properties
         Stage stage = new Stage();
@@ -405,6 +409,17 @@ public class WindowBuilder {
     public WindowBuilder setStagePosition(double x, double y) {
         this.stageX = x;
         this.stageY = y;
+        return this;
+    }
+
+    /**
+     * Sets whether to remove all stylesheets from the root node of the scene. The default value is {@code true}.
+     *
+     * @param removeRootStylesheets If true all stylesheets from the root node will be removed.
+     * @return A reference of the builder to chain functions.
+     */
+    public WindowBuilder setRemoveRootStylesheets(boolean removeRootStylesheets) {
+        this.removeRootStylesheets = removeRootStylesheets;
         return this;
     }
 
