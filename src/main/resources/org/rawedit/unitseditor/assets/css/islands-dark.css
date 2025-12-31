@@ -64,6 +64,9 @@
     -color-colorpicker-border: #5A8FF8; /* Color picker border */
     -color-tab-text-selected: #6DA3EA; /* Selected tab text */
 
+    -color-error: #ea6d6d;
+    -color-success: #8cea6d;
+
     /* ============================================================================
        TEXT COLORS
        ============================================================================ */
@@ -178,6 +181,26 @@
 
 .button:default:focused {
     -fx-border-color: -color-colorpicker-border; /* Lighter blue border for focused default button */
+}
+
+.button.icon-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-primary;
+    -fx-padding: 2px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.button.icon-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.button.icon-button:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
 }
 
 /* ================================================================================
@@ -2075,4 +2098,14 @@
     -fx-background-color: -color-accent-blue;
     -fx-text-fill: white;
     -fx-background-radius: 4px;
+}
+
+.notification-popup {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-dark;
+    -fx-padding: 8px 8px 8px 8px; /* 8px spacing: 6px padding + 2px from insets */
+    -fx-background-radius: 8px; /* Rounded popup menu */
+    -fx-border-radius: 8px;
+    -fx-background-insets: 4 0 0 0; /* 4px gap between trigger and menu */
+    -fx-border-insets: 4 0 0 0;
 }

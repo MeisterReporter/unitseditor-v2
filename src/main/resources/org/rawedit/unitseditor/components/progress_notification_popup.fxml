@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox spacing="4.0" styleClass="notification-popup" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+
+    <!-- Header -->
+    <HBox alignment="CENTER_LEFT" spacing="10" styleClass="popup-header">
+        <Label styleClass="popup-title" text="Aktive Tasks">
+         <font>
+            <Font name="System Bold" size="13.0" />
+         </font></Label>
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <Button fx:id="closeButton" prefHeight="32" prefWidth="32" styleClass="icon-button" text="✕" />
+    </HBox>
+
+    <!-- ScrollPane with notification list -->
+    <ScrollPane fx:id="scrollPane" fitToWidth="true" style="-fx-background-radius: 8px;" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox />
+        </content>
+    </ScrollPane>
+
+</VBox>

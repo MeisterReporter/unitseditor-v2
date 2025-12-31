@@ -1,19 +1,17 @@
 package org.rawedit.javafx.fragment;
 
-import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.FXMLLoadResult;
+import org.rawedit.javafx.FXMLUtils;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 
 import java.io.IOException;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.LinkedList;
-import java.util.Locale;
 import java.util.Queue;
 import java.util.ResourceBundle;
 
@@ -60,7 +58,7 @@ public class FragmentBuilder {
         Object controller;
         ResourceBundle bundle;
         try {
-            FXMLLoadResult result = loadFXML(layoutFile, resourceBundle);
+            FXMLLoadResult result = FXMLUtils.loadFXML(layoutFile, resourceBundle);
             controller = result.controller();
             parent = result.parent();
             bundle = result.bundle();
@@ -80,11 +78,11 @@ public class FragmentBuilder {
         if (removeRootStylesheets) {
             parent.getStylesheets().clear();
         }
-        parent.getStylesheets().add(loadCSS(DEFAULT_CSS));
+        parent.getStylesheets().add(FXMLUtils.loadCSS(DEFAULT_CSS));
         // Load optional style files
         if (styleFiles != null) {
             for (String style : styleFiles) {
-                String path = loadCSS(style);
+                String path = FXMLUtils.loadCSS(style);
                 if (path != null) {
                     parent.getStylesheets().add(path);
                 }
@@ -172,36 +170,5 @@ public class FragmentBuilder {
     public FragmentBuilder setRemoveRootStylesheets(boolean removeRootStylesheets) {
         this.removeRootStylesheets = removeRootStylesheets;
         return this;
-    }
-
-    /////////////////////
-    // Private Methods //
-    /////////////////////
-
-    /**
-     * Load the FXML Layout file from the resource folder.
-     *
-     * @param fxml The path to the layout file with extension
-     * @return The {@link FXMLLoadResult} constructed from the FXML file.
-     * @throws IOException If the file could not be found.
-     */
-    private FXMLLoadResult loadFXML(String fxml, String bundle) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(getClass().getClassLoader().getResource(fxml));
-        if (bundle != null && !bundle.isEmpty()) {
-            fxmlLoader.setResources(ResourceBundle.getBundle(bundle, Locale.getDefault(), getClass().getClassLoader()));
-        }
-        return new FXMLLoadResult(fxmlLoader.load(), fxmlLoader.getController(), fxmlLoader.getResources());
-    }
-
-    /**
-     * Load a CSS file from the resource folder.
-     *
-     * @param css The path with extension
-     * @return The external path to the CSS file
-     */
-    private String loadCSS(String css) {
-        // Resource folder relative
-        URL cssResource = getClass().getClassLoader().getResource(css.substring(1));
-        return cssResource != null ? cssResource.toExternalForm() : null;
     }
 }

@@ -1,0 +1,131 @@
+package org.rawedit.unitseditor.petroglyph.files.mtd;
+
+import net.npe.tga.TGAFile;
+import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.global.Backup;
+import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDFile;
+import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDTableRecord;
+
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.FileOutputStream;
+
+public class MegaTextureDirectory {
+
+	private static final File MTD = new File(
+			Settings.getProperty(Settings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.mtd");
+	private static final File TGA = new File(
+			Settings.getProperty(Settings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.tga");
+	private static final File BACKUP = new File(System.getProperty("user.home") + "\\UnitsEditor\\Backup\\MTD\\");
+
+	private static final Logger log = Logger.getClientInstance();
+
+	private MTDFile textureDirectory;
+	private TGAFile texture;
+
+	public MegaTextureDirectory() {
+		// Backup
+		Backup.backupFiles(BACKUP, Integer.parseInt(Settings.getProperty(Settings.MAKE_MTD_BACKUPS)), MTD, TGA);
+		
+		if (MTD.exists() && TGA.exists()) {
+			// Parse MTD File
+			MTDFileParser parser = new MTDFileParser();
+			textureDirectory = parser.parseFile(MTD);
+			// Create TGA File
+			texture = new TGAFile(TGA);
+		} else {
+			if (!MTD.exists()) log.info("No .MTD File found at: " + MTD.getAbsolutePath());
+			if (!TGA.exists()) log.info("No .TGA File found at: " + TGA.getAbsolutePath());
+		}
+	}
+
+	public void addTexture(String key, BufferedImage image) {
+		if (textureDirectory != null && texture != null) {
+			if (!textureDirectory.getKeys().contains(key)) {
+				MTDTableRecord record = texture.findFreeArea(key, image.getWidth(), image.getHeight());
+				log.message("Adding new texture Entry");
+				if (record != null) {
+					if (record.getName().equals(TGAFile.RESIZE)) {
+						log.message("Image needs to be resized.");
+						texture.resize(texture.getWidth() + record.getXExtend(),
+								texture.getHeight() + record.getYExtend());
+						log.message("Image resized.");
+						record = texture.findFreeArea(key, image.getWidth(), image.getHeight());
+						log.message("Found Free Area, proceeding with adding Image.");
+					}
+
+					textureDirectory.addRecord(record);
+					texture.writeImage(record.getXPosition(), record.getYPosition(), record.getXExtend(),
+							record.getYExtend(),
+							image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()));
+				} else {
+					log.message("Error while adding Image with Key " + key);
+				}
+			} else {
+				MTDTableRecord record = textureDirectory.getRecord(key);
+				if (record.getXExtend() == image.getWidth() && record.getYExtend() == image.getHeight()) {
+					log.message("Replacing Old Texture");
+					// Edit Existing Image
+					texture.writeImage(record.getXPosition(), record.getYPosition(), record.getXExtend(),
+							record.getYExtend(),
+							image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()));
+				} else {
+					log.message("Replacing Old Texture and finding new Space");
+					BufferedImage clear = new BufferedImage(record.getXExtend(), record.getYExtend(),
+							BufferedImage.TYPE_INT_ARGB);
+					texture.writeImage(record.getXPosition(), record.getYPosition(), record.getXExtend(),
+							record.getYExtend(),
+							clear.getRGB(0, 0, clear.getWidth(), clear.getHeight(), null, 0, clear.getWidth()));
+
+					textureDirectory.removeRecord(textureDirectory.getKeys().indexOf(key));
+					// Add new Texture
+					addTexture(key, image);
+				}
+			}
+		}
+	}
+
+	public BufferedImage getTexture(String key) {
+		MTDTableRecord record = textureDirectory.getRecord(key);
+		if(record != null) {
+			return texture.getImage(record.getXPosition(), record.getYPosition(), record.getXExtend(), record.getYExtend());
+		}else {
+			return null;
+		}
+	}
+
+	public void saveFiles() {
+		saveFiles(TGA, MTD);
+	}
+
+	public void saveFiles(File tga, File mtd) {
+		try {
+			if (texture != null && textureDirectory != null) {
+				// Save Texture
+				texture.saveToFile(tga);
+
+				// Save MTD
+				long getByteTimeBefore = System.currentTimeMillis();
+				byte[] bytes = textureDirectory.getBytes();
+				log.message("Getting bytes from MTDFile took " + (System.currentTimeMillis() - getByteTimeBefore) + "ms");
+
+				long saveTimeBefore = System.currentTimeMillis();
+				FileOutputStream out = new FileOutputStream(mtd);
+				out.write(bytes);
+				out.close();
+				log.message("Writing bytes to file MTDFile took " + (System.currentTimeMillis() - saveTimeBefore) + "ms");
+			}
+		} catch (Exception e) {
+			log.error(e);
+		}
+	}
+
+	public MTDFile getTextureDirectory() {
+		return textureDirectory;
+	}
+
+	public TGAFile getTexture() {
+		return texture;
+	}
+}

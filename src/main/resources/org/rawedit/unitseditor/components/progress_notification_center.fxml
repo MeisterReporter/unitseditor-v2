@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="progress-notification-center" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+
+    <padding>
+        <Insets left="8.0" right="8.0" />
+    </padding>
+
+    <!-- Title Label -->
+    <Label fx:id="titleLabel" styleClass="notification-title" text="Keine aktiven Tasks" wrapText="false" />
+
+    <!-- Progress Bar -->
+    <ProgressBar fx:id="progressBar" mouseTransparent="true" prefWidth="200.0" styleClass="notification-progress" HBox.hgrow="ALWAYS" />
+
+</HBox>

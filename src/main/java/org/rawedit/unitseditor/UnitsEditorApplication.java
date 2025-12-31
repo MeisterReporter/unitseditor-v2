@@ -3,7 +3,6 @@ package org.rawedit.unitseditor;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import org.rawedit.javafx.window.WindowBuilder;
-import org.rawedit.unitseditor.window.DemoWindow;
 import org.rawedit.unitseditor.window.MainWindow;
 
 public class UnitsEditorApplication extends Application {

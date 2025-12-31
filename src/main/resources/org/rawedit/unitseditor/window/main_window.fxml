@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.CheckMenuItem?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Menu?>
@@ -7,76 +8,91 @@
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.SeparatorMenuItem?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
-<BorderPane prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css"
-            xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="org.rawedit.unitseditor.window.MainWindow">
+<?import javafx.scene.layout.VBox?>
+<?import org.rawedit.unitseditor.components.ProjectExplorer?>
+<?import org.rawedit.unitseditor.components.ProgressNotificationCenter?>
+<BorderPane prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
 
     <top>
         <MenuBar>
             <Menu text="Datei">
-                <MenuItem text="Neue Einheit"/>
-                <MenuItem text="Einheit importieren"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="Einheit exportieren"/>
-                <MenuItem text="Hardpoints exportieren"/>
-                <MenuItem text="Kollektion exportieren"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="Alles Löschen"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="Beenden"/>
+                <MenuItem text="Neue Einheit" />
+                <MenuItem text="Einheit importieren" />
+                <SeparatorMenuItem />
+                <MenuItem text="Einheit exportieren" />
+                <MenuItem text="Hardpoints exportieren" />
+                <MenuItem text="Kollektion exportieren" />
+                <SeparatorMenuItem />
+                <MenuItem text="Alles Löschen" />
+                <SeparatorMenuItem />
+                <MenuItem text="Beenden" />
             </Menu>
             <Menu text="Bearbeiten">
-                <MenuItem text="Ersätze Alle Tags"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="Ziege XML"/>
-                <MenuItem text="Workspace ändern"/>
-                <MenuItem text="Projektildateien ändern"/>
-                <SeparatorMenuItem/>
-                <MenuItem text="Schaden Mods ändern"/>
-                <MenuItem text="Schusszeit ändern"/>
-                <CheckMenuItem selected="true" text="Fähigkeits Schaden mitberechnen"/>
-                <CheckMenuItem selected="true" text="Schaden des Einheiten Hardpoints mitberechnen"/>
-                <MenuItem text="Schaden neu berechnen"/>
+                <MenuItem text="Ersätze Alle Tags" />
+                <SeparatorMenuItem />
+                <MenuItem text="Ziege XML" />
+                <MenuItem text="Workspace ändern" />
+                <MenuItem text="Projektildateien ändern" />
+                <SeparatorMenuItem />
+                <MenuItem text="Schaden Mods ändern" />
+                <MenuItem text="Schusszeit ändern" />
+                <CheckMenuItem selected="true" text="Fähigkeits Schaden mitberechnen" />
+                <CheckMenuItem selected="true" text="Schaden des Einheiten Hardpoints mitberechnen" />
+                <MenuItem text="Schaden neu berechnen" />
             </Menu>
             <Menu text="Fenster">
-                <MenuItem text="Modell Zeigen"/>
-                <MenuItem text="Thema"/>
-                <MenuItem text="Lade-Log"/>
-                <MenuItem text="Projektil Verteilung"/>
-                <MenuItem text="Einstellungen"/>
+                <MenuItem text="Modell Zeigen" />
+                <MenuItem text="Thema" />
+                <MenuItem text="Lade-Log" />
+                <MenuItem text="Projektil Verteilung" />
+                <MenuItem text="Einstellungen" />
             </Menu>
             <Menu text="Werkzeuge">
-                <MenuItem text="Referenzen neu laden"/>
-                <MenuItem text="Bone überprüfung"/>
-                <MenuItem text="Schlacht Simulieren"/>
-                <MenuItem text="Aktuelles Projektil abhängiges Text-Ersätzschema auf Hardpoints anwenden"/>
-                <MenuItem text="Aktuelles Projektil abhängiges Sound-Ersätzschema auf Hardpoints anwenden"/>
-                <MenuItem text="Projektil abhängiges Ersätzschemata auf Hardpoints anwenden"/>
-                <MenuItem text="Projektil abhängiges Ersätzschemata auf alle definierten Hardpoints anwenden"/>
+                <MenuItem text="Referenzen neu laden" />
+                <MenuItem text="Bone überprüfung" />
+                <MenuItem text="Schlacht Simulieren" />
+                <MenuItem text="Aktuelles Projektil abhängiges Text-Ersätzschema auf Hardpoints anwenden" />
+                <MenuItem text="Aktuelles Projektil abhängiges Sound-Ersätzschema auf Hardpoints anwenden" />
+                <MenuItem text="Projektil abhängiges Ersätzschemata auf Hardpoints anwenden" />
+                <MenuItem text="Projektil abhängiges Ersätzschemata auf alle definierten Hardpoints anwenden" />
             </Menu>
             <Menu text="Info">
-                <MenuItem text="Nach Updates suchen"/>
-                <MenuItem text="Versionsänderungen anzeigen"/>
-                <MenuItem text="Verwendete Bibliotheken"/>
-                <MenuItem text="Über"/>
+                <MenuItem text="Nach Updates suchen" />
+                <MenuItem text="Versionsänderungen anzeigen" />
+                <MenuItem text="Verwendete Bibliotheken" />
+                <MenuItem text="Über" />
             </Menu>
         </MenuBar>
     </top>
 
     <center>
+        <HBox>
+            <VBox>
 
+            </VBox>
+            <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS">
+                <ProjectExplorer fx:id="projectExplorer" minWidth="250" />
+                <VBox>
+
+                </VBox>
+            </SplitPane>
+         <BorderPane.margin>
+            <Insets left="8.0" right="8.0" />
+         </BorderPane.margin>
+        </HBox>
     </center>
 
     <bottom>
         <HBox spacing="8" styleClass="status-bar">
-            <Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS"/>
-            <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS"/>
-            <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS"/>
-            <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS"/>
-            <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS"/>
-            <ProgressBar fx:id="progressBar" prefWidth="200" progress="0" HBox.hgrow="NEVER"/>
+            <Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
+            <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS" />
+            <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS" />
+            <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS" />
+            <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />
+            <ProgressNotificationCenter fx:id="progressCenter" />
         </HBox>
     </bottom>
 </BorderPane>

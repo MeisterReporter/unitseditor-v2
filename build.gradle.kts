@@ -25,7 +25,7 @@ tasks.withType<JavaCompile> {
 }
 
 application {
-    mainClass.set("org.rawedit.unitseditor.UnitsEditorApplication")
+    mainClass.set("org.rawedit.unitseditor.Launcher")
 }
 
 javafx {
@@ -38,6 +38,15 @@ dependencies {
     implementation("org.controlsfx:controlsfx:11.2.2")
 
     implementation("net.raumzeitfalle.fx:scenic-view:11.0.2")
+
+    // Apache
+    implementation("commons-io:commons-io:2.21.0")
+    implementation("org.apache.commons:commons-math3:3.6.1")
+    implementation("org.apache.commons:commons-lang3:3.20.0")
+    implementation("org.apache.xmlgraphics:batik-transcoder:1.19")
+    implementation("org.apache.xmlgraphics:batik-codec:1.19")
+
+    implementation("org.jetbrains:annotations:15.0")
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
