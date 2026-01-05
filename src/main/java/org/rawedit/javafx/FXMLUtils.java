@@ -1,6 +1,7 @@
 package org.rawedit.javafx;
 
 import javafx.fxml.FXMLLoader;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;
 import java.net.URL;
@@ -22,7 +23,7 @@ public final class FXMLUtils {
         FXMLLoader fxmlLoader = new FXMLLoader(FXMLUtils.class.getClassLoader().getResource(fxml));
         if (bundle != null && !bundle.isEmpty()) {
             fxmlLoader.setResources(
-                    ResourceBundle.getBundle(bundle, Locale.getDefault(), FXMLUtils.class.getClassLoader()));
+                    ResourceBundle.getBundle(bundle, Language.getLocale(), FXMLUtils.class.getClassLoader()));
         }
         return new FXMLLoadResult(fxmlLoader.load(), fxmlLoader.getController(), fxmlLoader.getResources());
     }

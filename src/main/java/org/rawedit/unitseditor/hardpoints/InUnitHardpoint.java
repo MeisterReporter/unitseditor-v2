@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.ProjectileData;
@@ -148,7 +148,7 @@ public class InUnitHardpoint {
 		if (hp.isValid) {
 			// Damage calculation per second
 			if(hp.fireProjectiles != null && hp.fireProjectiles.length > 0) {
-				hp.recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+				hp.recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 			}
 			
 			return hp;

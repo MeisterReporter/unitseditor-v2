@@ -3,7 +3,7 @@ package org.rawedit.unitseditor.petroglyph.files.mtd;
 import net.npe.tga.TGAFile;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.global.Backup;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDFile;
 import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDTableRecord;
 
@@ -14,9 +14,9 @@ import java.io.FileOutputStream;
 public class MegaTextureDirectory {
 
 	private static final File MTD = new File(
-			Settings.getProperty(Settings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.mtd");
+			OldSettings.getProperty(OldSettings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.mtd");
 	private static final File TGA = new File(
-			Settings.getProperty(Settings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.tga");
+			OldSettings.getProperty(OldSettings.WORKSPACE) + "\\Art\\Textures\\Mt_commandbar.tga");
 	private static final File BACKUP = new File(System.getProperty("user.home") + "\\UnitsEditor\\Backup\\MTD\\");
 
 	private static final Logger log = Logger.getClientInstance();
@@ -26,7 +26,7 @@ public class MegaTextureDirectory {
 
 	public MegaTextureDirectory() {
 		// Backup
-		Backup.backupFiles(BACKUP, Integer.parseInt(Settings.getProperty(Settings.MAKE_MTD_BACKUPS)), MTD, TGA);
+		Backup.backupFiles(BACKUP, Integer.parseInt(OldSettings.getProperty(OldSettings.MAKE_MTD_BACKUPS)), MTD, TGA);
 		
 		if (MTD.exists() && TGA.exists()) {
 			// Parse MTD File

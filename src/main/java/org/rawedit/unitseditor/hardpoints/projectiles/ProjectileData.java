@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.hardpoints.projectiles;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -21,11 +21,11 @@ public class ProjectileData {
 	private ArrayList<Document> projectiles = new ArrayList<>();
 	private ArrayList<String> allProjectileNames = new ArrayList<>();
 	private String WORKSPACE;
-	private Settings settings;
+	private OldSettings settings;
 	private File xmlDir;
 	private boolean init = true;
 
-	public ProjectileData(Settings settings) {
+	public ProjectileData(OldSettings settings) {
 		if (settings != null) {
 			this.settings = settings;
 			WORKSPACE = settings.getWorkspacePath();
@@ -35,9 +35,9 @@ public class ProjectileData {
 				log.warning(xmlDir.getAbsolutePath() + " does not exist");
 				return;
 			}
-			if (settings.getProps().getProperty(Settings.PROJECTILE_FILE) != null
-					&& !settings.getProps().getProperty(Settings.PROJECTILE_FILE).isEmpty()) {
-				setFile(settings.getProps().getProperty(Settings.PROJECTILE_FILE));
+			if (settings.getProps().getProperty(OldSettings.PROJECTILE_FILE) != null
+					&& !settings.getProps().getProperty(OldSettings.PROJECTILE_FILE).isEmpty()) {
+				setFile(settings.getProps().getProperty(OldSettings.PROJECTILE_FILE));
 			} else {
 				changeFile();
 			}
@@ -109,15 +109,15 @@ public class ProjectileData {
 					Document parsedFile = documentBuilder.parse(projectileFile);
 					projectiles.add(parsedFile);
 					if (validateFile(parsedFile)) {
-						if (settings.getProps().getProperty(Settings.PROJECTILE_FILE) == null
-								|| settings.getProps().getProperty(Settings.PROJECTILE_FILE).isEmpty()
-								|| !settings.getProps().getProperty(Settings.PROJECTILE_FILE).equalsIgnoreCase(files)) {
-							Settings.writeSettings(Settings.PROJECTILE_FILE, files);
+						if (settings.getProps().getProperty(OldSettings.PROJECTILE_FILE) == null
+								|| settings.getProps().getProperty(OldSettings.PROJECTILE_FILE).isEmpty()
+								|| !settings.getProps().getProperty(OldSettings.PROJECTILE_FILE).equalsIgnoreCase(files)) {
+							OldSettings.writeSettings(OldSettings.PROJECTILE_FILE, files);
 							log.message("Refreshed Settings");
-							log.message("Projectile Files: " + settings.getProps().getProperty(Settings.PROJECTILE_FILE));
+							log.message("Projectile Files: " + settings.getProps().getProperty(OldSettings.PROJECTILE_FILE));
 						}else {
 							log.message("No Update for the Projectile file needed");
-							log.message("Projectile Files: " + settings.getProps().getProperty(Settings.PROJECTILE_FILE));
+							log.message("Projectile Files: " + settings.getProps().getProperty(OldSettings.PROJECTILE_FILE));
 						}
 					} else {
 						log.error("Projectile file is not valid!");

@@ -65,6 +65,7 @@
     -color-tab-text-selected: #6DA3EA; /* Selected tab text */
 
     -color-error: #ea6d6d;
+    -color-warning: #eac26d;
     -color-success: #8cea6d;
 
     /* ============================================================================
@@ -203,6 +204,47 @@
     -fx-border-width: 0;
 }
 
+.button.titlebar-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-primary;
+    -fx-padding: 10px;
+    -fx-min-height: 40px;
+    -fx-max-height: 40px;
+    -fx-min-width: 40px;
+    -fx-max-width: 40px;
+    -fx-pref-height: 40px;
+    -fx-pref-width: 40px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-border-radius: 0;
+    -fx-background-radius: 0;
+}
+
+.button.titlebar-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-border-color: transparent;
+}
+
+.button.titlebar-button.close-button:hover {
+    -fx-background-color: #C42B1C;
+    -fx-border-color: transparent;
+}
+
+.button.titlebar-button:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-border-color: transparent;
+}
+
+.button.titlebar-button.close-button:pressed {
+    -fx-background-color: #A01D10;
+    -fx-border-color: transparent;
+}
+
+.button.titlebar-button:focused {
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
 /* ================================================================================
    TOGGLE BUTTON
    ================================================================================ */
@@ -234,6 +276,62 @@
 
 .toggle-button:selected:hover {
     -fx-background-color: -color-tab-border;
+}
+
+/* ================================================================================
+   MENUBUTTON
+   ================================================================================
+   Component: MenuButton control (javafx.scene.control.MenuButton)
+
+   A button that displays a popup menu when clicked. Combines button appearance
+   with menu functionality.
+
+   Available MenuButton selectors:
+   - .menu-button              : Base menu button
+   - .menu-button:hover        : Mouse hover state
+   - .menu-button:pressed      : Button pressed state
+   - .menu-button:focused      : Keyboard focus state
+   - .menu-button:disabled     : Disabled state
+   - .menu-button:showing      : When popup menu is visible
+
+   Sub-components:
+   - .menu-button .label       : Button text label
+   - .menu-button .arrow-button : Arrow button area
+   - .menu-button .arrow       : Dropdown arrow icon
+
+   Common properties:
+   - -fx-popup-side            : Which side popup appears (BOTTOM, TOP, LEFT, RIGHT)
+   ================================================================================ */
+
+.menu-button {
+    -fx-background-color: -color-control-gray;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+}
+
+.menu-button:hover {
+    -fx-background-color: -color-button-hover;
+    -fx-border-color: transparent;
+}
+
+.menu-button:pressed,
+.menu-button:showing {
+    -fx-background-color: -color-pressed-dark;
+    -fx-border-color: transparent;
+}
+
+.menu-button:focused {
+    -fx-border-color: -color-accent-blue;
+    -fx-border-width: 2px;
+}
+
+.menu-button:disabled {
+    -fx-opacity: 0.4;
 }
 
 /* ================================================================================
@@ -345,6 +443,290 @@
 .text,
 .label {
     -fx-text-fill: -color-text-primary;
+}
+
+/* ================================================================================
+   LABELS - EXTENDED STYLES
+   ================================================================================
+   Component: Label control (javafx.scene.control.Label)
+
+   Extended label styles with various sizes and font weights for typography hierarchy.
+   These styles help create visual hierarchy throughout the application.
+
+   Available label size selectors:
+   - .label.tiny              : Very small text (10px)
+   - .label.small             : Small text (12px)
+   - .label.normal            : Normal/default text (13px)
+   - .label.large             : Large text (16px)
+   - .label.xlarge            : Extra large text (20px)
+
+   Available label weight selectors:
+   - .label.light             : Light weight (300)
+   - .label.regular           : Regular weight (400) - default
+   - .label.semibold          : Semi-bold weight (600)
+   - .label.bold              : Bold weight (700)
+   - .label.extrabold         : Extra bold weight (800)
+
+   Available label function selectors:
+   - .label.header            : Small header (14px, bold)
+   - .label.section-header    : Section header (16px, bold)
+   - .label.page-header       : Page title header (24px, bold)
+   - .label.subtitle          : Subtitle (14px, normal)
+   - .label.caption           : Caption text (11px, muted)
+   - .label.muted             : Muted/secondary text (12px, gray)
+   - .label.accent            : Accent colored text
+
+   Combination usage examples:
+   - .label.large.bold        : Large bold text
+   - .label.small.muted       : Small muted text
+   - .label.xlarge.extrabold  : Extra large extra bold text
+
+   Common properties you can add:
+   - -fx-text-alignment       : LEFT, CENTER, RIGHT, JUSTIFY
+   - -fx-wrap-text            : true/false
+   - -fx-underline            : true/false
+   ================================================================================ */
+
+/* ================================================================================
+   SIZE VARIANTS
+   ================================================================================ */
+
+/* Tiny - 10px (for very small labels, badges) */
+.label.tiny {
+    -fx-font-size: 10px;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* Small - 12px (for helper text, secondary info) */
+.label.small {
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* Normal - 13px (default, standard body text) */
+.label.normal {
+    -fx-font-size: 13px;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* Large - 16px (for prominent labels) */
+.label.large {
+    -fx-font-size: 16px;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* Extra Large - 20px (for large titles) */
+.label.xlarge {
+    -fx-font-size: 20px;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* ================================================================================
+   WEIGHT VARIANTS
+   ================================================================================ */
+
+/* Light - 300 (thin, elegant appearance) */
+.label.light {
+    -fx-font-weight: 300;
+}
+
+/* Regular - 400 (default weight) */
+.label.regular {
+    -fx-font-weight: 400;
+}
+
+/* Semi-Bold - 600 (slightly heavier than normal) */
+.label.semibold {
+    -fx-font-weight: 600;
+}
+
+/* Bold - 700 (standard emphasis) */
+.label.bold {
+    -fx-font-weight: 700;
+}
+
+/* Extra Bold - 800 (strong emphasis) */
+.label.extrabold {
+    -fx-font-weight: 800;
+}
+
+/* ================================================================================
+   FUNCTIONAL VARIANTS
+   ================================================================================ */
+
+/* Header - Small header for section titles (14px, bold, primary text) */
+.label.header {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+    -fx-line-spacing: 1.2;
+}
+
+/* Section Header - Medium header for major sections (16px, bold) */
+.label.section-header {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+    -fx-line-spacing: 1.3;
+}
+
+/* Page Header - Large main page title (24px, bold) */
+.label.page-header {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+    -fx-line-spacing: 1.4;
+}
+
+/* Subtitle - Secondary text under header (14px, normal weight) */
+.label.subtitle {
+    -fx-font-size: 14px;
+    -fx-font-weight: 400;
+    -fx-text-fill: -color-text-muted;
+    -fx-line-spacing: 1.2;
+}
+
+/* Caption - Very small helper text (11px, muted) */
+.label.caption {
+    -fx-font-size: 11px;
+    -fx-font-weight: 400;
+    -fx-text-fill: -color-text-muted;
+}
+
+/* Muted - Secondary/disabled appearance (12px, muted color) */
+.label.muted {
+    -fx-font-size: 12px;
+    -fx-font-weight: 400;
+    -fx-text-fill: -color-text-muted;
+}
+
+/* Accent - Emphasized text with accent color (inherits size) */
+.label.accent {
+    -fx-text-fill: -color-accent-blue;
+    -fx-font-weight: 600;
+}
+
+/* ================================================================================
+   COMPOUND VARIANTS (Size + Weight combinations)
+   ================================================================================ */
+
+/* Small Bold - 12px bold */
+.label.small.bold,
+.label.small.semibold {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Small Light - 12px light */
+.label.small.light {
+    -fx-font-size: 12px;
+    -fx-font-weight: 300;
+}
+
+/* Large Bold - 16px bold */
+.label.large.bold,
+.label.large.semibold {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+/* Large Light - 16px light */
+.label.large.light {
+    -fx-font-size: 16px;
+    -fx-font-weight: 300;
+}
+
+/* Extra Large Bold - 20px bold */
+.label.xlarge.bold,
+.label.xlarge.semibold {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+/* Extra Large Extra Bold - 20px extra bold */
+.label.xlarge.extrabold {
+    -fx-font-size: 20px;
+    -fx-font-weight: 800;
+}
+
+/* Normal Bold - 13px bold */
+.label.normal.bold,
+.label.normal.semibold {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+/* Normal Light - 13px light */
+.label.normal.light {
+    -fx-font-size: 13px;
+    -fx-font-weight: 300;
+}
+
+/* ================================================================================
+   COLOR VARIANTS (with different text colors)
+   ================================================================================ */
+
+/* Primary - Standard primary text (default) */
+.label.primary {
+    -fx-text-fill: -color-text-primary;
+}
+
+/* Secondary/Muted - Lighter text for secondary information */
+.label.secondary {
+    -fx-text-fill: -color-text-muted;
+}
+
+/* Success - Green for positive messages */
+.label.success {
+    -fx-text-fill: -color-success;
+    -fx-font-weight: 600;
+}
+
+/* Error - Red for error messages */
+.label.error {
+    -fx-text-fill: -color-error;
+    -fx-font-weight: 600;
+}
+
+/* Warning - Orange/Yellow for warnings (using purple accent as alternative) */
+.label.warning {
+    -fx-text-fill: -color-warning;
+    -fx-font-weight: 600;
+}
+
+/* Info - Blue for informational text */
+.label.info {
+    -fx-text-fill: -color-accent-blue;
+    -fx-font-weight: 600;
+}
+
+/* ================================================================================
+   SPECIAL VARIANTS
+   ================================================================================ */
+
+/* Monospace - Fixed-width font for code/technical text */
+.label.monospace {
+    -fx-font-family: "Courier New", Courier, monospace;
+    -fx-font-size: 12px;
+    -fx-background-color: -color-alt-striped;
+    -fx-padding: 2px 6px;
+    -fx-background-radius: 4px;
+}
+
+/* Underlined - Text with underline decoration */
+.label.underlined {
+    -fx-underline: true;
+}
+
+/* Strikethrough - Text with strikethrough decoration */
+.label.strikethrough {
+    -fx-strikethrough: true;
+}
+
+/* Disabled state - Grayed out appearance */
+.label:disabled {
+    -fx-opacity: 0.5;
+    -fx-text-fill: -color-text-muted;
 }
 
 /* ================================================================================
@@ -637,22 +1019,22 @@
    ================================================================================ */
 
 .tab-pane {
-    -fx-background-color: -color-panel-gray;
+    -fx-background-color: transparent;
     -fx-tab-min-height: 28px;
     -fx-tab-min-width: 50px;
 }
 
 .tab-pane .tab-header-area {
-    -fx-background-color: -color-panel-gray; /* Header background */
+    -fx-background-color: transparent; /* Header background */
     -fx-padding: 0;
 }
 
 .tab-pane .tab-header-area .tab-header-background {
-    -fx-background-color: -color-panel-gray;
+    -fx-background-color: transparent;
 }
 
 .tab-pane .headers-region {
-    -fx-background-color: -color-panel-gray;
+    -fx-background-color: transparent;
 }
 
 .tab-pane .tab {
@@ -789,6 +1171,38 @@
     -fx-border-color: -color-border-standard;
     -fx-border-width: 1px 0 0 0;
     -fx-padding: 0 4px 0 4px;
+}
+
+/* Show nothing for background of normal menu button in a menu bar */
+.menu-bar > .container > .menu-button {
+    -fx-background-radius: 0;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+/* Change padding of menu buttons when in menu bar */
+.menu-bar > .container > .menu-button > .label {
+    -fx-padding: 0;
+}
+
+/* Hide the down arrow for a menu placed in a menubar */
+.menu-bar > .container > .menu-button > .arrow-button > .arrow {
+    -fx-padding: 0.167em 0 0.250em 0; /* 2 0 3 0 */
+    -fx-background-color: transparent;
+    -fx-shape: null;
+}
+
+.menu-bar > .container > .menu-button:hover,
+.menu-bar > .container > .menu-button:focused,
+.menu-bar > .container > .menu-button:showing {
+    -fx-background: -fx-selection-bar;
+    -fx-background-color: -fx-background;
+}
+
+.menu-bar > .container > .menu-button:hover > .label,
+.menu-bar > .container > .menu-button:focused > .label,
+.menu-bar > .container > .menu-button:showing > .label {
+    -fx-text-fill: -fx-text-background-color;
 }
 
 /* ================================================================================
@@ -1133,23 +1547,38 @@
 
 .progress-bar {
     -fx-background-color: transparent;
-    -fx-min-height: 12px;
+    -fx-min-height: 8px;
+    -fx-pref-height: 8px;
     -fx-padding: 0;
+}
+
+.progress-bar.small {
+    -fx-min-height: 4px;
+    -fx-pref-height: 4px;
 }
 
 .progress-bar .track {
     -fx-background-color: -color-panel-gray;
     -fx-border-color: -color-border-standard;
     -fx-border-width: 1px;
-    -fx-background-radius: 6px;
-    -fx-border-radius: 6px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
     -fx-padding: 0;
+}
+
+.progress-bar.small .track {
+    -fx-background-radius: 2px;
+    -fx-border-radius: 2px;
 }
 
 .progress-bar .bar {
     -fx-background-color: -color-accent-blue;
-    -fx-background-radius: 6px;
+    -fx-background-radius: 4px;
     -fx-background-insets: 0;
+}
+
+.progress-bar.small .bar {
+    -fx-background-radius: 2px;
 }
 
 /* ================================================================================
@@ -1705,6 +2134,10 @@
     -fx-border-width: 1px 0 0 0;
     -fx-padding: 5px 10px;
     -fx-spacing: 20px;
+}
+
+.status-bar.borderless {
+    -fx-border-width: 0 0 0 0;
 }
 
 /* ================================================================================

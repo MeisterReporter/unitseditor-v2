@@ -19,7 +19,7 @@ public class GameObjectFiles {
 	private Document gameObjectDataFile;
 	private String GAME_OBJECT_CONFIG = "GameObjectFiles";
 
-	public GameObjectFiles(Settings settings) {
+	public GameObjectFiles(OldSettings settings) {
 		File workspaceDir = new File(settings.getWorkspacePath());
 		File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
 		File dataFile = new File(xmlDir.getAbsolutePath() + "/" + GAME_OBJECT_CONFIG + ".xml");

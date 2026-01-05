@@ -16,9 +16,9 @@ public class GameConstants {
 
 	private Document gameConstantsXML;
 	private static DATypeData dATypeData;
-	private Settings settings;
+	private OldSettings settings;
 
-	public GameConstants(Settings settings) {
+	public GameConstants(OldSettings settings) {
 		if(settings != null) {
 			this.settings = settings;
 			File gameConstants = new File(settings.workspacePath + "/xml/" + GAMECONSTANTS);

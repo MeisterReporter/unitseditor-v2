@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.global;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.settings.Language;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -27,8 +28,8 @@ public class LangClass {
 
     public static String getString(String name) {
         try {
-            String settingsLang = Settings.getProperty(Settings.SELECTED_LANGUAGE);
-            String langFile = Locale.getDefault().getCountry();
+            String settingsLang = OldSettings.getProperty(OldSettings.SELECTED_LANGUAGE);
+            String langFile = Language.getLocale().getCountry();
             if (settingsLang != null && !settingsLang.isEmpty()) {
                 langFile = settingsLang;
             }
@@ -63,7 +64,7 @@ public class LangClass {
     }
 
     public static String getAvailableLanguage() {
-        String langFile = Locale.getDefault().getCountry();
+        String langFile = Language.getLocale().getCountry();
         if (!langFile.equalsIgnoreCase("de")) {
             langFile = "EN";
         }
@@ -72,8 +73,8 @@ public class LangClass {
 
     public static String[] getStringArray(String name) {
         try {
-            String settingsLang = Settings.getProperty(Settings.SELECTED_LANGUAGE);
-            String langFile = Locale.getDefault().getCountry();
+            String settingsLang = OldSettings.getProperty(OldSettings.SELECTED_LANGUAGE);
+            String langFile = Language.getLocale().getCountry();
             if (settingsLang != null && !settingsLang.isEmpty()) {
                 langFile = settingsLang;
             }

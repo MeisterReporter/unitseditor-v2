@@ -3,7 +3,7 @@ package org.rawedit.unitseditor.petroglyph.files.dat;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
 import org.rawedit.unitseditor.global.Backup;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -17,7 +17,7 @@ import java.util.HashMap;
 
 public class DATLanguageCollection {
 
-	private static final File TEXT_DIR = new File(Settings.getProperty(Settings.WORKSPACE) + "\\Text\\");
+	private static final File TEXT_DIR = new File(OldSettings.getProperty(OldSettings.WORKSPACE) + "\\Text\\");
 	private static final File BACKUP = new File(System.getProperty("user.home") +  "\\UnitsEditor\\Backup\\DAT\\");
 	private static final Logger log = Logger.getClientInstance();
 
@@ -37,7 +37,7 @@ public class DATLanguageCollection {
 				return name.startsWith("mastertextfile_") && name.endsWith(".dat");
 			}
 		});
-		Backup.backupFiles(BACKUP, Integer.parseInt(Settings.getProperty(Settings.MAKE_DAT_BACKUPS)), textFiles);
+		Backup.backupFiles(BACKUP, Integer.parseInt(OldSettings.getProperty(OldSettings.MAKE_DAT_BACKUPS)), textFiles);
 		
 		for (File f : TEXT_DIR.listFiles()) {
 			String name = f.getName().toLowerCase();
@@ -124,7 +124,7 @@ public class DATLanguageCollection {
 						log.message("Getting bytes from DATFile " + lang + " took " + (System.currentTimeMillis() - getByteTimeBefore) + "ms");
 						
 						long saveTimeBefore = System.currentTimeMillis();
-						String workspace = Settings.getProperty(Settings.WORKSPACE);
+						String workspace = OldSettings.getProperty(OldSettings.WORKSPACE);
 						File output = new File(workspace + "\\Text\\mastertextfile_" + lang + ".dat");
 						
 						Files.write(output.toPath(), bytes);

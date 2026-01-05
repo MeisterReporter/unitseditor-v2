@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints.projectiles.damage;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DTAMod;
 
@@ -115,7 +115,7 @@ public class Damage {
         // How often can the Unit fire in the given time
         int multiplier = (int) (Math.floor(seconds / timeToShootAgainAvg));
         // In case of using old Damage Calculation Method set count to 1
-        if (Boolean.parseBoolean(Settings.getProperty(Settings.USE_LEGACY_DMG_CALCULATION)) && count > 0) {
+        if (Boolean.parseBoolean(OldSettings.getProperty(OldSettings.USE_LEGACY_DMG_CALCULATION)) && count > 0) {
             count = 1;
             log.error("Using Legacy Calculation Method (Ignoring FirePulseCount)");
         }

@@ -13,7 +13,7 @@ public class ExtensionFilter implements FileFilter {
         this.showDirectories = showDirectories;
         this.extensions = new HashSet<>();
 
-        // Normalisieren (lowercase, mit Punkt)
+        // Normalize (lowercase, with dot)
         for (String ext : extensions) {
             String normalized = ext.toLowerCase();
             if (!normalized.startsWith(".")) {
@@ -29,7 +29,7 @@ public class ExtensionFilter implements FileFilter {
 
     @Override
     public boolean accepts(File file) {
-        // Ordner immer zeigen (oder basierend auf showDirectories)
+        // Always show folders (or based on showDirectories)
         if (file.isDirectory()) return showDirectories;
 
         String name = file.getName().toLowerCase();

@@ -11,9 +11,9 @@
     </padding>
 
     <!-- Title Label -->
-    <Label fx:id="titleLabel" styleClass="notification-title" text="Keine aktiven Tasks" wrapText="false" />
+    <Label fx:id="titleLabel" styleClass="notification-title" text="%notification_center.no_tasks" wrapText="false" />
 
     <!-- Progress Bar -->
-    <ProgressBar fx:id="progressBar" mouseTransparent="true" prefWidth="200.0" styleClass="notification-progress" HBox.hgrow="ALWAYS" />
+    <ProgressBar fx:id="progressBar" maxHeight="8.0" mouseTransparent="true" prefWidth="200.0" styleClass="notification-progress" HBox.hgrow="ALWAYS" />
 
 </HBox>

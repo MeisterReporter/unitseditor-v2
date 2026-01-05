@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -17,7 +17,7 @@ public class HardpointData {
 
 	private static final Logger log = Logger.getClientInstance();
 
-	private Settings settings = Settings.readSettings();
+	private OldSettings settings = OldSettings.readSettings();
 
 	public static final String HARDPOINT_CONFIG = "HardpointDataFiles";
 	public static final String[] REPLACABLE_HARDPOINTS = { "NAME", "TYPE", "IS_TARGETABLE", "IS_DESTROYABLE",

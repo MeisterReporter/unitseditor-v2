@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.global.UnitCategory;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
@@ -264,7 +264,7 @@ public class Hardpoint {
 			}
 			// Damage calculation per second
 			if(fireProjectile != null) {
-				recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+				recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 			}
 			return true;
 		}else {
@@ -806,7 +806,7 @@ public class Hardpoint {
 	public void setMinRechargeSeconds(float minRechargeSeconds) {
 		this.minRechargeSeconds = minRechargeSeconds;
 		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 		}
 	}
 
@@ -817,7 +817,7 @@ public class Hardpoint {
 	public void setMaxRechargeSeconds(float maxRechargeSeconds) {
 		this.maxRechargeSeconds = maxRechargeSeconds;
 		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 		}
 	}
 
@@ -832,7 +832,7 @@ public class Hardpoint {
 	public void setFireDelay(float fireDelay) {
 		this.fireDelay = fireDelay;
 		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 		}
 	}
 
@@ -875,7 +875,7 @@ public class Hardpoint {
 	public void setFireCount(int fireCount) {
 		this.fireCount = fireCount;
 		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 		}
 	}
 
@@ -887,7 +887,7 @@ public class Hardpoint {
 		this.fireProjectile = projectile;
 		if(projectile != null) {
 			this.projectile = projectile.getName();
-			recalculateDamagePerSecond(Float.parseFloat(Settings.getProperty(Settings.STANDARD_SHOOT_TIME)));
+			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
 		}
 	}
 

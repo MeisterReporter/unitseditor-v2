@@ -37,7 +37,7 @@ public class Backup {
 			}
 		}
 		if (backup.exists()) {
-			int number = Integer.parseInt(Settings.getProperty(Settings.MAKE_MTD_BACKUPS));
+			int number = Integer.parseInt(OldSettings.getProperty(OldSettings.MAKE_MTD_BACKUPS));
 			File[] backupFolders = backup.listFiles(File::isDirectory);
 			int backupFolderCount = backupFolders.length;
 			

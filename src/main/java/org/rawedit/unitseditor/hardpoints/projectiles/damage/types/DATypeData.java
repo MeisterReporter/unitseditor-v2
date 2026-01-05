@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints.projectiles.damage.types;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -19,10 +19,10 @@ public class DATypeData {
 	private static ArrayList<String> damage = new ArrayList<>();
 	private static ArrayList<String> armor = new ArrayList<>();
 
-	private Settings settings;
+	private OldSettings settings;
 	private Document gc;
 
-	public DATypeData(Settings settings, Document doc) {
+	public DATypeData(OldSettings settings, Document doc) {
 		this.settings = settings;
 		this.gc = doc;
 		loadDamageTypes();

@@ -24,6 +24,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
+import org.rawedit.javafx.FXMLUtils;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.components.filters.FileExtensionRegistry;
 import org.rawedit.unitseditor.components.filters.FilterManager;
@@ -31,12 +32,15 @@ import org.rawedit.unitseditor.components.filters.SearchMode;
 import org.rawedit.unitseditor.components.filters.TextSearchFilter;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -98,6 +102,8 @@ public class ProjectExplorer extends VBox {
         );
         // Root already specified.
         // loader.setRoot(this);
+        loader.setResources(ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader()));
         loader.setController(this);
 
         try {

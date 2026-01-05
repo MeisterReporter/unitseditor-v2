@@ -48,6 +48,8 @@ dependencies {
 
     implementation("org.jetbrains:annotations:15.0")
 
+    implementation("com.google.code.gson:gson:2.13.2")
+
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")

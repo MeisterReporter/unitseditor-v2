@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.global.projectilelinks;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.global.LangClass;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
@@ -38,14 +38,14 @@ public class ProjectileLinkManager {
 	public ArrayList<String> soundProjectiles = new ArrayList<>();
 	
 	public ProjectileLinkManager() {
-		File autoTooltip = new File(Settings.getProperty(Settings.PATH_TO_PROJECTILE_AUTO_TEXT_TOOLTIP));
-		File autoSound = new File(Settings.getProperty(Settings.PATH_TO_PROJECTILE_AUTO_SOUND));
+		File autoTooltip = new File(OldSettings.getProperty(OldSettings.PATH_TO_PROJECTILE_AUTO_TEXT_TOOLTIP));
+		File autoSound = new File(OldSettings.getProperty(OldSettings.PATH_TO_PROJECTILE_AUTO_SOUND));
 		if(!autoTooltip.exists()) {
-			Settings.writeSettings(Settings.PATH_TO_PROJECTILE_AUTO_TEXT_TOOLTIP,
+			OldSettings.writeSettings(OldSettings.PATH_TO_PROJECTILE_AUTO_TEXT_TOOLTIP,
 					ProjectileLinkManager.requestPathToFile("Select Path to Auto Assign Hardpoint Tooltip"));
 		}
 		if(!autoSound.exists()) {
-			Settings.writeSettings(Settings.PATH_TO_PROJECTILE_AUTO_SOUND,
+			OldSettings.writeSettings(OldSettings.PATH_TO_PROJECTILE_AUTO_SOUND,
 					ProjectileLinkManager.requestPathToFile("Select Path to Auto Assign Hardpoint Fire SFX"));
 		}
 		if(autoTooltip.exists() && autoSound.exists()) {

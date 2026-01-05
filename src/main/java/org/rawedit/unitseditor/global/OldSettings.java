@@ -9,7 +9,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Properties;
 
-public class Settings {
+@Deprecated
+public class OldSettings {
 
 	private static final Logger log = Logger.getClientInstance();
 
@@ -62,18 +63,18 @@ public class Settings {
 
 	public static final String PATH = System.getProperty("user.home") + "/config.properties";
 
-	public Settings(String path, Properties properties) {
+	public OldSettings(String path, Properties properties) {
 		this.workspacePath = path;
 		this.props = properties;
 	}
 
-	public static Settings readSettings() {
-		Settings settings = null;
+	public static OldSettings readSettings() {
+		OldSettings settings = null;
 		Properties properties = new Properties();
 		try {
 			if(new File(PATH).exists()) {
 				properties.load(new FileInputStream(PATH));
-				settings = new Settings(properties.getProperty(WORKSPACE), properties);
+				settings = new OldSettings(properties.getProperty(WORKSPACE), properties);
 			}
 		} catch (IOException e) {
 			log.error(e);

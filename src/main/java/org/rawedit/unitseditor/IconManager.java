@@ -8,6 +8,7 @@ import org.apache.batik.transcoder.TranscoderOutput;
 import org.apache.batik.transcoder.image.PNGTranscoder;
 import org.rawedit.logging.Logger;
 
+import java.awt.Color;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -30,7 +31,7 @@ public final class IconManager {
     public static final String FILE = "file.svg";
 
     /**
-     * Lädt ein Icon und cached es
+     * Loads an icon and caches it
      */
     public static Image getIcon(String iconName) {
         return cache.computeIfAbsent(iconName, name -> {
@@ -50,14 +51,14 @@ public final class IconManager {
     }
 
     /**
-     * Erstellt eine ImageView mit dem Icon
+     * Creates an ImageView with the icon
      */
     public static ImageView createIconView(String iconName) {
         return createIconView(iconName, DEFAULT_SIZE);
     }
 
     /**
-     * Erstellt eine ImageView mit angegebener Größe
+     * Creates an ImageView with the specified size
      */
     public static ImageView createIconView(String iconName, int size) {
         Image image = getIcon(iconName);
@@ -72,7 +73,7 @@ public final class IconManager {
     }
 
     /**
-     * Icon basierend auf Dateiendung
+     * Icon determined by file extension
      */
     public static String getIconForFile(String filename) {
         if (filename == null) return FILE;
@@ -97,17 +98,13 @@ public final class IconManager {
     }
 
     /**
-     * Cache leeren (z.B. bei Theme-Wechsel)
+     * Clears the cache (e.g., on theme change)
      */
     public static void clearCache() {
         cache.clear();
     }
 
-    // ----------
-    // Private --
-    // ----------
-
-    private static Image loadSvgIcon(String svgPath, int size) throws TranscoderException {
+    public static Image loadSvgIcon(String svgPath, int size) throws TranscoderException {
         InputStream svgStream = IconManager.class.getResourceAsStream(svgPath);
 
         // SVG → PNG

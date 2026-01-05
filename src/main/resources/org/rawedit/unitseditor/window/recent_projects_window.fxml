@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+
+
+<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.RecentProjectsWindow">
+
+</VBox>

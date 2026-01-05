@@ -8,7 +8,7 @@
 
     <!-- Header -->
     <HBox alignment="CENTER_LEFT" spacing="10" styleClass="popup-header">
-        <Label styleClass="popup-title" text="Aktive Tasks">
+        <Label styleClass="popup-title" text="%notification_center.popup">
          <font>
             <Font name="System Bold" size="13.0" />
          </font></Label>

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.effect.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.paint.*?>
+
+<VBox fx:id="root" prefHeight="460.0" prefWidth="460.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.WelcomeWindow">
+    <StackPane fx:id="stackPane" VBox.vgrow="ALWAYS">
+        <VBox fx:id="welcomePage" alignment="CENTER" visible="false">
+            <Label fx:id="welcomeTo" styleClass="page-header" text="%welcome.title">
+                <VBox.margin>
+                    <Insets />
+                </VBox.margin>
+            </Label>
+            <Label fx:id="unitsEditorIDE" styleClass="section-header" text="%welcome.subtitle" />
+            <ImageView fx:id="welcomeIcon" fitHeight="150.0" fitWidth="150.0" pickOnBounds="true" preserveRatio="true">
+                <Image url="@../assets/logo.png" />
+            </ImageView>
+            <Label fx:id="welcomeMessage" text="%welcome.message" textAlignment="CENTER" wrapText="true" />
+            <Button fx:id="letsGoButton" defaultButton="true" mnemonicParsing="false" onAction="#letsGoClicked" text="%welcome.button">
+                <VBox.margin>
+                    <Insets top="16.0" />
+                </VBox.margin>
+            </Button>
+        </VBox>
+        <VBox fx:id="paginationPage">
+            <StackPane fx:id="pages" VBox.vgrow="ALWAYS">
+                <VBox.margin>
+                    <Insets bottom="4.0" left="32.0" right="32.0" top="4.0" />
+                </VBox.margin>
+                <VBox fx:id="executablePage" alignment="CENTER" visible="false">
+                    <Label styleClass="page-header" text="%executable.header">
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </Label>
+                    <Label text="%executable.description" textAlignment="CENTER" wrapText="true">
+                        <VBox.margin>
+                            <Insets top="8.0" />
+                        </VBox.margin>
+                    </Label>
+                    <HBox>
+                        <VBox.margin>
+                            <Insets top="8.0" />
+                        </VBox.margin>
+                        <Button mnemonicParsing="false" onAction="#selectExecutable" text="%executable.button" />
+                        <TextField fx:id="executablePath" editable="false" maxHeight="1.7976931348623157E308" promptText="%executable.placeholder" HBox.hgrow="ALWAYS">
+                            <HBox.margin>
+                                <Insets left="16.0" />
+                            </HBox.margin>
+                        </TextField>
+                    </HBox>
+                </VBox>
+                <VBox fx:id="languagePage" alignment="CENTER" spacing="8.0">
+                    <Label styleClass="page-header" text="%language.header">
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </Label>
+                    <Label text="%language.description" textAlignment="CENTER" wrapText="true">
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </Label>
+                    <ComboBox fx:id="language" prefWidth="150.0" />
+                </VBox>
+                <VBox fx:id="toolsPage" alignment="CENTER" spacing="8.0" visible="false">
+                    <Label styleClass="page-header" text="%tools.header">
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </Label>
+                    <Label text="%tools.description" textAlignment="CENTER" wrapText="true">
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </Label>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                            <Image url="@../assets/particle_editor.png" />
+                        </ImageView>
+                        <Label styleClass="bold" text="Particle Editor" />
+                        <HBox HBox.hgrow="ALWAYS" />
+                  <CheckBox fx:id="useParticleEditor" mnemonicParsing="false" />
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                            <Image url="@../assets/map_editor.png" />
+                        </ImageView>
+                        <Label styleClass="bold" text="Map Editor" />
+                        <HBox HBox.hgrow="ALWAYS" />
+                  <CheckBox fx:id="useMapEditor" mnemonicParsing="false" />
+                        <VBox.margin>
+                            <Insets top="16.0" />
+                        </VBox.margin>
+                    </HBox>
+                </VBox>
+                <VBox fx:id="aiPage" visible="false">
+               <StackPane VBox.vgrow="ALWAYS">
+                  <children>
+                     <VBox alignment="TOP_CENTER" prefHeight="200.0" prefWidth="100.0">
+                        <children>
+                           <ImageView fitHeight="200.0" fitWidth="394.0" pickOnBounds="true" preserveRatio="true">
+                              <image>
+                                 <Image url="@../assets/ai_banner.png" />
+                              </image>
+                              <effect>
+                                 <InnerShadow blurType="GAUSSIAN" choke="0.5" height="50.0" radius="24.5" width="50.0">
+                                    <color>
+                                       <Color red="0.16862745583057404" green="0.1764705926179886" blue="0.1882352977991104" />
+                                    </color>
+                                 </InnerShadow>
+                              </effect>
+                           </ImageView>
+                        </children>
+                     </VBox>
+                     <VBox alignment="TOP_CENTER" prefHeight="200.0" prefWidth="100.0" spacing="8.0">
+                        <children>
+                                <Label styleClass="page-header" text="%ai.header">
+                                    <VBox.margin>
+                                        <Insets top="132.0" />
+                                    </VBox.margin>
+                                </Label>
+                                <Label text="%ai.description" textAlignment="CENTER" wrapText="true">
+                                    <VBox.margin>
+                                        <Insets />
+                                    </VBox.margin>
+                                </Label>
+                           <CheckBox fx:id="enableAssistant" mnemonicParsing="false" text="%ai.checkbox" />
+                        </children>
+                     </VBox>
+                  </children>
+               </StackPane>
+                </VBox>
+            <VBox fx:id="summaryPage" alignment="CENTER" prefHeight="200.0" prefWidth="100.0" spacing="8.0" visible="false">
+                <Label styleClass="page-header" text="%summary.header">
+                    <VBox.margin>
+                        <Insets />
+                    </VBox.margin>
+                </Label>
+               <VBox fx:id="summary" spacing="4.0">
+                  <VBox.margin>
+                     <Insets left="32.0" right="32.0" />
+                  </VBox.margin>
+               </VBox>
+            </VBox>
+            </StackPane>
+            <HBox>
+                <VBox.margin>
+                    <Insets left="32.0" right="32.0" />
+                </VBox.margin>
+                <Button fx:id="previous" disable="true" mnemonicParsing="false" onAction="#previousPage" prefWidth="85.0" text="%pagination.previous" />
+                <HBox HBox.hgrow="ALWAYS" />
+                <Button fx:id="next" defaultButton="true" disable="true" mnemonicParsing="false" onAction="#nextPage" prefWidth="85.0" text="%pagination.next" />
+            </HBox>
+            <Pagination fx:id="pagination" pageCount="5" />
+        </VBox>
+    </StackPane>
+</VBox>

@@ -5,6 +5,7 @@ import javafx.collections.ListChangeListener;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
@@ -12,11 +13,15 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 /**
  * A JavaFX component for displaying active progress notifications. Displays the primary notification with title and
@@ -52,6 +57,8 @@ public class ProgressNotificationCenter extends HBox {
                 )
         );
         // loader.setRoot(this);
+        loader.setResources(ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader()));
         loader.setController(this);
 
         try {
@@ -59,6 +66,7 @@ public class ProgressNotificationCenter extends HBox {
             getChildren().setAll(root.getChildren());
             getStyleClass().setAll(root.getStyleClass());
             setSpacing(8);
+            setAlignment(Pos.CENTER_LEFT);
         } catch (IOException e) {
             throw new RuntimeException("Failed to load ProgressNotificationCenter.fxml", e);
         }
@@ -123,6 +131,8 @@ public class ProgressNotificationCenter extends HBox {
                             "org/rawedit/unitseditor/components/progress_notification_popup.fxml"
                     )
             );
+            loader.setResources(ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                    Language.getLocale(), getClass().getClassLoader()));
             VBox popupRoot = loader.load();
             VBox listContainer = getListContainer(popupRoot);
 
@@ -150,7 +160,8 @@ public class ProgressNotificationCenter extends HBox {
             stage.setScene(scene);
 
             // Make window resizable by dragging from the bottom
-            installResizeHandler(stage, popupRoot);
+            ResizeHandler resizeHandler = new ResizeHandler(stage, popupRoot, 10, 50, 300, 150, 800, 600);
+            resizeHandler.install();
 
             return stage;
         } catch (IOException e) {
@@ -208,142 +219,5 @@ public class ProgressNotificationCenter extends HBox {
         popupStage.setY(bounds.getMaxY() - popupStage.getHeight() - 25);
         popupStage.show();
         popupStage.requestFocus();
-    }
-
-    /**
-     * Installs resize and drag handlers for the popup stage.
-     */
-    private void installResizeHandler(Stage stage, VBox container) {
-        final double[] lastX = {0};
-        final double[] lastY = {0};
-        final int RESIZE_MARGIN = 10;
-        final double MIN_WIDTH = 300;
-        final double MIN_HEIGHT = 150;
-        final double MAX_WIDTH = 800;
-        final double MAX_HEIGHT = 600;
-
-        // State tracking
-        final boolean[] isDragging = {false};
-        final boolean[] isResizing = {false};
-        final String[] resizeDirection = {""};
-
-        container.setOnMouseMoved(event -> {
-            if (isDragging[0] || isResizing[0]) {
-                return;
-            }
-
-            double x = event.getX();
-            double y = event.getY();
-            double containerWidth = container.getWidth();
-            double containerHeight = container.getHeight();
-
-            double headerHeight = 50;
-
-            boolean nearLeft = x < RESIZE_MARGIN;
-            boolean nearRight = x > containerWidth - RESIZE_MARGIN;
-            boolean nearTop = y < RESIZE_MARGIN;
-            boolean nearBottom = y > containerHeight - RESIZE_MARGIN;
-            boolean inHeader = y < headerHeight;
-
-            if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
-                if ((nearLeft && nearTop) || (nearRight && nearBottom)) {
-                    container.setCursor(javafx.scene.Cursor.NW_RESIZE);
-                } else {
-                    container.setCursor(javafx.scene.Cursor.NE_RESIZE);
-                }
-            } else if (nearLeft || nearRight) {
-                container.setCursor(javafx.scene.Cursor.H_RESIZE);
-            } else if (nearTop || nearBottom) {
-                container.setCursor(javafx.scene.Cursor.V_RESIZE);
-            } else if (inHeader) {
-                container.setCursor(javafx.scene.Cursor.OPEN_HAND);
-            } else {
-                container.setCursor(javafx.scene.Cursor.DEFAULT);
-            }
-        });
-
-        container.setOnMousePressed(event -> {
-            lastX[0] = event.getScreenX();
-            lastY[0] = event.getScreenY();
-
-            double x = event.getX();
-            double y = event.getY();
-            double containerWidth = container.getWidth();
-            double containerHeight = container.getHeight();
-
-            boolean nearLeft = x < RESIZE_MARGIN;
-            boolean nearRight = x > containerWidth - RESIZE_MARGIN;
-            boolean nearTop = y < RESIZE_MARGIN;
-            boolean nearBottom = y > containerHeight - RESIZE_MARGIN;
-            boolean inHeader = y < 50;
-
-            if (nearLeft || nearRight || nearTop || nearBottom) {
-                isResizing[0] = true;
-
-                resizeDirection[0] = "";
-                if (nearTop) resizeDirection[0] += "TOP";
-                if (nearBottom) resizeDirection[0] += "BOTTOM";
-                if (nearLeft) resizeDirection[0] += "LEFT";
-                if (nearRight) resizeDirection[0] += "RIGHT";
-            } else if (inHeader) {
-                isDragging[0] = true;
-                container.setCursor(javafx.scene.Cursor.CLOSED_HAND);
-            }
-        });
-
-        container.setOnMouseDragged(event -> {
-            double x = event.getScreenX();
-            double y = event.getScreenY();
-            double deltaX = x - lastX[0];
-            double deltaY = y - lastY[0];
-
-            if (isResizing[0]) {
-                double newWidth = stage.getWidth();
-                double newHeight = stage.getHeight();
-                double newX = stage.getX();
-                double newY = stage.getY();
-
-                String direction = resizeDirection[0];
-
-                if (direction.contains("LEFT")) {
-                    newWidth = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, stage.getWidth() - deltaX));
-                    newX = stage.getX() + (stage.getWidth() - newWidth);
-                } else if (direction.contains("RIGHT")) {
-                    newWidth = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, stage.getWidth() + deltaX));
-                }
-
-                if (direction.contains("TOP")) {
-                    newHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, stage.getHeight() - deltaY));
-                    newY = stage.getY() + (stage.getHeight() - newHeight);
-                } else if (direction.contains("BOTTOM")) {
-                    newHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, stage.getHeight() + deltaY));
-                }
-
-                stage.setWidth(newWidth);
-                stage.setHeight(newHeight);
-                stage.setX(newX);
-                stage.setY(newY);
-            } else if (isDragging[0]) {
-                stage.setX(stage.getX() + deltaX);
-                stage.setY(stage.getY() + deltaY);
-            }
-
-            lastX[0] = x;
-            lastY[0] = y;
-        });
-
-        container.setOnMouseReleased(event -> {
-            isDragging[0] = false;
-            isResizing[0] = false;
-            resizeDirection[0] = "";
-
-            double y = event.getY();
-
-            if (y < 50) {
-                container.setCursor(javafx.scene.Cursor.OPEN_HAND);
-            } else {
-                container.setCursor(javafx.scene.Cursor.DEFAULT);
-            }
-        });
     }
 }

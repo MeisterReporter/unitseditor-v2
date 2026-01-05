@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox fx:id="rootContainer" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+    <HBox alignment="CENTER_LEFT" minHeight="40" prefHeight="40" spacing="8">
+        <!-- App Icon -->
+        <ImageView fx:id="windowIcon" fitHeight="24" fitWidth="24" preserveRatio="true">
+            <HBox.margin>
+                <Insets left="8" right="4" />
+            </HBox.margin>
+        </ImageView>
+        <!-- Window Title -->
+        <Label fx:id="windowTitle" mouseTransparent="true" text="Window Title">
+            <HBox.margin>
+                <Insets right="8" />
+            </HBox.margin>
+        </Label>
+        <!-- Custom Content Area -->
+        <HBox fx:id="customContentArea" spacing="8" HBox.hgrow="ALWAYS">
+            <HBox.margin>
+                <Insets left="8" right="8" />
+            </HBox.margin>
+        </HBox>
+        <!-- Spacer -->
+        <HBox HBox.hgrow="ALWAYS" />
+        <!-- Window Control Buttons -->
+        <HBox fx:id="windowControls">
+            <!-- Minimize Button -->
+            <Button fx:id="minimizeButton" styleClass="titlebar-button" text="−">
+                <tooltip>
+                    <Tooltip text="Minimieren" />
+                </tooltip>
+            </Button>
+            <!-- Maximize Button -->
+            <Button fx:id="maximizeButton" styleClass="titlebar-button" text="□">
+                <tooltip>
+                    <Tooltip text="Maximieren" />
+                </tooltip>
+            </Button>
+            <!-- Close Button -->
+            <Button fx:id="closeButton" styleClass="titlebar-button,close-button" text="✕">
+                <tooltip>
+                    <Tooltip text="Schließen" />
+                </tooltip>
+            </Button>
+        </HBox>
+    </HBox>
+</VBox>

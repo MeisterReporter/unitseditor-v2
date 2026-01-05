@@ -19,13 +19,13 @@
             <Insets left="8.0" right="8.0" />
         </VBox.margin>
     </Label>
-    <HBox spacing="8.0">
+    <HBox alignment="CENTER_LEFT" fillHeight="false" spacing="8.0">
         <VBox.margin>
             <Insets bottom="8.0" left="8.0" right="8.0" />
         </VBox.margin>
         <children>
             <Label fx:id="progressLabel" text="0%" />
-            <ProgressBar fx:id="itemProgress" maxWidth="1.7976931348623157E308" progress="0.0" HBox.hgrow="ALWAYS" />
+            <ProgressBar fx:id="itemProgress" maxHeight="8.0" maxWidth="1.7976931348623157E308" progress="0.0" HBox.hgrow="ALWAYS" />
         </children>
     </HBox>
 </VBox>

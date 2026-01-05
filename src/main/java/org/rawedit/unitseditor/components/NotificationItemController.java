@@ -5,6 +5,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
+import org.rawedit.unitseditor.settings.Language;
+
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 /**
  * Controller for a single notification item in the list.
@@ -38,6 +42,8 @@ public class NotificationItemController {
         if (notification == null) {
             return;
         }
+        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader());
 
         // Bind title
         itemTitle.textProperty().bind(notification.titleProperty());
@@ -51,7 +57,7 @@ public class NotificationItemController {
         // Bind progress label with formatted percentage
         progressLabel.textProperty().bind(
                 Bindings.createStringBinding(
-                        () -> notification.isIndeterminate() ? "Wird verarbeitet..." :
+                        () -> notification.isIndeterminate() ? bundle.getString("notification_center.processing") :
                                 String.format("%.0f%%", notification.getProgress() * 100),
                         notification.progressProperty()
                 )

@@ -21,7 +21,7 @@ public class TextSearchFilter implements FileFilter {
                 int flags = caseSensitive ? 0 : Pattern.CASE_INSENSITIVE;
                 this.regexPattern = Pattern.compile(searchText, flags);
             } catch (PatternSyntaxException e) {
-                // Ungültiger Regex → fallback zu contains
+                // Invalid regex → fallback to contains
                 System.err.println("Invalid regex pattern: " + searchText);
                 this.regexPattern = null;
             }
@@ -39,7 +39,7 @@ public class TextSearchFilter implements FileFilter {
     }
 
     /**
-     * Contains-Modus: Suche nur im Dateinamen
+     * Contains mode: search only in the file name
      */
     private boolean acceptsContains(File file) {
         String fileName = file.getName();
@@ -54,11 +54,11 @@ public class TextSearchFilter implements FileFilter {
     }
 
     /**
-     * Regex-Modus: Pattern-Matching auf Dateinamen
+     * Regex mode: pattern matching on the file name
      */
     private boolean acceptsRegex(File file) {
         if (regexPattern == null) {
-            // Fallback zu contains bei ungültigem Regex
+            // Fallback to contains on invalid regex
             return acceptsContains(file);
         }
 
@@ -66,7 +66,7 @@ public class TextSearchFilter implements FileFilter {
     }
 
     /**
-     * Path-Modus: Suche im vollständigen Pfad
+     * Path mode: search in the full path
      */
     private boolean acceptsPath(File file) {
         String fullPath = file.getAbsolutePath();
@@ -81,7 +81,7 @@ public class TextSearchFilter implements FileFilter {
     }
 
     /**
-     * Validiert ob ein Regex-Pattern gültig ist
+     * Validates whether a regex pattern is valid
      */
     public static boolean isValidRegex(String pattern) {
         try {

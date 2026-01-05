@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints.projectiles;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.Settings;
+import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
@@ -195,8 +195,8 @@ public class Projectile {
 			dmg = blastDamage;
 		}
 		damage = new Damage(dmg,
-				DATypeData.findModByDamageAndArmor(damageType, Settings.getProperty(Settings.STANDARD_ARMOR)),
-				DATypeData.findModByDamageAndArmor(damageType, Settings.getProperty(Settings.STANDARD_SHIELD)));
+				DATypeData.findModByDamageAndArmor(damageType, OldSettings.getProperty(OldSettings.STANDARD_ARMOR)),
+				DATypeData.findModByDamageAndArmor(damageType, OldSettings.getProperty(OldSettings.STANDARD_SHIELD)));
 		damage.setDoesHPDamage(hullDamage);
 		damage.setDoesShieldDamage(shieldDamage);
 		damage.setDoesEnergyDamage(energyDamage);
@@ -459,7 +459,7 @@ public class Projectile {
 	}
 
 	public boolean isExcluded() {
-		String excluded = Settings.getProperty(Settings.EXCLUDE_PROJECTILES);
+		String excluded = OldSettings.getProperty(OldSettings.EXCLUDE_PROJECTILES);
 		if(excluded == null) {
 			return false;
 		}
