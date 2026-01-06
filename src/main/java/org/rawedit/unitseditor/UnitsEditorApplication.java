@@ -23,6 +23,7 @@ public class UnitsEditorApplication extends Application {
                 .setTitle(SplashWindow.TITLE)
                 .setMinHeight(400).setMinWidth(640)
                 .setCustomTitleBar(true)
+                .setArgs(getParameters().getRaw())
                 .create();
     }
 }

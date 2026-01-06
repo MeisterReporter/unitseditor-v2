@@ -38,6 +38,7 @@ public class ProjectileLinkManager {
 	public ArrayList<String> soundProjectiles = new ArrayList<>();
 	
 	public ProjectileLinkManager() {
+		// TODO: Replace OldSettings with ProjectSettings
 		File autoTooltip = new File(OldSettings.getProperty(OldSettings.PATH_TO_PROJECTILE_AUTO_TEXT_TOOLTIP));
 		File autoSound = new File(OldSettings.getProperty(OldSettings.PATH_TO_PROJECTILE_AUTO_SOUND));
 		if(!autoTooltip.exists()) {

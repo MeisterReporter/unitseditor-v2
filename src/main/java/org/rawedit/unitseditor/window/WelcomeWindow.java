@@ -65,9 +65,13 @@ public class WelcomeWindow extends BaseWindow {
     @FXML
     private VBox executablePage;
     @FXML
-    private TextField executablePath;
+    private HBox executableContainer;
+    @FXML
+    private ComboBox<String> vendorSelection;
     @FXML
     private VBox languagePage;
+    @FXML
+    private TextField executablePath;
     @FXML
     private ComboBox<Language> language;
     @FXML
@@ -202,6 +206,10 @@ public class WelcomeWindow extends BaseWindow {
                 String exePath = programSettings.getString(ProgramSettings.KEY_EXECUTABLE_PATH);
                 if (exePath != null)
                     executablePath.setText(exePath);
+                int vendor = programSettings.getInt(ProgramSettings.KEY_GAME_VENDOR);
+                executableContainer.setVisible(vendor == 1); // Standalone requires executable
+                vendorSelection.valueProperty().removeListener(this::selectVendor);
+                vendorSelection.valueProperty().addListener(this::selectVendor);
             }
             case 2 -> {
                 Map<String, Boolean> map = programSettings.getMap(ProgramSettings.KEY_EXTERNAL_TOOLS, String.class,
@@ -252,8 +260,9 @@ public class WelcomeWindow extends BaseWindow {
         return switch (index) {
             case 0 -> true;
             case 1 -> {
+                int vendor = programSettings.getInt(ProgramSettings.KEY_GAME_VENDOR);
                 String exePath = programSettings.getString(ProgramSettings.KEY_EXECUTABLE_PATH);
-                yield exePath != null;
+                yield exePath != null || vendor == 0;
             }
             case 2 -> true;
             case 3 -> true;
@@ -448,5 +457,14 @@ public class WelcomeWindow extends BaseWindow {
     private void onAiEnabledChanged(Observable observable, Boolean oldValue, Boolean newValue) {
         settingsManager.getGlobal().set(ProgramSettings.KEY_ENABLE_AI, newValue);
         settingsManager.getGlobal().save();
+    }
+
+    private void selectVendor(Observable observable, String oldValue, String newValue) {
+        if (newValue == null) return;
+        int index = vendorSelection.getSelectionModel().getSelectedIndex();
+        settingsManager.getGlobal().set(ProgramSettings.KEY_GAME_VENDOR, index);
+        settingsManager.getGlobal().save();
+        executableContainer.setVisible(index == 1);
+        validateCurrentPage();
     }
 }

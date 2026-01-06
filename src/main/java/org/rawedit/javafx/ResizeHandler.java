@@ -1,5 +1,6 @@
 package org.rawedit.javafx;
 
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 
@@ -53,7 +54,7 @@ public class ResizeHandler {
         final boolean[] isResizing = {false};
         final String[] resizeDirection = {""};
 
-        container.setOnMouseMoved(event -> {
+        container.addEventFilter(MouseEvent.MOUSE_MOVED, event -> {
             if (isDragging[0] || isResizing[0]) {
                 return;
             }
@@ -86,7 +87,7 @@ public class ResizeHandler {
             }
         });
 
-        container.setOnMousePressed(event -> {
+        container.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             lastX[0] = event.getScreenX();
             lastY[0] = event.getScreenY();
 
@@ -115,7 +116,7 @@ public class ResizeHandler {
             }
         });
 
-        container.setOnMouseDragged(event -> {
+        container.addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> {
             double x = event.getScreenX();
             double y = event.getScreenY();
             double deltaX = x - lastX[0];
@@ -156,7 +157,7 @@ public class ResizeHandler {
             lastY[0] = y;
         });
 
-        container.setOnMouseReleased(event -> {
+        container.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
             isDragging[0] = false;
             isResizing[0] = false;
             resizeDirection[0] = "";

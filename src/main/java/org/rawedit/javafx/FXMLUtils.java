@@ -5,7 +5,6 @@ import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;
 import java.net.URL;
-import java.util.Locale;
 import java.util.ResourceBundle;
 
 public final class FXMLUtils {

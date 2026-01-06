@@ -25,6 +25,7 @@ public final class Logger {
 
     private static final String ANSI_RESET = "\u001B[0m";
     private static final String ANSI_BLACK = "\u001B[30m";
+    private static final String ANSI_GREY = "\u001B[90m";
     private static final String ANSI_RED = "\u001B[31m";
     private static final String ANSI_GREEN = "\u001B[32m";
     private static final String ANSI_YELLOW = "\u001B[33m";
@@ -38,8 +39,8 @@ public final class Logger {
 
     private static final int MAX_LOG_FILES = 30;
 
-    private static final Set<LoggingType> PRINT_TYPES = new HashSet<>(Set.of(LoggingType.MESSAGE, LoggingType.SUCCESS,
-            LoggingType.INFO, LoggingType.WARNING, LoggingType.ERROR));
+    private static final Set<LoggingType> PRINT_TYPES = new HashSet<>(Set.of(LoggingType.DEBUG, LoggingType.MESSAGE,
+            LoggingType.SUCCESS, LoggingType.INFO, LoggingType.WARNING, LoggingType.ERROR));
 
     private static String parentPath = ".";
 
@@ -119,8 +120,8 @@ public final class Logger {
     }
 
     /**
-     * Get the neutral instance of the Logger class. Once created the {@link Logger} reference is always the same on your
-     * machine. You cen specify a path where your logfiles should land.
+     * Get the neutral instance of the Logger class. Once created the {@link Logger} reference is always the same on
+     * your machine. You cen specify a path where your logfiles should land.
      *
      * @param parentPath The path where the log folder should be created.
      *
@@ -200,6 +201,17 @@ public final class Logger {
     /////////////////////
     // Logging Methods //
     /////////////////////
+
+    /**
+     * Print a debug message to the log using the default color.
+     *
+     * @param msg The debug message to print
+     */
+    public void debug(String msg) {
+        if (PRINT_TYPES.contains(LoggingType.DEBUG))
+            System.out.printf(newLineInt() + ANSI_GREY + LOG_FORMAT + ANSI_RESET, side, LoggingType.DEBUG, msg);
+        writeToLogFile(LOG_FORMAT.formatted(side, LoggingType.DEBUG, msg));
+    }
 
     /**
      * Print a message to the log using the default color.

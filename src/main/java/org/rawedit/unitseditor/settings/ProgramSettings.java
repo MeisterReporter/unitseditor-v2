@@ -9,6 +9,7 @@ public class ProgramSettings extends Settings {
     public static final String KEY_RECENT_PROJECTS = "recentProjects";
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_EXECUTABLE_PATH = "executablePath";
+    public static final String KEY_GAME_VENDOR = "gameVendor";
     public static final String KEY_EXTERNAL_TOOLS = "externalTools";
     public static final String KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR = "particleEditor";
     public static final String KEY_EXTERNAL_TOOLS_MAP_EDITOR = "mapEditor";
@@ -24,6 +25,7 @@ public class ProgramSettings extends Settings {
         properties.put(KEY_LAST_OPEN_PROJECT, null);
         properties.put(KEY_RECENT_PROJECTS, new ArrayList<String>());
         properties.put(KEY_EXECUTABLE_PATH, null);
+        properties.put(KEY_GAME_VENDOR, 0);
         properties.put(KEY_LANGUAGE, Language.DEFAULT.name());
         properties.put(KEY_EXTERNAL_TOOLS, Map.of(
                 KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR, false,

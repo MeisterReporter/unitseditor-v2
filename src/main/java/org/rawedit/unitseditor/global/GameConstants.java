@@ -10,43 +10,41 @@ import java.io.File;
 
 public class GameConstants {
 
-	private static final Logger log = Logger.getClientInstance();
+    private static final Logger log = Logger.getClientInstance();
 
-	public static final String GAMECONSTANTS = "Gameconstants.xml";
+    public static final String GAME_CONSTANTS = "Gameconstants.xml";
 
-	private Document gameConstantsXML;
-	private static DATypeData dATypeData;
-	private OldSettings settings;
+    private Document gameConstantsXML;
+    private static DATypeData dATypeData;
 
-	public GameConstants(OldSettings settings) {
-		if(settings != null) {
-			this.settings = settings;
-			File gameConstants = new File(settings.workspacePath + "/xml/" + GAMECONSTANTS);
-			if(gameConstants.exists()) {
-				try {
-					DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-					gameConstantsXML = documentBuilder.parse(gameConstants);
-				}catch(Exception e) {
-					log.error(e);
-					return;
-				}
-				load();
-			}else {
-				log.error("File not found Exception");
-			}
-		}
-	}
+    public GameConstants(String workspace) {
+        if (workspace != null) {
+            File gameConstants = new File(workspace, "/xml/" + GAME_CONSTANTS);
+            if (gameConstants.exists()) {
+                try {
+                    DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+                    gameConstantsXML = documentBuilder.parse(gameConstants);
+                } catch (Exception e) {
+                    log.error(e);
+                    return;
+                }
+                load();
+            } else {
+                log.error("File not found Exception");
+            }
+        }
+    }
 
-	private void load() {
-		dATypeData = new DATypeData(settings, gameConstantsXML);
-	}
+    private void load() {
+        dATypeData = new DATypeData(gameConstantsXML);
+    }
 
-	public Document getGameConstantsXML() {
-		return gameConstantsXML;
-	}
+    public Document getGameConstantsXML() {
+        return gameConstantsXML;
+    }
 
-	public static DATypeData getDATypeData() {
-		return dATypeData;
-	}
+    public static DATypeData getDATypeData() {
+        return dATypeData;
+    }
 
 }

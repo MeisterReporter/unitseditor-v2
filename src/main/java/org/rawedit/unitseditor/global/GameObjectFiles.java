@@ -14,13 +14,15 @@ public class GameObjectFiles {
 
 	private static final Logger log = Logger.getClientInstance();
 
-	private ArrayList<File> gameObjectFiles = new ArrayList<>();
-	private ArrayList<String> gameObjectNames = new ArrayList<>();
-	private Document gameObjectDataFile;
-	private String GAME_OBJECT_CONFIG = "GameObjectFiles";
+	private static final String GAME_OBJECT_CONFIG = "GameObjectFiles";
 
-	public GameObjectFiles(OldSettings settings) {
-		File workspaceDir = new File(settings.getWorkspacePath());
+	private final ArrayList<File> gameObjectFiles = new ArrayList<>();
+	private final ArrayList<String> gameObjectNames = new ArrayList<>();
+
+	private Document gameObjectDataFile;
+
+	public GameObjectFiles(String workspace) {
+		File workspaceDir = new File(workspace);
 		File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
 		File dataFile = new File(xmlDir.getAbsolutePath() + "/" + GAME_OBJECT_CONFIG + ".xml");
 		if (dataFile.exists()) {

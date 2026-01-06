@@ -7,7 +7,6 @@ import javafx.scene.control.ProgressBar;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.settings.Language;
 
-import java.util.Locale;
 import java.util.ResourceBundle;
 
 /**

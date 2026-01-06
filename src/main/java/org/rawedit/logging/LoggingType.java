@@ -8,7 +8,11 @@ package org.rawedit.logging;
  */
 public enum LoggingType {
     /**
-     * Messages print useful but unimportant things and are therefor colored default.
+     * Debug messages are only useful for developers to trace issues.
+     */
+    DEBUG("Debug"),
+    /**
+     * Messages print useful but unimportant things and are therefore colored default.
      */
     MESSAGE("Message"),
     /**

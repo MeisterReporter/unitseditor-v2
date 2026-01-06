@@ -24,7 +24,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.jetbrains.annotations.NotNull;
-import org.rawedit.javafx.FXMLUtils;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.components.filters.FileExtensionRegistry;
 import org.rawedit.unitseditor.components.filters.FilterManager;
@@ -39,10 +38,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public class ProjectExplorer extends VBox {
@@ -86,6 +86,8 @@ public class ProjectExplorer extends VBox {
     private MenuButton filterMenuButton;
 
     private FilterManager filterManager;
+
+    private Function<TreeView<FileTreeItem>, ContextMenu> contextMenuSupplier;
 
     public ProjectExplorer() {
         loadFXML();
@@ -158,19 +160,6 @@ public class ProjectExplorer extends VBox {
         caseSensitiveCheck.selectedProperty().addListener((obs, old, newVal) -> onSearchChanged());
 
         treeView.setContextMenu(createContextMenu());
-    }
-
-    /**
-     * Load a directory as the root of the tree view.
-     */
-    private void loadDirectory2(File directory) {
-        filterManager.scanDirectory(directory);
-
-        rebuildFilterMenu();
-
-        TreeItem<FileTreeItem> root = createTreeItem(directory);
-        root.setExpanded(true);
-        treeView.setRoot(root);
     }
 
     private void loadDirectory(File directory) {
@@ -257,6 +246,9 @@ public class ProjectExplorer extends VBox {
     // ---------------
 
     private ContextMenu createContextMenu() {
+        if (contextMenuSupplier != null) {
+            return contextMenuSupplier.apply(treeView);
+        }
         ContextMenu menu = new ContextMenu();
 
         MenuItem openItem = new MenuItem("Open");
@@ -562,6 +554,8 @@ public class ProjectExplorer extends VBox {
             if (onFileSelected.get() != null) {
                 onFileSelected.get().accept(file);
             }
+        } else if (event.getButton() == MouseButton.SECONDARY && event.getClickCount() == 1) {
+            treeView.setContextMenu(createContextMenu());
         }
 
         // Double Click
@@ -709,5 +703,13 @@ public class ProjectExplorer extends VBox {
 
     public ObjectProperty<Boolean> showSearchBarProperty() {
         return showSearchBar;
+    }
+
+    public Function<TreeView<FileTreeItem>, ContextMenu> getContextMenuSupplier() {
+        return contextMenuSupplier;
+    }
+
+    public void setContextMenuSupplier(Function<TreeView<FileTreeItem>, ContextMenu> contextMenuSupplier) {
+        this.contextMenuSupplier = contextMenuSupplier;
     }
 }

@@ -4,15 +4,22 @@ import javafx.application.Platform;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
+import org.rawedit.logging.LoggingType;
+import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.util.ArrayUtil;
 
 import java.util.List;
+import java.util.Queue;
 
 public class SplashWindow extends BaseWindow {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/splash_window.fxml";
     public static final String TITLE = "Units Editor";
+
+    private static final String KEY_DEMO = "--demo";
+    private static final String KEY_OPEN_PROJECT = "--open";
 
     private static final Logger log = Logger.getClientInstance();
 
@@ -21,6 +28,10 @@ public class SplashWindow extends BaseWindow {
     private List<String> recentProjects;
     private String lastProject;
     private boolean startupComplete = false;
+
+    // Args --
+    private boolean demo = false;
+    private String openPath = null;
 
     private void load() {
         // Load Settings
@@ -33,6 +44,14 @@ public class SplashWindow extends BaseWindow {
 
     private void openNextWindow() {
         hideWindow();
+        // If demo mode, launch demo window
+        if (demo) {
+            new WindowBuilder()
+                    .setLayoutFile(DemoWindow.LAYOUT)
+                    .setTitle(DemoWindow.TITLE)
+                    .setMinHeight(720).setMinWidth(1280)
+                    .create();
+        }
         // Decide which window to launch
         if (!startupComplete) {
             // Launch Welcome Screen
@@ -43,7 +62,7 @@ public class SplashWindow extends BaseWindow {
                     .setCustomTitleBar(true)
                     .setMinHeight(460).setMinWidth(460)
                     .create();
-        } else if (lastProject == null) {
+        } else if (lastProject == null && openPath == null) {
             // Launch Recent Project Screen
             new WindowBuilder()
                     .setLayoutFile(RecentProjectsWindow.LAYOUT)
@@ -59,8 +78,24 @@ public class SplashWindow extends BaseWindow {
                     .setTitle(MainWindow.TITLE)
                     .setResourceBundle(MainWindow.BUNDLE)
                     .setMinHeight(720).setMinWidth(1280)
-                    .setArgs(lastProject)
+                    .setArgs(Project.fromPath(openPath != null ? openPath : lastProject))
                     .create();
+        }
+    }
+
+    @Override
+    public void putArguments(Queue<Object> args) {
+        super.putArguments(args);
+        if (!args.isEmpty()) {
+            Object list = args.poll();
+            List<String> argList = ArrayUtil.castListTo(list, String.class);
+            demo = argList.contains(KEY_DEMO);
+            int openIndex = argList.indexOf(KEY_OPEN_PROJECT);
+            if (openIndex > -1) {
+                openPath = argList.get(openIndex + 1);
+            }
+            boolean debug = argList.contains("--debug");
+            Logger.shouldPrint(LoggingType.DEBUG, debug);
         }
     }
 

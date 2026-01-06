@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 public abstract class Settings {
 
@@ -26,7 +25,9 @@ public abstract class Settings {
         this.path = path;
         properties = new HashMap<>();
         toDefaults();
-        this.gson = new Gson();
+        this.gson = new Gson().newBuilder()
+                .setPrettyPrinting()
+                .create();
     }
 
     abstract void toDefaults();

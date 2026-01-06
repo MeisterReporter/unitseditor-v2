@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.hardpoints.projectiles;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
@@ -167,8 +168,7 @@ public class Projectile {
 				if (tag.getTextContent() == null || tag.getTextContent().isEmpty())
 					break;
 				variantOfExistingTypeName = tag.getTextContent().trim();
-				// @TODO: Load the projectile data
-				ProjectileData data = null;
+				ProjectileData data = Instance.getProjectileData();
 				if (data != null) {
 					log.message("Searching Variant of Existing Type: " + variantOfExistingTypeName);
 					variantOfExistingType = data.loadProjectileByName(variantOfExistingTypeName, null);
