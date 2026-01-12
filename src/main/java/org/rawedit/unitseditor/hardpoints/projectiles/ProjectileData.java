@@ -56,7 +56,7 @@ public class ProjectileData {
         }
     }
 
-    public void changeFile() {
+    public boolean changeFile() {
         ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/dialogs",
                 Language.getLocale(), getClass().getClassLoader());
         ProjectSettings settings = settingsManager.getProject(ProjectSettings.class);
@@ -82,11 +82,10 @@ public class ProjectileData {
                     alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
                     Optional<ButtonType> result = alert.showAndWait();
                     if (result.isPresent() && result.get() == ButtonType.OK) {
-                        changeFile();
-                        return;
+                        return changeFile();
                     }
                 }
-                if (!pFile.getAbsolutePath().startsWith(xmlDir.getAbsolutePath())) {
+                if (!pFile.getAbsolutePath().toLowerCase().startsWith(xmlDir.getAbsolutePath().toLowerCase())) {
                     Alert alert = new DialogBuilder()
                             .setAlertType(Alert.AlertType.ERROR)
                             .setTitle(bundle.getString("projectile_data.not_relative.title"))
@@ -100,8 +99,7 @@ public class ProjectileData {
                     alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
                     Optional<ButtonType> result = alert.showAndWait();
                     if (result.isPresent() && result.get() == ButtonType.OK) {
-                        changeFile();
-                        return;
+                        return changeFile();
                     }
                 }
                 String relPath = pFile.getAbsolutePath()
@@ -110,6 +108,8 @@ public class ProjectileData {
                 log.debug("Projectiles: " + relPath);
             }
             settings.set(ProjectSettings.KEY_PROJECTILE_FILES, pFiles);
+            settings.save();
+            return true;
         } else {
             Alert alert = new DialogBuilder()
                     .setAlertType(Alert.AlertType.ERROR)
@@ -119,6 +119,7 @@ public class ProjectileData {
                     .build();
             alert.showAndWait();
         }
+        return false;
     }
 
     private void setFile(List<String> files) {

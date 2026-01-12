@@ -1,0 +1,51 @@
+package org.rawedit.unitseditor.editor;
+
+import javafx.scene.Node;
+
+import java.io.File;
+import java.util.function.Consumer;
+
+/**
+ * Interface for all editor types
+ */
+public interface Editor {
+
+    /**
+     * Loads a file into the editor
+     */
+    void loadFile(File file);
+
+    /**
+     * Saves the current file
+     */
+    void save();
+
+    /**
+     * Saves under a new name
+     */
+    void saveAs(File file);
+
+    /**
+     * Returns the UI node
+     */
+    Node getNode();
+
+    /**
+     * Checks if there are unsaved changes
+     */
+    boolean hasUnsavedChanges();
+
+    /**
+     * Returns the currently opened file
+     */
+    File getCurrentFile();
+
+    /**
+     * Cleanup when closing
+     */
+    void dispose();
+
+    void gotoLineColumn(int line, int column);
+
+    void addOnUnsavedChangesListener(Consumer<Boolean> listener);
+}

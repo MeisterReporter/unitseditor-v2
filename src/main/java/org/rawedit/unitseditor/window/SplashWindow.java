@@ -5,11 +5,15 @@ import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.logging.LoggingType;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.util.ArrayUtil;
+import org.rawedit.unitseditor.util.file.FileWatcher;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Queue;
 
@@ -40,6 +44,20 @@ public class SplashWindow extends BaseWindow {
                 .getList(ProgramSettings.KEY_RECENT_PROJECTS, String.class);
         lastProject = settingsManager.getGlobal().getString(ProgramSettings.KEY_LAST_OPEN_PROJECT);
         startupComplete = settingsManager.getGlobal().getBool(ProgramSettings.KEY_STARTUP_COMPLETE);
+        // Install file watcher if opening a project
+        if ((lastProject != null && !lastProject.isEmpty()) || (openPath != null && !openPath.isEmpty())) {
+            File projectDir = new File(openPath != null ? openPath : lastProject);
+            if (projectDir.exists() && projectDir.isDirectory()) {
+                File dataDar = new File(projectDir, "data");
+                try {
+                    Instance.fileWatcher = new FileWatcher(dataDar.toPath(), true);
+                    Instance.initFileWatcher();
+                } catch (IOException e) {
+                    log.error("Failed to initialize file watcher for project: " + Instance.project);
+                    log.error(e);
+                }
+            }
+        }
     }
 
     private void openNextWindow() {

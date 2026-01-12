@@ -20,7 +20,7 @@ public final class IconManager {
 
     private static final Logger log = Logger.getClientInstance();
 
-    private static final String ICON_BASE_PATH = "/org/rawedit/unitseditor/assets/icons/";
+    private static final String ICON_BASE_PATH = "/org/rawedit/unitseditor/assets/file-icons/";
     private static final Map<String, Image> cache = new HashMap<>();
     private static final int DEFAULT_SIZE = 16;
 

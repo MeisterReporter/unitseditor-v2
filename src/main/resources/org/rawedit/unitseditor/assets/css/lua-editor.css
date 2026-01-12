@@ -1,0 +1,75 @@
+.keyword {
+    -fx-fill: #c678dd !important; /* purple */
+}
+
+.keyword.highlighted {
+    -rtfx-background-color: rgba(198, 120, 221, 0.2) !important;
+}
+
+.comment {
+    -fx-fill: #7a7e85 !important; /* grey */
+}
+
+.comment.highlighted {
+    -rtfx-background-color: rgba(122, 126, 133, 0.2) !important;
+}
+
+.string {
+    -fx-fill: #98c379 !important; /* green */
+}
+
+.string.highlighted {
+    -rtfx-background-color: rgba(152, 195, 121, 0.2) !important;
+}
+
+.number {
+    -fx-fill: #d19a66 !important; /* orange */
+}
+
+.number.highlighted {
+    -rtfx-background-color: rgba(209, 154, 102, 0.2) !important;
+}
+
+.function {
+    -fx-fill: #61afef !important; /* blue */
+    -fx-font-weight: bold !important;
+}
+
+.function.highlighted {
+    -rtfx-background-color: rgba(97, 175, 239, 0.15) !important;
+}
+
+.identifier {
+    -fx-fill: -color-text-primary !important;
+}
+
+.identifier.highlighted {
+    -rtfx-background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.hover {
+    -fx-fill: -color-link-blue !important;
+}
+
+.underline {
+    -fx-underline: true !important;
+}
+
+/* New: parenthesis and brace styling (bold when present) */
+.paren {
+    -fx-font-weight: bold !important;
+}
+.paren.highlighted {
+    -rtfx-background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.brace {
+    -fx-font-weight: bold !important;
+}
+.brace.highlighted {
+    -rtfx-background-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.highlighted {
+    -rtfx-background-color: rgba(255, 255, 255, 0.12) !important;
+}

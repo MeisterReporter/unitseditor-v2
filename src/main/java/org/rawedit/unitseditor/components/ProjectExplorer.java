@@ -42,7 +42,6 @@ import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public class ProjectExplorer extends VBox {
@@ -88,6 +87,23 @@ public class ProjectExplorer extends VBox {
     private FilterManager filterManager;
 
     private Function<TreeView<FileTreeItem>, ContextMenu> contextMenuSupplier;
+
+    public static void revealInExplorer(File file) {
+        try {
+            String os = System.getProperty("os.name").toLowerCase();
+            ProcessBuilder pb;
+            if (os.contains("win")) {
+                pb = new ProcessBuilder("explorer.exe", "/select,'%s'".formatted(file.getAbsolutePath()));
+            } else if (os.contains("mac")) {
+                pb = new ProcessBuilder("open", "-R", "'%s'".formatted(file.getAbsolutePath()));
+            } else {
+                pb = new ProcessBuilder("xdg-open", "'%s'".formatted(file.getParentFile().getAbsolutePath()));
+            }
+            pb.start();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
     public ProjectExplorer() {
         loadFXML();
@@ -270,23 +286,6 @@ public class ProjectExplorer extends VBox {
         menu.getItems().addAll(openItem, revealItem);
         return menu;
 
-    }
-
-    private void revealInExplorer(File file) {
-        try {
-            String os = System.getProperty("os.name").toLowerCase();
-            ProcessBuilder pb;
-            if (os.contains("win")) {
-                pb = new ProcessBuilder("explorer.exe", "/select,'%s'".formatted(file.getAbsolutePath()));
-            } else if (os.contains("mac")) {
-                pb = new ProcessBuilder("open", "-R", "'%s'".formatted(file.getAbsolutePath()));
-            } else {
-                pb = new ProcessBuilder("xdg-open", "'%s'".formatted(file.getParentFile().getAbsolutePath()));
-            }
-            pb.start();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
     }
 
     private void rebuildFilterMenu() {

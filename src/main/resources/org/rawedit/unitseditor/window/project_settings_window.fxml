@@ -1,5 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProjectSettingsWindow" />
+<?import org.rawedit.unitseditor.components.InfoComponent?>
+<?import org.rawedit.unitseditor.components.SvgImageView?>
+<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProjectSettingsWindow">
+    <HBox alignment="CENTER_LEFT" spacing="16.0">
+        <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+        </padding>
+        <Label prefWidth="100.0" text="%backup.dat" />
+        <Spinner fx:id="datBackups" />
+        <InfoComponent tooltip="%backup.dat.tooltip" tooltipMaxWidth="300">
+            <graphic>
+                <SvgImageView fitWidth="16" fitHeight="16" path="/org/rawedit/unitseditor/assets/icons/info.svg" />
+            </graphic>
+        </InfoComponent>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="16.0">
+        <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+        </padding>
+        <Label prefWidth="100.0" text="%backup.mtd" />
+        <Spinner fx:id="mtdBackups" />
+        <InfoComponent tooltip="%backup.mtd.tooltip" tooltipMaxWidth="300">
+            <graphic>
+                <SvgImageView fitWidth="16" fitHeight="16" path="/org/rawedit/unitseditor/assets/icons/info.svg" />
+            </graphic>
+        </InfoComponent>
+    </HBox>
+   <Separator prefWidth="200.0" />
+    <HBox alignment="CENTER_LEFT" spacing="16.0">
+        <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+        </padding>
+        <Button mnemonicParsing="false" onAction="#onChooseProjectileFiles" text="%projectile_files.button" />
+        <Label fx:id="projectileFiles" text="Projectiles.xml" />
+    </HBox>
+   <VBox VBox.vgrow="ALWAYS" />
+    <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+        </padding>
+        <Button defaultButton="true" mnemonicParsing="false" onAction="#onApplyAndClose" text="%ok" />
+        <Button mnemonicParsing="false" onAction="#onApply" text="%apply" />
+    </HBox>
+</VBox>

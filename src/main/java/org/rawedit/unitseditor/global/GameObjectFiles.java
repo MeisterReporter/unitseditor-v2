@@ -23,8 +23,8 @@ public class GameObjectFiles {
 
 	public GameObjectFiles(String workspace) {
 		File workspaceDir = new File(workspace);
-		File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
-		File dataFile = new File(xmlDir.getAbsolutePath() + "/" + GAME_OBJECT_CONFIG + ".xml");
+		File xmlDir = new File(workspaceDir, "xml");
+		File dataFile = new File(xmlDir, GAME_OBJECT_CONFIG + ".xml");
 		if (dataFile.exists()) {
 			try {
 				DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();

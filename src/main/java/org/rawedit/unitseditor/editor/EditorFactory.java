@@ -1,0 +1,65 @@
+package org.rawedit.unitseditor.editor;
+
+import org.apache.commons.io.FilenameUtils;
+import org.apache.tika.Tika;
+import org.rawedit.unitseditor.components.editors.AlamoObjectViewer;
+import org.rawedit.unitseditor.components.editors.DATEditor;
+import org.rawedit.unitseditor.components.editors.LuaEditor;
+import org.rawedit.unitseditor.components.editors.MTDEditor;
+import org.rawedit.unitseditor.components.editors.TextEditor;
+import org.rawedit.unitseditor.components.editors.UnitEditor;
+import org.rawedit.unitseditor.components.editors.XMLEditor;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+public final class EditorFactory {
+
+    public static final Tika tika = new Tika();
+
+    private final File file;
+
+    public EditorFactory(File file) {
+        this.file = file;
+    }
+
+    public Editor build() {
+        boolean isBinary = isBinary(file);
+        String ext = FilenameUtils.getExtension(file.getAbsolutePath());
+        Editor editor;
+        if (isBinary) {
+            editor = switch (ext.toLowerCase()) {
+                case "alo" -> new AlamoObjectViewer();
+                case "mtd" -> new MTDEditor();
+                case "dat" -> new DATEditor();
+                default -> null;
+            };
+        } else {
+            editor = switch (ext.toLowerCase()) {
+                case "xml" -> {
+                    // TODO: Check if the file is a game unit file
+                    boolean isUnitFile = false;
+                    yield isUnitFile ? new UnitEditor() : new XMLEditor();
+                }
+                case "lua" -> new LuaEditor();
+                default -> new TextEditor();
+            };
+        }
+        return editor;
+    }
+
+    private boolean isBinary(File file) {
+        try {
+            String type = Files.probeContentType(file.toPath());
+            if (type == null) {
+                String mimeType = tika.detect(file);
+                return mimeType == null || !mimeType.startsWith("text");
+            } else {
+                return !type.startsWith("text");
+            }
+        } catch (IOException e) {
+            return true;
+        }
+    }
+}

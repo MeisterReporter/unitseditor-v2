@@ -10,13 +10,16 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
+import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
 import org.rawedit.unitseditor.components.ProjectExplorer;
+import org.rawedit.unitseditor.components.editor.EditorArea;
+import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.data.Project;
+import org.rawedit.unitseditor.editor.Editor;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.Queue;
 
 public class MainWindow extends BaseWindow {
@@ -24,6 +27,8 @@ public class MainWindow extends BaseWindow {
     public static final String LAYOUT = "org/rawedit/unitseditor/window/main_window.fxml";
     public static final String BUNDLE = "org/rawedit/unitseditor/bundle/main";
     public static final String TITLE = "Units Editor";
+
+    private static final Logger log = Logger.getClientInstance();
 
     @FXML
     private SplitPane main;
@@ -36,6 +41,8 @@ public class MainWindow extends BaseWindow {
     // Status Bar
     @FXML
     private ProgressNotificationCenter progressCenter;
+    @FXML
+    private EditorArea tabPane;
 
     @Override
     public void putArguments(Queue<Object> args) {
@@ -50,10 +57,32 @@ public class MainWindow extends BaseWindow {
         super.windowOpened();
         // Debug the window with ScenicView
         // ScenicView.show(scene);
+        // Initialize Instance
         Instance.loadResources();
+        Instance.addOpenEditorListener(this::openEditor);
+        // Initialize UI
         projectExplorer.setRootDirectory(Instance.project.data());
         projectExplorer.setContextMenuSupplier(this::createProjectExplorerContextMenu);
+        projectExplorer.setOnFileDoubleClicked(this::openFile);
         projectExplorerButton.setSelected(projectExplorer.isVisible());
+        stage.setOnCloseRequest(windowEvent -> {
+            tabPane.closeAll();
+            if (Instance.fileWatcher != null)
+                Instance.fileWatcher.stop();
+        });
+    }
+
+    private void openEditor(File file, Integer[] lineColumn) {
+        openFile(file);
+        EditorTab tab = tabPane.getOpenTabs().get(file);
+        if (tab != null) {
+            Editor editor = tab.getEditor();
+            if (lineColumn.length > 0) {
+                int line = lineColumn[0];
+                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
+                editor.gotoLineColumn(line, column);
+            }
+        }
     }
 
     // -----------------
@@ -92,7 +121,8 @@ public class MainWindow extends BaseWindow {
             MenuItem openItem = new MenuItem("Open");
             openItem.setOnAction(e -> {
                 if (selected != null) {
-                    // TODO: Open File
+                    // Open File
+                    openFile(selected.getValue().file());
                 }
             });
             menu.getItems().add(openItem);
@@ -101,7 +131,7 @@ public class MainWindow extends BaseWindow {
         MenuItem revealItem = new MenuItem("Reveal in Explorer");
         revealItem.setOnAction(e -> {
             if (selected != null) {
-                revealInExplorer(selected.getValue().file());
+                ProjectExplorer.revealInExplorer(selected.getValue().file());
             }
         });
         menu.getItems().add(revealItem);
@@ -121,20 +151,9 @@ public class MainWindow extends BaseWindow {
         return menu;
     }
 
-    private void revealInExplorer(File file) {
-        try {
-            String os = System.getProperty("os.name").toLowerCase();
-            ProcessBuilder pb;
-            if (os.contains("win")) {
-                pb = new ProcessBuilder("explorer.exe", "/select,'%s'".formatted(file.getAbsolutePath()));
-            } else if (os.contains("mac")) {
-                pb = new ProcessBuilder("open", "-R", "'%s'".formatted(file.getAbsolutePath()));
-            } else {
-                pb = new ProcessBuilder("xdg-open", "'%s'".formatted(file.getParentFile().getAbsolutePath()));
-            }
-            pb.start();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+    private void openFile(File file) {
+        if (!file.exists() || file.isDirectory()) return;
+        System.out.println("Opening file: " + file.getAbsolutePath());
+        tabPane.openFile(file);
     }
 }

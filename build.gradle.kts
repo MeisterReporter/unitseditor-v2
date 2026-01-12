@@ -36,8 +36,10 @@ javafx {
 dependencies {
     // JavaFX
     implementation("org.controlsfx:controlsfx:11.2.2")
-
+    // Debugging - Remove for production
     implementation("net.raumzeitfalle.fx:scenic-view:11.0.2")
+    // https://mvnrepository.com/artifact/org.fxmisc.richtext/richtextfx
+    implementation("org.fxmisc.richtext:richtextfx:0.11.7")
 
     // Apache
     implementation("commons-io:commons-io:2.21.0")
@@ -45,10 +47,16 @@ dependencies {
     implementation("org.apache.commons:commons-lang3:3.20.0")
     implementation("org.apache.xmlgraphics:batik-transcoder:1.19")
     implementation("org.apache.xmlgraphics:batik-codec:1.19")
+    implementation("org.apache.tika:tika-core:3.2.3")
 
+    // Jetbrains
     implementation("org.jetbrains:annotations:15.0")
 
+    // Google
     implementation("com.google.code.gson:gson:2.13.2")
+
+    // Markdown Support: Commonmark
+    implementation("org.commonmark:commonmark:0.27.0")
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
