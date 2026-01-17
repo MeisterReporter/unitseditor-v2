@@ -95,19 +95,36 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
         return entries;
     }
 
-    @Override
-    public DocumentationLookup getLookup(String text, int pos) {
+    public DocumentationLookup getLookup(String text, int pos, boolean includeBraces) {
         if (text == null || text.isEmpty()) return null;
         int len = text.length();
         if (pos < 0) pos = 0;
         if (pos > len) pos = len;
 
         int s = pos;
-        while (s > 0 && isNameChar(text.charAt(s - 1))) s--;
+        boolean inFunctionCall = false;
+        while (s > 0 && (isNameChar(text.charAt(s - 1))
+                // Allow brackets for chained function calls e.g. func1().func2()
+                || (inFunctionCall && text.charAt(s - 1) == '(') || text.charAt(s - 1) == ')'
+                // Allow quotes for string parameters e.g. func1("param").func2()
+                || inFunctionCall && text.charAt(s - 1) == '"'
+                // Allow multiple parameters e.g. func1(param1, param2).func2()
+                || inFunctionCall && text.charAt(s - 1) == ','
+                || inFunctionCall && Character.isWhitespace(text.charAt(s - 1)))) {
+            s--;
+            if (text.charAt(s) == ')') {
+                inFunctionCall = true;
+            } else if (text.charAt(s) == '(') {
+                inFunctionCall = false;
+            }
+        }
         int e = pos;
         while (e < len && isNameChar(text.charAt(e))) e++;
         if (s >= e) return null;
         String word = text.substring(s, e);
+        if (e <= pos) {
+            return null;
+        }
 
         // Resolve variable name if it's a require assignment
         String resolveRequire = resolveRequireVariable(text, word);
@@ -119,6 +136,25 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
         } else if (!checkLocal.equals(word)) {
             word = checkLocal;
         }
+        // If it is a chained function call remove the parameters and brackets
+        int bracketCount = 0;
+        inFunctionCall = false;
+        StringBuilder cleanedWord = new StringBuilder();
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            if (c == '(') {
+                if (includeBraces && bracketCount == 0) cleanedWord.append(c);
+                bracketCount++;
+                inFunctionCall = true;
+            } else if (c == ')') {
+                bracketCount--;
+                if (bracketCount == 0) inFunctionCall = false;
+                if (includeBraces && bracketCount == 0) cleanedWord.append(c);
+            } else if (!inFunctionCall) {
+                cleanedWord.append(c);
+            }
+        }
+        word = cleanedWord.toString();
 
         // decide if it is a function: look after word for '(' skipping whitespace
         int after = e;
@@ -127,6 +163,11 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
         if (after < len && text.charAt(after) == '(') type = "function";
         else type = "variable";
         return new DocumentationLookup(word, type);
+    }
+
+    @Override
+    public DocumentationLookup getLookup(String text, int pos) {
+        return getLookup(text, pos, false);
     }
 
     /**
@@ -177,9 +218,9 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
      * <p>
      * This check only works for variables, not functions. It is limited to a single line.
      *
-     * @param text the full text
+     * @param text  the full text
      * @param start starting index of the word
-     * @param end ending index of the word
+     * @param end   ending index of the word
      * @return the word possibly prefixed with 'local'
      */
     private String checkForLocalKeyword(String text, int start, int end) {

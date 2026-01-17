@@ -474,8 +474,8 @@ public class XMLEditor extends AnchorPane implements Editor {
                             height = Math.min(height, 500);
                             width = Math.min(width, 400);
 
-                            webView.setPrefWidth(width);
-                            webView.setPrefHeight(height);
+                            /*webView.setPrefWidth(width);
+                            webView.setPrefHeight(height);*/
 
                             SizeTransition transition = new SizeTransition(
                                     webView,

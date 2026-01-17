@@ -3,6 +3,7 @@ plugins {
     application
     id("org.openjfx.javafxplugin") version "0.0.13"
     id("org.beryx.jlink") version "2.25.0"
+    id("antlr")
 }
 
 group = "org.rawedit"
@@ -54,9 +55,21 @@ dependencies {
 
     // Google
     implementation("com.google.code.gson:gson:2.13.2")
+    // JSON
+    implementation("org.json:json:20251224")
 
     // Markdown Support: Commonmark
     implementation("org.commonmark:commonmark:0.27.0")
+
+    // Parser
+    implementation("org.antlr:antlr4-runtime:4.13.2")
+    antlr("org.antlr:antlr4:4.13.2")
+
+    // OkHttp
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+
+    // Emoji Support
+    implementation("com.vdurmont:emoji-java:5.1.1")
 
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")

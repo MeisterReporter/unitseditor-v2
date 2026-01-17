@@ -1,9 +1,11 @@
 package org.rawedit.unitseditor.components.editor;
 
+import javafx.scene.Cursor;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.components.editors.UnsupportedEditor;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.EditorFactory;
 
@@ -50,22 +52,43 @@ public class EditorArea extends TabPane {
         }
 
         Editor editor = new EditorFactory(file).build();
-        // TODO: Inform user if editor is null
+        // Inform user if no valid editor was found
         if (editor == null) {
-            log.error("No suitable editor found for file: " + file.getAbsolutePath());
+            EditorTab tab = new EditorTab(file, null);
+            UnsupportedEditor unsupported = new UnsupportedEditor(tab);
+            unsupported.loadFile(file);
+            tab.setEditor(unsupported);
+            tab.setOnClosed(event -> {
+                openTabs.remove(file);
+                unsupported.dispose();
+            });
+
+            openTabs.put(file, tab);
+            getTabs().add(tab);
+            getSelectionModel().select(tab);
+
+            log.debug("No suitable editor found for file: " + file.getAbsolutePath());
             return;
         }
         editor.loadFile(file);
 
-        EditorTab tab = new EditorTab(file, editor);
+        addEditor(editor);
+    }
+
+    public void addEditor(Editor editor) {
+        if (editor.getCurrentFile() == null) {
+            throw new IllegalStateException("If an editor gets added manually it must have a file associated with it. " +
+                    "Call Editor#load before adding it to the editor area.");
+        }
+        EditorTab tab = new EditorTab(editor.getCurrentFile(), editor);
         tab.setOnClosed(event -> {
-            openTabs.remove(file);
+            openTabs.remove(editor.getCurrentFile());
             editor.dispose();
         });
 
         tab.updateUnsaved(editor.hasUnsavedChanges());
 
-        openTabs.put(file, tab);
+        openTabs.put(editor.getCurrentFile(), tab);
         getTabs().add(tab);
         getSelectionModel().select(tab);
     }

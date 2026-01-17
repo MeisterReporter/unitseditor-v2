@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.settings;
 
 import org.rawedit.unitseditor.Instance;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ProjectSettings extends Settings {
@@ -15,8 +16,8 @@ public class ProjectSettings extends Settings {
     }
 
     @Override
-    void toDefaults() {
-        properties.put(KEY_PROJECTILE_FILES, List.of("Projectiles.xml"));
+    protected void toDefaults() {
+        properties.put(KEY_PROJECTILE_FILES, new ArrayList<>(List.of("Projectiles.xml")));
         properties.put(KEY_DAT_BACKUPS, 10);
         properties.put(KEY_MTD_BACKUPS, 1);
     }

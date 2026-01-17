@@ -5,6 +5,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Tab;
 import org.rawedit.javafx.DialogBuilder;
+import org.rawedit.unitseditor.components.LoadingComponent;
 import org.rawedit.unitseditor.data.CustomButtonTypes;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.settings.Language;
@@ -22,19 +23,16 @@ public class EditorTab extends Tab {
     );
 
     private final File file;
-    private final Editor editor;
     private final String name;
+    private Editor editor;
 
     public EditorTab(File file, Editor editor) {
         this.file = file;
-        this.editor = editor;
+        setEditor(editor);
 
         name = file.getName();
         setText(name);
-        setContent(editor.getNode());
         setOnCloseRequest(this::requestEditorClose);
-
-        this.editor.addOnUnsavedChangesListener(this::updateUnsaved);
     }
 
     private void requestEditorClose(Event event) {
@@ -80,5 +78,17 @@ public class EditorTab extends Tab {
 
     public Editor getEditor() {
         return editor;
+    }
+
+    public void setEditor(Editor editor) {
+        this.editor = editor;
+        if (editor != null) {
+            setContent(this.editor.getNode());
+            this.editor.addOnUnsavedChangesListener(this::updateUnsaved);
+        } else {
+            LoadingComponent loading = new LoadingComponent();
+            loading.setText("Loading Editor for %s".formatted(this.file.getName()));
+            setContent(loading);
+        }
     }
 }

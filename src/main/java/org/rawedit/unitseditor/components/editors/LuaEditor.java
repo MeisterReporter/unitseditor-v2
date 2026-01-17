@@ -30,11 +30,12 @@ import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.animation.SizeTransition;
 import org.rawedit.unitseditor.data.DefinitionLocation;
-import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
+import org.rawedit.unitseditor.docs.LuaDocumentation;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
 import org.rawedit.unitseditor.docs.core.DocumentationLookup;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.LuaResolver;
+import org.rawedit.unitseditor.parser.ParsingException;
 import org.rawedit.unitseditor.util.EditorUtil;
 import org.rawedit.unitseditor.util.FXUtil;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -47,7 +48,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -111,8 +111,10 @@ public class LuaEditor extends AnchorPane implements Editor {
 
     private ScheduledFuture<?> docLookupTask = null;
     private ScheduledFuture<?> docCloseTask = null;
+    private Thread parseTask = null;
     private WebView webView;
     private Popup docPopup = null;
+    private Popup errorPopup = null;
     private int lastDocPos = -1;
 
     private volatile StyleSpans<Collection<String>> currentHighlighting;
@@ -124,6 +126,10 @@ public class LuaEditor extends AnchorPane implements Editor {
     private int[][] lastCaretRanges = null;
     private double mouseX;
     private double mouseY;
+
+    private List<ParsingException> currentErrors = new ArrayList<>();
+    private int[][] errorRanges = new int[0][];
+
 
     private int initialLine = 0;
     private int initialColumn = 0;
@@ -143,7 +149,10 @@ public class LuaEditor extends AnchorPane implements Editor {
         AnchorPane.setRightAnchor(codeArea, 0.0);
         AnchorPane.setBottomAnchor(codeArea, 0.0);
         this.getChildren().add(codeArea);
-        codeArea.plainTextChanges().subscribe(change -> setDirty(true));
+        codeArea.plainTextChanges().subscribe(change -> {
+            setDirty(true);
+            scheduleParsingTask();
+        });
         codeArea.caretPositionProperty().addListener((obs, oldValue, newValue) -> applyCaretHighlight(newValue));
         if (ASYNC) {
             codeArea.setOnMouseClicked(this::handleMouseClick);
@@ -167,7 +176,7 @@ public class LuaEditor extends AnchorPane implements Editor {
         } else {
             highlightingSubscription = null;
             codeArea.textProperty().addListener((obs, oldText, newText) -> {
-                StyleSpans<Collection<String>> highlighting = new Styler(newText).style();
+                StyleSpans<Collection<String>> highlighting = new Styler(newText, errorRanges).style();
                 applyHighlighting(highlighting);
             });
         }
@@ -319,8 +328,23 @@ public class LuaEditor extends AnchorPane implements Editor {
             highlightWordUnderMouse(mouseX, mouseY);
         } else {
             clearHover();
-            // Schedule documentation lookup after delay
-            scheduleDocumentationTask(event);
+            if (!currentErrors.isEmpty()) {
+                handleParsingError(currentErrors.getFirst());
+                int index = codeArea.hit(event.getX(), event.getY()).getInsertionIndex();
+                ParsingException error = getErrorAtPosition(index);
+                if (error != null && errorPopup == null) {
+                    Label label = new Label(error.getMessage());
+                    label.setMaxWidth(450);
+                    label.setWrapText(true);
+                    errorPopup = FXUtil.showPopup(this, event.getScreenX(), event.getScreenY(), label);
+                    errorPopup.setOnHidden(evt -> errorPopup = null);
+                    return;
+                }
+            }
+            if (errorPopup == null) {
+                // Schedule documentation lookup after delay
+                scheduleDocumentationTask(event);
+            }
         }
     }
 
@@ -335,7 +359,75 @@ public class LuaEditor extends AnchorPane implements Editor {
         if (keyEvent.getCode() == KeyCode.CONTROL) {
             clearHover();
             applyCaretHighlight(codeArea.getCaretPosition());
+            if (!currentErrors.isEmpty()) {
+                handleParsingError(currentErrors.getFirst());
+            }
         }
+    }
+
+    // --------------------
+    // Parsing & Errors  --
+    // --------------------
+
+    private boolean isParsing() {
+        return parseTask != null && parseTask.isAlive();
+    }
+
+    private void scheduleParsingTask() {
+        if (isParsing()) {
+            parseTask.interrupt();
+        }
+        parseTask = new Thread(() -> {
+            try {
+                errorRanges = null;
+                Instance.getLuaParser().parse(codeArea.getText());
+                currentErrors.clear();
+            } catch (ParsingException e) {
+                handleParsingError(e);
+            }
+            parseTask = null;
+        });
+        parseTask.setDaemon(true);
+        parseTask.start();
+    }
+
+    private void handleParsingError(ParsingException e) {
+        // Handle errors better in the future (e.g., show markers in the editor)
+        currentErrors.clear();
+        currentErrors.add(e);
+
+        int errorLine = e.getLine() - 1;
+        int errorCol = e.getCharPositionInLine();
+        String text = codeArea.getText();
+
+        // Find line start
+        int lineStart = 0;
+        for (int i = 0; i < errorLine; i++) {
+            lineStart = text.indexOf('\n', lineStart) + 1;
+            if (lineStart == 0) {
+                lineStart = text.length();
+                break;
+            }
+        }
+
+        // Find error position in text
+        int errorPos = lineStart + errorCol;
+        if (errorPos > text.length()) errorPos = text.length();
+        // Account for tabs symbols
+        errorPos -= 5;
+
+        errorRanges = new int[][]{{errorPos, e.getEnd()}};
+    }
+
+    private ParsingException getErrorAtPosition(int pos) {
+        for (ParsingException e : currentErrors) {
+            for (int[] range : errorRanges) {
+                if (pos >= range[0] && pos < range[1]) {
+                    return e;
+                }
+            }
+        }
+        return null;
     }
 
     // ----------------
@@ -348,15 +440,18 @@ public class LuaEditor extends AnchorPane implements Editor {
             if (index < 0 || index == lastDocPos || docPopup != null) return;
 
             String text = codeArea.getText();
-            AbstractDocumentationProvider provider = Instance.getDocsForLanguage("lua");
-            DocumentationLookup lookup = provider.getLookup(text, index);
+            LuaDocumentation provider = (LuaDocumentation) Instance.getDocsForLanguage("lua");
+            DocumentationLookup lookup = provider.getLookup(text, index, true);
 
             if (lookup == null) {
                 closeDocumentation();
                 return;
             }
 
-            List<DocumentationEntry> entries = provider.find(lookup.name(), lookup.type());
+            String lookupText = Instance.getLuaParser().generalizeExpression(lookup.name());
+            // Remove empty parentheses for finding documentation entries
+            lookupText = lookupText.replaceAll("\\(\\)", "");
+            List<DocumentationEntry> entries = provider.find(lookupText, lookup.type());
 
             if (entries == null || entries.isEmpty()) {
                 closeDocumentation();
@@ -493,8 +588,8 @@ public class LuaEditor extends AnchorPane implements Editor {
                             height = Math.min(height, 500);
                             width = Math.min(width, 400);
 
-                            webView.setPrefWidth(width);
-                            webView.setPrefHeight(height);
+                            /*webView.setPrefWidth(width);
+                            webView.setPrefHeight(height);*/
 
                             SizeTransition transition = new SizeTransition(
                                     webView,
@@ -515,7 +610,7 @@ public class LuaEditor extends AnchorPane implements Editor {
         Task<StyleSpans<Collection<String>>> task = new Task<>() {
             @Override
             protected StyleSpans<Collection<String>> call() {
-                return new Styler(text).style();
+                return new Styler(text, errorRanges).style();
             }
         };
         executor.execute(task);
@@ -992,11 +1087,13 @@ public class LuaEditor extends AnchorPane implements Editor {
 
         private final String text;
         private final StyleSpansBuilder<Collection<String>> spansBuilder;
+        private final int[][] errorRanges;
         private int lastSpanEnd;
 
-        public Styler(String text) {
+        public Styler(String text, int[][] errorRanges) {
             this.text = text == null ? "" : text;
             this.spansBuilder = new StyleSpansBuilder<>();
+            this.errorRanges = errorRanges;
             this.lastSpanEnd = 0;
         }
 
@@ -1005,39 +1102,72 @@ public class LuaEditor extends AnchorPane implements Editor {
             int len = text.length();
             while (m.find()) {
                 if (m.start() > lastSpanEnd) {
-                    spansBuilder.add(Collections.emptyList(), m.start() - lastSpanEnd);
+                    Collection<String> styles = getStylesForRange();
+                    spansBuilder.add(styles, m.start() - lastSpanEnd);
                     lastSpanEnd = m.start();
                 }
                 if (m.group("COMMENT") != null) {
-                    spansBuilder.add(Collections.singleton("comment"), m.end() - m.start());
+                    Collection<String> styles = getStylesForPosition(m.start());
+                    styles.add("comment");
+                    spansBuilder.add(styles, m.end() - m.start());
                 } else if (m.group("STRING") != null) {
-                    spansBuilder.add(Collections.singleton("string"), m.end() - m.start());
+                    Collection<String> styles = getStylesForPosition(m.start());
+                    styles.add("string");
+                    spansBuilder.add(styles, m.end() - m.start());
                 } else if (m.group("NUMBER") != null) {
-                    spansBuilder.add(Collections.singleton("number"), m.end() - m.start());
+                    Collection<String> styles = getStylesForPosition(m.start());
+                    styles.add("number");
+                    spansBuilder.add(styles, m.end() - m.start());
                 } else if (m.group("IDENT") != null) {
                     String id = m.group("IDENT");
-                    // lookahead to decide if function (identifier followed by optional spaces then '(')
                     int after = m.end();
                     boolean isFunction = false;
                     int i = after;
                     while (i < text.length() && Character.isWhitespace(text.charAt(i))) i++;
                     if (i < text.length() && text.charAt(i) == '(') isFunction = true;
 
+                    Collection<String> styles = getStylesForPosition(m.start());
                     if (isKeyword(id)) {
-                        spansBuilder.add(Collections.singleton("keyword"), m.end() - m.start());
+                        styles.add("keyword");
                     } else if (isFunction) {
-                        spansBuilder.add(Collections.singleton("function"), m.end() - m.start());
+                        styles.add("function");
                     } else {
-                        spansBuilder.add(Collections.singleton("identifier"), m.end() - m.start());
+                        styles.add("identifier");
                     }
+                    spansBuilder.add(styles, m.end() - m.start());
                 }
                 lastSpanEnd = m.end();
             }
             if (lastSpanEnd < len) {
-                spansBuilder.add(Collections.emptyList(), len - lastSpanEnd);
+                Collection<String> styles = getStylesForRange();
+                spansBuilder.add(styles, len - lastSpanEnd);
                 lastSpanEnd = len;
             }
             return spansBuilder.create();
+        }
+
+        private Collection<String> getStylesForPosition(int pos) {
+            Collection<String> styles = new ArrayList<>();
+            if (errorRanges == null) return styles;
+            for (int[] range : errorRanges) {
+                if (pos >= range[0] && pos < range[1]) {
+                    styles.add("error");
+                    break;
+                }
+            }
+            return styles;
+        }
+
+        private Collection<String> getStylesForRange() {
+            Collection<String> styles = new ArrayList<>();
+            if (errorRanges == null) return styles;
+            for (int[] range : errorRanges) {
+                if (lastSpanEnd >= range[0] && lastSpanEnd < range[1]) {
+                    styles.add("error");
+                    break;
+                }
+            }
+            return styles;
         }
 
         public static boolean isKeyword(String s) {

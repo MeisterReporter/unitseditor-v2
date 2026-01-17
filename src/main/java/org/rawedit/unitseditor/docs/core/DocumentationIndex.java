@@ -2,7 +2,6 @@ package org.rawedit.unitseditor.docs.core;
 
 import org.rawedit.logging.Logger;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;

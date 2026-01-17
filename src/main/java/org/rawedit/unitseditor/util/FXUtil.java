@@ -1,18 +1,130 @@
 package org.rawedit.unitseditor.util;
 
+import com.vdurmont.emoji.Emoji;
+import com.vdurmont.emoji.EmojiParser;
+import javafx.application.Platform;
+import javafx.concurrent.Worker;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.web.WebView;
 import javafx.stage.Popup;
 import javafx.stage.Window;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.rawedit.javafx.FXMLUtils;
+import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.markdown.CodeBlockAttributeProvider;
 
 import java.util.List;
 
 public final class FXUtil {
 
+    private static final Logger log = Logger.getClientInstance();
+
+    private static final String DOCUMENTATION_CSS = "/org/rawedit/unitseditor/assets/css/documentation.css";
+    private static final String HIGHLIGHT_CSS = "/org/rawedit/unitseditor/assets/css/atom-one-dark.min.css";
+    private static final String HIGHLIGHT_JS = "/org/rawedit/unitseditor/assets/js/highlight.min.js";
+
     private FXUtil() {
+    }
+
+    /**
+     * Creates a WebView component to render Markdown and HTML.
+     * The WebView will resize automatically to the required size.
+     *
+     * @param text           The Markdown text to render.
+     * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
+     * @return The WebView which contains the parsed Markdown text.
+     */
+    public static WebView createMarkdownComponent(String text, String... customCssPaths) {
+        WebView webView = new WebView();
+        webView.getEngine().documentProperty().addListener((obs, oldDoc, newDoc) -> {
+            new Thread(() -> {
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                if (newDoc != null) {
+                    Platform.runLater(() -> {
+                        try {
+                            Object result = webView.getEngine().executeScript(
+                                    "document.body.offsetHeight"
+                            );
+                            Object widthResult = webView.getEngine().executeScript(
+                                    "document.body.offsetWidth"
+                            );
+
+                            double height = ((Number) result).doubleValue();
+                            double width = ((Number) widthResult).doubleValue();
+
+                            width = Math.min(width, 350);
+
+                            webView.setPrefWidth(width);
+                            webView.setPrefHeight(height);
+                        } catch (Exception e) {
+                            log.error(e);
+                        }
+                    });
+                }
+            }).start();
+        });
+        webView.getEngine().loadContent(renderHtmlFromMarkdown(text, customCssPaths), "text/html");
+        return webView;
+    }
+
+    /**
+     * Convert Markdown into renderable HTML.
+     *
+     * @param text           The Markdown to render
+     * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
+     * @return The HTML text
+     */
+    public static String renderHtmlFromMarkdown(String text, String... customCssPaths) {
+        Parser parser = Parser.builder().build();
+        org.commonmark.node.Node document = parser.parse(text);
+        HtmlRenderer renderer = HtmlRenderer.builder()
+                .escapeHtml(false)
+                .softbreak("<br/>")
+                .attributeProviderFactory(c -> new CodeBlockAttributeProvider())
+                .build();
+        String html = renderer.render(document);
+        html = EmojiParser.parseToHtmlHexadecimal(html);
+
+        // Construct custom CSS paths
+        StringBuilder customCss = new StringBuilder();
+        for (String path : customCssPaths) {
+            customCss.append("<link rel=\"stylesheet\" href=\"%s\">".formatted(
+                    FXMLUtils.loadCSS(path)
+            ));
+        }
+
+        return """
+                <!DOCTYPE html>
+                <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+                        <link rel="stylesheet" href="%s">
+                        <link rel="stylesheet" href="%s">
+                        %s
+                    </head>
+                    <body>
+                        %s
+                        <script src="%s"></script>
+                        <script>hljs.highlightAll();</script>
+                    </body>
+                </html>"""
+                .formatted(
+                        FXMLUtils.loadCSS(HIGHLIGHT_CSS),
+                        FXMLUtils.loadCSS(DOCUMENTATION_CSS),
+                        customCss.toString(),
+                        html,
+                        FXMLUtils.loadCSS(HIGHLIGHT_JS)
+                );
     }
 
     public static Popup showPopup(Node owner, double screenX, double screenY, Node content) {

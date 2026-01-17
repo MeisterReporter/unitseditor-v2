@@ -2620,3 +2620,13 @@
     -fx-border-width: 0 1 0 0;
     -fx-border-color: -color-border-dark;
 }
+
+/* ================================================================================
+   CHAT
+   ================================================================================ */
+
+.message-bubble {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px;
+}

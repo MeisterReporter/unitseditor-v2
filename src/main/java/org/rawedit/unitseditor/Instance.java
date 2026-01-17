@@ -2,6 +2,7 @@ package org.rawedit.unitseditor;
 
 import javafx.application.Platform;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.tika.Tika;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.data.IdentifierEntry;
 import org.rawedit.unitseditor.data.Project;
@@ -15,6 +16,7 @@ import org.rawedit.unitseditor.hardpoints.HardpointData;
 import org.rawedit.unitseditor.hardpoints.projectiles.ProjectileData;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.parser.EaWLuaParser;
 import org.rawedit.unitseditor.petroglyph.files.dat.DATLanguageCollection;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.petroglyph.files.mtd.MegaTextureDirectory;
@@ -70,9 +72,12 @@ public class Instance {
     );
 
     private static final List<BiConsumer<File, Integer[]>> openEditorListeners = new ArrayList<>();
+    private static final List<BiConsumer<File, String>> forceOpenEditorListeners = new ArrayList<>();
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new HashMap<>();
 
     private static volatile Map<File, Map<String, List<IdentifierEntry>>> identifierEntries = new HashMap<>();
+
+    public static final Tika tika = new Tika();
 
     public static Project project;
     public static FileWatcher fileWatcher;
@@ -83,6 +88,8 @@ public class Instance {
     private static GameObjectFiles gameObjectFiles;
     private static DATLanguageCollection datLanguageCollection;
     private static MegaTextureDirectory megaTextureDirectory;
+
+    private static EaWLuaParser luaParser = new EaWLuaParser();
 
     private static CountDownLatch indexingLatch = new CountDownLatch(6);
 
@@ -134,6 +141,12 @@ public class Instance {
         }
     }
 
+    public static void forceOpenEditor(File file, String type) {
+        for (BiConsumer<File, String> listener : forceOpenEditorListeners) {
+            listener.accept(file, type);
+        }
+    }
+
     /**
      * Adds a listener that is called when an editor should be opened.
      * <p>
@@ -148,6 +161,14 @@ public class Instance {
 
     public static void removeOpenEditorListener(BiConsumer<File, Integer[]> listener) {
         openEditorListeners.remove(listener);
+    }
+
+    public static void addForceOpenEditorListener(BiConsumer<File, String> listener) {
+        forceOpenEditorListeners.add(listener);
+    }
+
+    public static void removeForceOpenEditorListener(BiConsumer<File, String> listener) {
+        forceOpenEditorListeners.remove(listener);
     }
 
     // -------------------
@@ -452,6 +473,10 @@ public class Instance {
 
     public static AbstractDocumentationProvider getDocsForLanguage(String lang) {
         return documentationProviders.get(lang.toLowerCase());
+    }
+
+    public static EaWLuaParser getLuaParser() {
+        return luaParser;
     }
 
     // ------------------

@@ -2869,4 +2869,3514 @@
         **Note:**
         Rarely needs manual modification.
     </entry>
+
+    <!-- ============================================================================
+         EMPIRE AT WAR - COMPLETE EMMY FUNCTIONS
+         Native Functions: 154 | Type Methods: 198
+         ============================================================================ -->
+
+    <!-- NATIVE ENGINE FUNCTIONS -->
+
+    <entry for="FindDeadlyEnemy" type="function" caseSensitive="true">
+        Finds the game object that currently attacks the
+        given game object and deals the highest damage.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FindDeadlyEnemy(gameObject)`
+
+        **Parameters:**
+        - `gameObject` (GameObject|TaskForce) -
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="Find_Player" type="function" caseSensitive="true">
+        Returns the PlayerObject matching the given faction name
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Player(faction_name)`
+
+        **Parameters:**
+        - `faction_name` (string) - The name of the faction
+
+        **Returns:** PlayerObject|nil
+    </entry>
+
+    <entry for="Find_Object_Type" type="function" caseSensitive="true">
+        Returns the GameObjectType matching the given type name
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Object_Type(type_name)`
+
+        **Parameters:**
+        - `type_name` (string) - The type name
+
+        **Returns:** GameObjectType|nil
+    </entry>
+
+    <entry for="Find_All_Objects_Of_Type" type="function" caseSensitive="true">
+        Literally finds all objects of this type. That may include projectiles or other unexpected objects. Categories
+        can be piped together (e.g. `&quot;Frigate | Capital&quot;`) Filters by owner if filter is a `PlayerObject` or
+        by `CategoryMask` if filter is a `string`
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_All_Objects_Of_Type(propertyOrPlayer, playerOrCategory)`
+
+        **Parameters:**
+        - `propertyOrPlayer` (string|PlayerObject) - A property flag if used with a single parameter or with a player
+        wrapper as second parameter
+        - `playerOrCategory` (PlayerObject|string) - A player wrapper if the first parameter is a property flag,
+        otherwise a category mask
+
+        **Returns:** table <![CDATA[ <number, GameObject> ]]>
+
+        **Overloads:**
+        - `fun(propertyOrPlayer:string)`
+        - `fun(propertyOrPlayer:string, playerOrCategory:PlayerObject)`
+        - `fun(propertyOrPlayer:PlayerObject, playerOrCategory:string)`
+    </entry>
+
+    <entry for="Find_First_Object" type="function" caseSensitive="true">
+        Returns the first object of the given type. Possibly finds objects in reverse spawn order.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_First_Object(typeName)`
+
+        **Parameters:**
+        - `typeName` (string) - A type name as specified in the XML code
+
+        **Returns:** GameObject|nil
+    </entry>
+
+    <entry for="Find_Hint" type="function" caseSensitive="true">
+        Returns the GameObject with the given hint. Hints can be set in the map editor.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Hint(hint)`
+
+        **Parameters:**
+        - `hint` (string) - The hint
+
+        **Returns:** GameObject|nil
+    </entry>
+
+    <entry for="Find_All_Objects_With_Hint" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Find_All_Objects_With_Hint(hint)`
+
+        **Parameters:**
+        - `hint` (string) - The object hint as set in the map editor.
+
+        **Returns:** GameObject[]
+    </entry>
+
+    <entry for="Find_Nearest" type="function" caseSensitive="true">
+        Returns the nearest object that has the given properties. May return nil. The two argument version takes as
+        second parameter an object type name. The four argument version takes as second parameter a property flag
+        string. The `isFriendly`parameter filters for friendlies or enemies, respectively.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Nearest(gameObject, typeNameOrProperty, player, isFriendly)`
+
+        **Parameters:**
+        - `gameObject` (GameObject|TaskForce) -
+        - `typeNameOrProperty` (string) -
+        - `player` (PlayerObject) -
+        - `isFriendly` (boolean) -
+
+        **Returns:** GameObject
+
+        **Overloads:**
+        - `fun(gameObject:GameObject|TaskForce, typeNameOrProperty:string)`
+        - `fun(gameObject:GameObject|TaskForce, player:PlayerObject, isFriendly:boolean)`
+        - `fun(gameObject:GameObject|TaskForce, typeNameOrProperty:string, player:PlayerObject, isFriendly:boolean)`
+    </entry>
+
+    <entry for="Find_Nearest_Space_Field" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Nearest_Space_Field(gameObject, spaceFieldType)`
+
+        **Parameters:**
+        - `gameObject` (GameObject|TaskForce) -
+        - `spaceFieldType` (string) - Can be &quot;Asteroid&quot;, &quot;Nebula&quot; or &quot;Ion_Storm&quot;.
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="Find_Best_Local_Threat_Center" type="function" caseSensitive="true">
+        Returns position and combined threat of units (from the unit list) in range of the position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Best_Local_Threat_Center(unitList, distance)`
+
+        **Parameters:**
+        - `unitList` (table<![CDATA[ <number, GameObject> ]]>)
+        - `distance` (number) -
+
+        **Returns:** Position
+    </entry>
+
+    <entry for="Get_Most_Defended_Position" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Get_Most_Defended_Position(gameObject, player)`
+
+        **Parameters:**
+        - `gameObject` (GameObject) -
+        - `player` (PlayerObject) -
+
+        **Returns:** Position
+    </entry>
+
+    <entry for="Project_By_Unit_Range" type="function" caseSensitive="true">
+        Returns a position outside the range of the object that is given as first parameter.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Project_By_Unit_Range(enemyObject, gameObject)`
+
+        **Parameters:**
+        - `enemyObject` (GameObject) - The object whose weapon range is considered
+        - `gameObject` (GameObject|TaskForce) - The object or task force looking to flee outside the range of the first
+        object.
+
+        **Returns:** Position
+    </entry>
+
+    <entry for="Find_Path" type="function" caseSensitive="true">
+        GC only. Only for AI players. Returns a list of planet objects.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Find_Path(player, startingPlanet, destinationPlanet)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `startingPlanet` (PlanetObject) -
+        - `destinationPlanet` (PlanetObject) -
+
+        **Returns:** PlanetObject[]
+    </entry>
+
+    <entry for="FindPlanet.Get_All_Planets" type="function" caseSensitive="true">
+        Returns all planets in the current GC game.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FindPlanet.Get_All_Planets()`
+
+        **Returns:** PlanetObject[]
+    </entry>
+
+    <entry for="Spawn_Unit" type="function" caseSensitive="true">
+        Spawns a unit and returns a table containing only the unit. Respects collision. If something blocks the spawn,
+        the unit will be spawned as close as possible to the given position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Spawn_Unit(unit_type, location, owner)`
+
+        **Parameters:**
+        - `unit_type` (GameObjectType) - The type of the unit
+        - `location` (PlanetObject|GameObject|Position) - The location the unit is supposed to spawn at
+        - `owner` (PlayerObject) - The owner of the unit
+
+        **Returns:** GameObject[]
+    </entry>
+
+    <entry for="Reinforce_Unit" type="function" caseSensitive="true">
+        Spawns a unit with Hyperspace/landing Transport animation. Returns a CommandBlock with a table containing the
+        spawned unit
+
+        **Type:** Native Engine Function
+        **Signature:** `function Reinforce_Unit(object_type, location, player, allow_ai_usage,
+        ignore_reinforcement_rules)`
+
+        **Parameters:**
+        - `object_type` (GameObjectType) - The GameObjectType of the unit to spawn
+        - `location` (PlanetObject|GameObject|Position|nil) - The location the unit is supposed to spawn at. If nil,
+        adds unit to reinforcement pool
+        - `allow_ai_usage` (boolean) - Determines whether the AI is allowed to control the unit
+        - `ignore_reinforcement_rules` (boolean) - Ignores reinforcement rules when set to true
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="Create_Generic_Object" type="function" caseSensitive="true">
+        Spawns an object without regard for collision.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Create_Generic_Object(object_type, position, player)`
+
+        **Parameters:**
+        - `object_type` (GameObjectType|string) - Object type or type xml name
+        - `position` (Position) - A game object is also possible but can cause script crashes
+        - `player` (PlayerObject) -
+
+        **Returns:** GameObject The spawned object
+    </entry>
+
+    <entry for="Spawn_From_Reinforcement_Pool" type="function" caseSensitive="true">
+        Spawns a unit from the reinforcement pool without hyperspace animation while respecting collision. Returns a
+        list containing the spawned object. If the required unit is not in the reinforcement pool, it does nothing. The
+        unit faces toward the center of the map.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Spawn_From_Reinforcement_Pool(object_type, position, player)`
+
+        **Parameters:**
+        - `object_type` (GameObjectType) -
+        - `position` (Position|GameObject) -
+        - `player` (PlayerObject) -
+
+        **Returns:** GameObject[]
+    </entry>
+
+    <entry for="Spawn_Special_Weapon" type="function" caseSensitive="true">
+        Space only. Spawns a ground to space weapon for the given player and returns it. Can be fired using
+        `Fire_Special_Weapon` but is not available to the player.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Spawn_Special_Weapon(type_name, player)`
+
+        **Parameters:**
+        - `type_name` (string) -
+        - `player` (PlayerObject) -
+
+        **Returns:** GameObject The spawned weapon
+    </entry>
+
+    <entry for="GetCurrentTime.Frame" type="function" caseSensitive="true">
+        The current frame
+
+        **Type:** Native Engine Function
+        **Signature:** `function GetCurrentTime.Frame()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GetCurrentTime.Galactic_Time" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function GetCurrentTime.Galactic_Time()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameRandom" type="function" caseSensitive="true">
+        Returns a random integer between the given bounds. 
+        The function uses game time as seed for the pseudorandom function.
+
+        **Type:** Native Engine Function
+        **Signature:** `function GameRandom(lower, upper)`
+
+        **Parameters:**
+        - `lower` (number) -
+        - `upper` (number) -
+
+        **Returns:** number
+
+        **Overloads:**
+        - `fun():number`
+    </entry>
+
+    <entry for="GameRandom.Get_Float" type="function" caseSensitive="true">
+        Returns a random float between the given bounds or between zero and one if no bounds are given.
+
+        **Type:** Native Engine Function
+        **Signature:** `function GameRandom.Get_Float(lower, upper)` `function GameRandom.Get_Float()`
+
+        **Parameters:** *Optional*
+        - `lower` (number) -
+        - `upper` (number) -
+
+        **Returns:** number
+
+        **Overloads:**
+        - `fun():number`
+    </entry>
+
+    <entry for="GameRandom.Free_Random" type="function" caseSensitive="true">
+        Returns a random integer within the given bounds (uses real time or some other game independent value as seed).
+
+        **Type:** Native Engine Function
+        **Signature:** `function GameRandom.Free_Random(lower, upper)`
+
+        **Parameters:**
+        - `lower` (number) -
+        - `upper` (number) -
+
+        **Returns:** number
+    </entry>
+
+    <entry for="Start_Cinematic_Space_Retreat" type="function" caseSensitive="true">
+        Teleports all units of the given player capable of retreating into retreat position and starts the retreat. The
+        actual hyperspace jump is executed only after the given delay. This neither starts a countdown nor does it end
+        the battle.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Start_Cinematic_Space_Retreat(playerID, delay)`
+
+        **Parameters:**
+        - `playerID` (number) -
+        - `delay` (number) -
+    </entry>
+
+    <entry for="End_Cinematic_Mode" type="function" caseSensitive="true">
+        Ends the automatic cinematic camera.
+
+        **Type:** Native Engine Function
+        **Signature:** `function End_Cinematic_Mode()`
+    </entry>
+
+    <entry for="Start_Cinematic_Mode" type="function" caseSensitive="true">
+        Starts the automatic cinematic camera.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Start_Cinematic_Mode()`
+    </entry>
+
+    <entry for="Set_Cinematic_Environment" type="function" caseSensitive="true">
+        Used in campaign openings to have a cinematic space scene when a ground map is loaded.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Set_Cinematic_Environment(on)`
+
+        **Parameters:**
+        - `on` (boolean) -
+    </entry>
+
+    <entry for="Promote_To_Space_Cinematic_Layer" type="function" caseSensitive="true">
+        Used in campaign openings to have a cinematic space scene when a ground map is loaded.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Promote_To_Space_Cinematic_Layer(object)`
+
+        **Parameters:**
+        - `object` (GameObject) -
+    </entry>
+
+    <entry for="Create_Cinematic_Transport" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Create_Cinematic_Transport(type_name, player_id, transport_pos, zangle,
+        phase_mode, anim_delta, idle_time, persist,
+        hint)`
+
+        **Parameters:**
+        - `type_name` (string) -
+        - `player_id` (number) -
+        - `transport_pos` (GameObject|Position) -
+        - `zangle` (number) -
+        - `phase_mode` (number) - Landing = 1, Unloading = 2, Leaving = 3
+        - `anim_delta` (number) -
+        - `idle_time` (number) -
+        - `persist` (number) -
+        - `hint` (any) - Unknown
+
+        **Returns:** GameObject The spawned transport
+    </entry>
+
+    <entry for="Cinematic_Zoom" type="function" caseSensitive="true">
+        Zooms the cinematic camera in or out.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Cinematic_Zoom(transition_time, magnification)`
+
+        **Parameters:**
+        - `transition_time` (number) - The time that the transition to the zoomed state takes
+        - `magnification` (number) - Greater than 1 zooms out, less than 1 zooms in
+    </entry>
+
+    <entry for="Transition_To_Tactical_Camera" type="function" caseSensitive="true">
+        Transition from the cinematic camera back to the tactical view.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Transition_To_Tactical_Camera(time)`
+
+        **Parameters:**
+        - `time` (number) -
+    </entry>
+
+    <entry for="Transition_Cinematic_Camera_Key" type="function" caseSensitive="true">
+        Transition the camera position to a new position. The position new is determined as an offset from some
+        reference position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Transition_Cinematic_Camera_Key(position, transition_time, x_offset,
+        y_offset, z_offset, euler_angles,
+        attach_object, use_object_orientation,
+        cinematic_animation)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) - A reference position for the coordinate parameters
+        - `transition_time` (number) -
+        - `x_offset` (number) - Offset from the given position in x direction, or the distance to the given position
+        depending on the following parameter
+        - `y_offset` (number) - Offset from the given position in y direction, or pitch depending on the following
+        parameter
+        - `z_offset` (number) - Offset from the given position in y direction, or yaw depending on the following
+        parameter
+        - `euler_angles` (number) - Sets the previous parameters to cartesian coordinates (0), or spherical coordinates
+        (1)
+        - `attach_object` (GameObject|number) - A game object to attach the camera to. The camera will move with the
+        object. Set to 0 to use no object
+        - `use_object_orientation` (number) - Sets orientation of the used coordinate system to default (0) as seen in
+        the map editor or to the orientation of the given object
+        - `cinematic_animation` (number) - Play the given objects cinematic animation (1) or not (0)
+    </entry>
+
+    <entry for="Set_Cinematic_Camera_Key" type="function" caseSensitive="true">
+        Set the camera position. The position is determined as an offset from some reference position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Set_Cinematic_Camera_Key(position, x_offset, y_offset, z_offset,
+        euler_angles, attach_object,
+        use_object_orientation, cinematic_animation)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) - A reference position for the coordinate parameters
+        - `x_offset` (number) - Offset from the given position in x direction, or the distance to the given position
+        depending on the following parameter
+        - `y_offset` (number) - Offset from the given position in y direction, or pitch depending on the following
+        parameter
+        - `z_offset` (number) - Offset from the given position in y direction, or yaw depending on the following
+        parameter
+        - `euler_angles` (number) - Sets the previous parameters to cartesian coordinates (0), or spherical coordinates
+        (1)
+        - `attach_object` (GameObject|number) - A game object to attach the camera to. The camera will move with the
+        object. Set to 0 to use no object
+        - `use_object_orientation` (number) - Sets orientation of the used coordinate system to default (0) as seen in
+        the map editor or to the orientation of the given object
+        - `cinematic_animation` (number) - Play the given objects cinematic animation (1) or not (0)
+    </entry>
+
+    <entry for="Transition_Cinematic_Target_Key" type="function" caseSensitive="true">
+        Transition the camera target to a new position. The new position is determined as an offset from some reference
+        position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Transition_Cinematic_Target_Key(position, transition_time, x_offset,
+        y_offset, z_offset, euler_angles,
+        attach_object, use_object_orientation,
+        cinematic_animation)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) - A reference position for the coordinate parameters
+        - `transition_time` (number) -
+        - `x_offset` (number) - Offset from the given position in x direction, or the distance to the given position
+        depending on the following parameter
+        - `y_offset` (number) - Offset from the given position in y direction, or pitch depending on the following
+        parameter
+        - `z_offset` (number) - Offset from the given position in y direction, or yaw depending on the following
+        parameter
+        - `euler_angles` (number) - Sets the previous parameters to cartesian coordinates (0), or spherical coordinates
+        (1)
+        - `attach_object` (GameObject|number) - A game object to attach the camera to. The camera will move with the
+        object. Set to 0 to use no object
+        - `use_object_orientation` (number) - Sets orientation of the used coordinate system to default (0) as seen in
+        the map editor or to the orientation of the given object
+        - `cinematic_animation` (number) - Play the given objects cinematic animation (1) or not (0)
+    </entry>
+
+    <entry for="Set_Cinematic_Target_Key" type="function" caseSensitive="true">
+        Set the camera target. The target position is determined as an offset from some reference position. Set a target
+        position for the camera to point at. If W is given, the camera will follow its movements. Without W the
+        parameters R and S(?) won't work. If R is 1, the function uses W's coordinate system.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Set_Cinematic_Target_Key(position, x_offset, y_offset, z_offset,
+        euler_angles, attach_object,
+        use_object_orientation, cinematic_animation)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) - A reference position for the coordinate parameters
+        - `x_offset` (number) - Offset from the given position in x direction, or the distance to the given position
+        depending on the following parameter
+        - `y_offset` (number) - Offset from the given position in y direction, or pitch depending on the following
+        parameter
+        - `z_offset` (number) - Offset from the given position in y direction, or yaw depending on the following
+        parameter
+        - `euler_angles` (number) - Sets the previous parameters to cartesian coordinates (0), or spherical coordinates
+        (1)
+        - `attach_object` (GameObject|number) - A game object to attach the camera to. The camera will move with the
+        object. Set to 0 to use no object
+        - `use_object_orientation` (number) - Sets orientation of the used coordinate system to default (0) as seen in
+        the map editor or to the orientation of the given object
+        - `cinematic_animation` (number) - Play the given objects cinematic animation (1) or not (0)
+    </entry>
+
+    <entry for="End_Cinematic_Camera" type="function" caseSensitive="true">
+        End the cinematic camera and enable the command bar again.
+
+        **Type:** Native Engine Function
+        **Signature:** `function End_Cinematic_Camera()`
+    </entry>
+
+    <entry for="Start_Cinematic_Camera" type="function" caseSensitive="true">
+        Start the cinematic camera disabling the command bar.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Start_Cinematic_Camera(unknown)`
+
+        **Parameters:**
+        - `unknown` (boolean) - Default is true
+    </entry>
+
+    <entry for="Point_Camera_At" type="function" caseSensitive="true">
+        Point the camera to the given position. Can be used during camera sequences but only affects the tactical
+        camera.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Point_Camera_At(position)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) -
+    </entry>
+
+    <entry for="Rotate_Camera_To" type="function" caseSensitive="true">
+        Rotate the camera to the given angle. Takes the shortest direction. Can be used during camera sequences, but
+        only affects the tactical camera.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Rotate_Camera_To(z_angle, transition_time)`
+
+        **Parameters:**
+        - `z_angle` (number) - The angle around the z axis giving the new orientation
+        - `transition_time` (number) - The duration of the transition
+    </entry>
+
+    <entry for="Rotate_Camera_By" type="function" caseSensitive="true">
+        Rotates the camera around the z axis by the given amount of degrees. The sign of the angle determines the
+        direction of the rotation. The rotation takes the given amount of time.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Rotate_Camera_By(z_angle, transition_time)`
+
+        **Parameters:**
+        - `z_angle` (number) -
+        - `transition_time` (number) -
+    </entry>
+
+    <entry for="Zoom_Camera" type="function" caseSensitive="true">
+        Zoom in the tactical camera either immediately or with a short transition.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Zoom_Camera(zoom, immediate)`
+
+        **Parameters:**
+        - `zoom` (number) - Float between 0 (zoomed in) and 1 (zoomed out)
+        - `immediate` (number) - Set the zoom immediately (1) or use a short transition (0)
+    </entry>
+
+    <entry for="Camera_To_Follow" type="function" caseSensitive="true">
+        Function and parameters unknown.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Camera_To_Follow(...)`
+    </entry>
+
+    <entry for="Scroll_Camera_To" type="function" caseSensitive="true">
+        Scroll the tactical camera to the given position.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Scroll_Camera_To(position)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) -
+    </entry>
+
+    <entry for="Fade_Screen_Out" type="function" caseSensitive="true">
+        Fade screen into blackness.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Fade_Screen_Out(time)`
+
+        **Parameters:**
+        - `time` (number) -
+    </entry>
+
+    <entry for="Fade_Screen_In" type="function" caseSensitive="true">
+        Fade screen back in from blackness
+
+        **Type:** Native Engine Function
+        **Signature:** `function Fade_Screen_In(time)`
+
+        **Parameters:**
+        - `time` (number) -
+    </entry>
+
+    <entry for="Fade_Off" type="function" caseSensitive="true">
+        Turn off blackness from fade
+
+        **Type:** Native Engine Function
+        **Signature:** `function Fade_Off()`
+    </entry>
+
+    <entry for="Fade_On" type="function" caseSensitive="true">
+        Make screen black immediately
+
+        **Type:** Native Engine Function
+        **Signature:** `function Fade_On()`
+    </entry>
+
+    <entry for="Letter_Box_Out" type="function" caseSensitive="true">
+        Move black bars at the top and bottom out of the screen
+
+        **Type:** Native Engine Function
+        **Signature:** `function Letter_Box_Out(time)`
+
+        **Parameters:**
+        - `time` (number) -
+    </entry>
+
+    <entry for="Letter_Box_In" type="function" caseSensitive="true">
+        Move black bars at the top and bottom into the screen
+
+        **Type:** Native Engine Function
+        **Signature:** `function Letter_Box_In(time)`
+
+        **Parameters:**
+        - `time` (number) -
+    </entry>
+
+    <entry for="Letter_Box_Off" type="function" caseSensitive="true">
+        Get rid of black bars immediately
+
+        **Type:** Native Engine Function
+        **Signature:** `function Letter_Box_Off()`
+    </entry>
+
+    <entry for="Letter_Box_On" type="function" caseSensitive="true">
+        Show black bars immediately
+
+        **Type:** Native Engine Function
+        **Signature:** `function Letter_Box_On()`
+    </entry>
+
+    <entry for="Do_End_Cinematic_Cleanup" type="function" caseSensitive="true">
+        Hides and disables all units not marked by In_End_Cinematic. Ignores space stations and structures.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Do_End_Cinematic_Cleanup()`
+    </entry>
+
+    <entry for="Weather_Audio_Pause" type="function" caseSensitive="true">
+        Pause/unpause weather audio.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Weather_Audio_Pause(pause)`
+
+        **Parameters:**
+        - `pause` (boolean) -
+    </entry>
+
+    <entry for="Allow_Localized_SFX" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Allow_Localized_SFX(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="SFXManager.Allow_Ambient_VO" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function SFXManager.Allow_Ambient_VO(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="SFXManager.Allow_Enemy_Sighted_VO" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function SFXManager.Allow_Enemy_Sighted_VO(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="SFXManager.Allow_HUD_VO" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function SFXManager.Allow_HUD_VO(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="SFXManager.Allow_Unit_Reponse_VO" type="function" caseSensitive="true">
+        Spelling mistake!
+
+        **Type:** Native Engine Function
+        **Signature:** `function SFXManager.Allow_Unit_Reponse_VO(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="SFXManager.Allow_Localized_SFXEvents" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function SFXManager.Allow_Localized_SFXEvents(allow)`
+
+        **Parameters:**
+        - `allow` (boolean) -
+    </entry>
+
+    <entry for="Remove_All_Text" type="function" caseSensitive="true">
+        Removes screen texts
+
+        **Type:** Native Engine Function
+        **Signature:** `function Remove_All_Text()`
+    </entry>
+
+    <entry for="Stop_All_Speech" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Stop_All_Speech()`
+    </entry>
+
+    <entry for="Resume_Mode_Based_Music" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Resume_Mode_Based_Music()`
+    </entry>
+
+    <entry for="Stop_All_Music" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Stop_All_Music()`
+    </entry>
+
+    <entry for="Play_Music" type="function" caseSensitive="true">
+        Plays a music event defined in MusicEvents.xml
+
+        **Type:** Native Engine Function
+        **Signature:** `function Play_Music(music_event)`
+
+        **Parameters:**
+        - `music_event` (string) -
+    </entry>
+
+    <entry for="Stop_Bink_Movie" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Stop_Bink_Movie()`
+    </entry>
+
+    <entry for="Play_Bink_Movie" type="function" caseSensitive="true">
+        Plays a movie defined in Movies.xml
+
+        **Type:** Native Engine Function
+        **Signature:** `function Play_Bink_Movie(movie_name)`
+
+        **Parameters:**
+        - `movie_name` (string) -
+    </entry>
+
+    <entry for="Set_New_Environment" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Set_New_Environment(environment)`
+
+        **Parameters:**
+        - `environment` (number) - Integer
+    </entry>
+
+    <entry for="Force_Weather" type="function" caseSensitive="true">
+        Turn on weather effects
+
+        **Type:** Native Engine Function
+        **Signature:** `function Force_Weather()`
+    </entry>
+
+    <entry for="Enable_Distance_Fog" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Enable_Distance_Fog(enable)`
+
+        **Parameters:**
+        - `enable` (boolean) -
+    </entry>
+
+    <entry for="Enable_Fog" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Enable_Fog(enable)`
+
+        **Parameters:**
+        - `enable` (boolean) -
+    </entry>
+
+    <entry for="Play_Lightning_Effect" type="function" caseSensitive="true">
+        Plays a lightning effect between the given positions for a time.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Play_Lightning_Effect(effect, position1, position2)`
+
+        **Parameters:**
+        - `effect` (string) -
+        - `position1` (Position|GameObject) -
+        - `position2` (Position|GameObject) -
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="GetEvent.Params" type="function" caseSensitive="true">
+        Returns a list with parameters for the function call returned by GetEvent()
+
+        **Type:** Native Engine Function
+        **Signature:** `function GetEvent.Params()`
+
+        **Returns:** table
+    </entry>
+
+    <entry for="GetEvent.Reset" type="function" caseSensitive="true">
+        Clear out any thread events
+
+        **Type:** Native Engine Function
+        **Signature:** `function GetEvent.Reset()`
+    </entry>
+
+    <entry for="DumpCallStack" type="function" caseSensitive="true">
+        Returns the call stacks for all threads of this lua script.
+
+        **Type:** Native Engine Function
+        **Signature:** `function DumpCallStack()`
+
+        **Returns:** string
+    </entry>
+
+    <entry for="GetThreadID" type="function" caseSensitive="true">
+        Seems to be equivalent to Thread.Get_Current_ID()
+
+        **Type:** Native Engine Function
+        **Signature:** `function GetThreadID()`
+
+        **Returns:** number The current thread ID, an integer
+    </entry>
+
+    <entry for="_OuputDebug" type="function" caseSensitive="true">
+        Prints to _LogFile.txt. Contains a spelling mistake.
+
+        **Type:** Native Engine Function
+        **Signature:** `function _OuputDebug(out_string)`
+
+        **Parameters:**
+        - `out_string` (string) -
+    </entry>
+
+    <entry for="_MessagePopup" type="function" caseSensitive="true">
+        Trigger a message popup window
+
+        **Type:** Native Engine Function
+        **Signature:** `function _MessagePopup(out_string)`
+
+        **Parameters:**
+        - `out_string` (string) -
+    </entry>
+
+    <entry for="_CustomScriptMessage" type="function" caseSensitive="true">
+        Print to the given file.
+
+        **Type:** Native Engine Function
+        **Signature:** `function _CustomScriptMessage(file_name, out_string)`
+
+        **Parameters:**
+        - `file_name` (string) - Just a filename, no path
+        - `out_string` (string) -
+    </entry>
+
+    <entry for="_ScriptMessage" type="function" caseSensitive="true">
+        Prints to the AILog if it is enabled
+
+        **Type:** Native Engine Function
+        **Signature:** `function _ScriptMessage(out_string)`
+
+        **Parameters:**
+        - `out_string` (string) -
+    </entry>
+
+    <entry for="_ScriptExit" type="function" caseSensitive="true">
+        Sets a flag for the engine to terminate the script. The script will not be killed immediately, only after the
+        next yield.
+
+        **Type:** Native Engine Function
+        **Signature:** `function _ScriptExit()`
+    </entry>
+
+    <entry for="StringCompare" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function StringCompare(string1, string2)`
+
+        **Parameters:**
+        - `string1` (string) -
+        - `string2` (string) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Is_Multiplayer_Mode" type="function" caseSensitive="true">
+        Is this a multiplayer game?
+
+        **Type:** Native Engine Function
+        **Signature:** `function Is_Multiplayer_Mode()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Get_Game_Mode" type="function" caseSensitive="true">
+        Returns &quot;Land&quot;, &quot;Space&quot; or &quot;Galactic&quot;
+
+        **Type:** Native Engine Function
+        **Signature:** `function Get_Game_Mode()`
+
+        **Returns:** string
+    </entry>
+
+    <entry for="Is_Campaign_Game" type="function" caseSensitive="true">
+        True for GC games
+
+        **Type:** Native Engine Function
+        **Signature:** `function Is_Campaign_Game()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Lock_Controls" type="function" caseSensitive="true">
+        (Un)Lock all player controls
+
+        **Type:** Native Engine Function
+        **Signature:** `function Lock_Controls(lock)`
+
+        **Parameters:**
+        - `lock` (number) - Integer to denote true(1) or false(0)
+    </entry>
+
+    <entry for="Suspend_AI" type="function" caseSensitive="true">
+        Disable or enable all AIs
+
+        **Type:** Native Engine Function
+        **Signature:** `function Suspend_AI(suspend)`
+
+        **Parameters:**
+        - `suspend` (number) - Integer to denote true(1) or false(0)
+    </entry>
+
+    <entry for="Cancel_Fast_Forward" type="function" caseSensitive="true">
+        Stops fast forward
+
+        **Type:** Native Engine Function
+        **Signature:** `function Cancel_Fast_Forward()`
+    </entry>
+
+    <entry for="Resume_Hyperspace_In" type="function" caseSensitive="true">
+        In tactical missions when reward parameter 9 of LINK_TACTICAL is set to 2, this will trigger the arrival of the
+        attacking fleet. Should be called before the player is given control.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Resume_Hyperspace_In()`
+    </entry>
+
+    <entry for="Game_Message" type="function" caseSensitive="true">
+        Displays the text entry as a droid advisor hint
+
+        **Type:** Native Engine Function
+        **Signature:** `function Game_Message(text_string)`
+
+        **Parameters:**
+        - `text_string` (string) - Text identifier from dat file
+    </entry>
+
+    <entry for="Add_Objective" type="function" caseSensitive="true">
+        For info_section == true the objective is added under the heading &quot;Battle Information&quot;, otherwise it
+        is added under the heading &quot;Mission Objectives&quot;
+
+        **Type:** Native Engine Function
+        **Signature:** `function Add_Objective(text_string, info_section)`
+
+        **Parameters:**
+        - `text_string` (string) - Text identifier from dat file
+        - `info_section` (boolean) - Add objective as &quot;Battle Information&quot; or as &quot;Mission Objective&quot;
+    </entry>
+
+    <entry for="Remove_Planet_Highlight" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Remove_Planet_Highlight(identifier)`
+
+        **Parameters:**
+        - `identifier` (string) -
+    </entry>
+
+    <entry for="Add_Planet_Highlight" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Add_Planet_Highlight(planet, identifier)`
+
+        **Parameters:**
+        - `planet` (GameObject) -
+        - `identifier` (string) -
+    </entry>
+
+    <entry for="Remove_Radar_Blip" type="function" caseSensitive="true">
+        Removes the radar blip identified by the given string.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Remove_Radar_Blip(identifier)`
+
+        **Parameters:**
+        - `identifier` (string) -
+    </entry>
+
+    <entry for="Add_Radar_Blip" type="function" caseSensitive="true">
+        Add a radar blip on the given object with an identifier for removal.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Add_Radar_Blip(game_object, identifier)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+        - `identifier` (string) -
+    </entry>
+
+    <entry for="Hide_Sub_Object" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Hide_Sub_Object(object, hide, sub_object_name)`
+
+        **Parameters:**
+        - `object` (GameObject) -
+        - `hide` (number) -
+        - `sub_object_name` (string) -
+    </entry>
+
+    <entry for="Hide_Object" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Hide_Object(object, hide)`
+
+        **Parameters:**
+        - `object` (GameObject) -
+        - `hide` (number) -
+    </entry>
+
+    <entry for="Assemble_Fleet" type="function" caseSensitive="true">
+        Assembles the passed objects into a fleet and returns the fleet object.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Assemble_Fleet(object_list)`
+
+        **Parameters:**
+        - `object_list` (GameObject[]) -
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="Is_Point_In_Asteroid_Field" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Is_Point_In_Asteroid_Field(position)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Is_Point_In_Ion_Storm" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Is_Point_In_Ion_Storm(position)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Is_Point_In_Nebula" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Is_Point_In_Nebula(position)`
+
+        **Parameters:**
+        - `position` (GameObject|Position) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Are_On_Opposite_Sides_Of_Shield" type="function" caseSensitive="true">
+        Only valid in land mode.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Are_On_Opposite_Sides_Of_Shield(position1, position2, player, unknown)`
+
+        **Parameters:**
+        - `position1` (position) -
+        - `position2` (position) -
+        - `player` (PlayerObject) -
+        - `unknown` (boolean) -
+
+        **Returns:** boolean
+
+        **Overloads:**
+        - `fun(position1, position2):boolean`
+    </entry>
+
+    <entry for="Activate_Retry_Dialog" type="function" caseSensitive="true">
+        Triggers the retry dialog that allows the player to restart the mission or quit.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Activate_Retry_Dialog()`
+    </entry>
+
+    <entry for="WaitForStarbase" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function WaitForStarbase(planet, level)`
+
+        **Parameters:**
+        - `planet` (PlanetObject) -
+        - `level` (number) -
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="WaitForGroundbase" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function WaitForGroundbase(planet, level)`
+
+        **Parameters:**
+        - `planet` (PlanetObject) -
+        - `level` (number) -
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="GetNextGroundbaseType" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function GetNextGroundbaseType(planet)`
+
+        **Parameters:**
+        - `planet` (PlanetObject) -
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="GetNextStarbaseType" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function GetNextStarbaseType(planet)`
+
+        **Parameters:**
+        - `planet` (PlanetObject) -
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="Create_Thread" type="function" caseSensitive="true">
+        Starts the given function in a new thread on the next frame with the given parameter and returns the thread ID
+        (an integer). If the parameter is a table, its contents will be copied into a new list which is given to the
+        function, the keys of the original table will be lost.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Create_Thread(function_name, parameter)`
+
+        **Parameters:**
+        - `function_name` (string) -
+        - `parameter` (any) -
+
+        **Returns:** number Thread ID
+    </entry>
+
+    <entry for="Thread.Create" type="function" caseSensitive="true">
+        Starts the given function in a new thread on the next frame with the given parameter and returns the thread ID
+        (an integer). If the parameter is a table, its contents will be copied into a new list which is given to the
+        function, the keys of the original table will be lost.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Create(function_name, parameter)`
+
+        **Parameters:**
+        - `function_name` (string) -
+        - `parameter` (any) -
+
+        **Returns:** number Thread ID
+    </entry>
+
+    <entry for="Thread.Kill" type="function" caseSensitive="true">
+        Stops the thread with the given ID
+
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Kill(thread_id)`
+
+        **Parameters:**
+        - `thread_id` (number) -
+    </entry>
+
+    <entry for="Thread.Kill_All" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Kill_All()`
+    </entry>
+
+    <entry for="Thread.Is_Thread_Active" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Is_Thread_Active(thread_id)`
+
+        **Parameters:**
+        - `thread_id` (number) -
+    </entry>
+
+    <entry for="Thread.Get_Name" type="function" caseSensitive="true">
+        Returns the name of the main function (&quot;main&quot; or the function name passed to Create_Thread).
+
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Get_Name(thread_id)`
+
+        **Parameters:**
+        - `thread_id` (number) -
+    </entry>
+
+    <entry for="Thread.Get_Current_ID" type="function" caseSensitive="true">
+        Returns the ID of the current thread.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Thread.Get_Current_ID()`
+    </entry>
+
+    <entry for="GlobalValue.Get" type="function" caseSensitive="true">
+        Get the value for the given name.
+
+        **Type:** Native Engine Function
+        **Signature:** `function GlobalValue.Get(name)`
+
+        **Parameters:**
+        - `name` (string) -
+
+        **Returns:** any
+    </entry>
+
+    <entry for="GlobalValue.Set" type="function" caseSensitive="true">
+        Set a value for the given name. This value is accessible for all lua scripts and can be any variable type except
+        userdata or thread. Can theoretically still be used to access userdata from other scripts, however the game
+        throws an error in that case.
+
+        **Type:** Native Engine Function
+        **Signature:** `function GlobalValue.Set(name, value)`
+
+        **Parameters:**
+        - `name` (string) -
+        - `value` (any) -
+    </entry>
+
+    <entry for="ThreadValue.Get" type="function" caseSensitive="true">
+        Get the value set for the given name.
+
+        **Type:** Native Engine Function
+        **Signature:** `function ThreadValue.Get(name)`
+
+        **Parameters:**
+        - `name` (string) -
+
+        **Returns:** any
+    </entry>
+
+    <entry for="ThreadValue.Set" type="function" caseSensitive="true">
+        Set a value for the given identifier. This value is specific to a thread as defined by Create_Thread.
+
+        **Type:** Native Engine Function
+        **Signature:** `function ThreadValue.Set(name, value)`
+
+        **Parameters:**
+        - `name` (string) -
+        - `value` (any) -
+    </entry>
+
+    <entry for="ThreadValue.Reset" type="function" caseSensitive="true">
+        Sets value for the given name to nil.
+
+        **Type:** Native Engine Function
+        **Signature:** `function ThreadValue.Reset(name)`
+
+        **Parameters:**
+        - `name` (string) -
+    </entry>
+
+    <entry for="FogOfWar.Reveal_All" type="function" caseSensitive="true">
+        Reveals the entire map for a player. Can be undone using the return value.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FogOfWar.Reveal_All(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+
+        **Returns:** FowRevealClass
+    </entry>
+
+    <entry for="FogOfWar.Reveal" type="function" caseSensitive="true">
+        Reveals FoW in a radius aroung the given position for a player. The return value can be used to undo the reveal.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FogOfWar.Reveal(player, position, radius)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `position` (Position) -
+        - `radius` (number) -
+
+        **Returns:** FowRevealClass
+    </entry>
+
+    <entry for="FogOfWar.Temporary_Reveal" type="function" caseSensitive="true">
+        Reveals FoW in a radius aroung the given position for a player for about 5 seconds.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FogOfWar.Temporary_Reveal(player, position, radius)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `position` (Position) -
+        - `radius` (number) -
+    </entry>
+
+    <entry for="FogOfWar.Disable_Rendering" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FogOfWar.Disable_Rendering(disable)`
+
+        **Parameters:**
+        - `disable` (boolean) -
+    </entry>
+
+    <entry for="FowRevealClass.Undo_Reveal" type="function" caseSensitive="true">
+        Undo a reveal.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FowRevealClass.Undo_Reveal()`
+    </entry>
+
+    <entry for="Story_Event" type="function" caseSensitive="true">
+        Trigger a STORY_AI_NOTIFICATION event with the given identifier.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Story_Event(identifier, unknownArgument)`
+
+        **Parameters:**
+        - `identifier` (string) -
+        - `unknownArgument` (GameObject) -
+
+        **Overloads:**
+        - `fun(identifier:string)`
+    </entry>
+
+    <entry for="Check_Story_Flag" type="function" caseSensitive="true">
+        Checks if corresponding reward type TRIGGER_AI has fired.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Check_Story_Flag(player, identifier, gameObject, bool)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `identifier` (string) -
+        - `gameObject` (GameObject|nil) -
+        - `bool` (boolean) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="Get_Story_Plot" type="function" caseSensitive="true">
+        Returns the story file as StoryPlotWrapper object. The parameter is case sensitive.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Get_Story_Plot(file_name)`
+
+        **Parameters:**
+        - `file_name` (string) -
+
+        **Returns:** StoryPlotWrapper
+    </entry>
+
+    <entry for="StoryPlotWrapper.Get_Event" type="function" caseSensitive="true">
+        Finds an Xml event from the plot and returns it.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryPlotWrapper.Get_Event(event_name)`
+
+        **Parameters:**
+        - `event_name` (string) -
+
+        **Returns:** StoryEventWrapper
+    </entry>
+
+    <entry for="StoryPlotWrapper.Suspend" type="function" caseSensitive="true">
+        Suspends the plot.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryPlotWrapper.Suspend()`
+    </entry>
+
+    <entry for="StoryPlotWrapper.Activate" type="function" caseSensitive="true">
+        Activates the plot
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryPlotWrapper.Activate()`
+    </entry>
+
+    <entry for="StoryPlotWrapper.Reset" type="function" caseSensitive="true">
+        Resets all events of the plot.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryPlotWrapper.Reset()`
+    </entry>
+
+    <entry for="StoryEventWrapper.Set_Reward_Type" type="function" caseSensitive="true">
+        Sets the event's reward type.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Set_Reward_Type(reward_type)`
+
+        **Parameters:**
+        - `reward_type` (string) -
+    </entry>
+
+    <entry for="StoryEventWrapper.Set_Reward_Parameter" type="function" caseSensitive="true">
+        Sets a reward parameter. The index starts counting at zero which corresponds to &lt;Reward_Param1&gt;.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Set_Reward_Parameter(parameter_index, value)`
+
+        **Parameters:**
+        - `parameter_index` (number) -
+        - `value` (any) -
+    </entry>
+
+    <entry for="StoryEventWrapper.Set_Event_Parameter" type="function" caseSensitive="true">
+        Sets an event parameter. The index starts counting at zero which corresponds to &lt;Event_Param1&gt;.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Set_Event_Parameter(parameter_index, value)`
+
+        **Parameters:**
+        - `parameter_index` (number) -
+        - `value` (any) -
+    </entry>
+
+    <entry for="StoryEventWrapper.Set_Dialog" type="function" caseSensitive="true">
+        Sets the dialog file.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Set_Dialog(dialog_file_name)`
+
+        **Parameters:**
+        - `dialog_file_name` (string) -
+    </entry>
+
+    <entry for="StoryEventWrapper.Clear_Dialog_Text" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Clear_Dialog_Text()`
+    </entry>
+
+    <entry for="StoryEventWrapper.Add_Dialog_Text" type="function" caseSensitive="true">
+        The text will be formatted with any additional parameters given.
+
+        **Type:** Native Engine Function
+        **Signature:** `function StoryEventWrapper.Add_Dialog_Text(text_identifier, ...)`
+
+        **Parameters:**
+        - `text_identifier` (string) -
+    </entry>
+
+    <entry for="Evaluate_In_Galactic_Context" type="function" caseSensitive="true">
+        For tactical battle. Evaluates the perception at GC level.
+
+        **Type:** Native Engine Function
+        **Signature:** `function Evaluate_In_Galactic_Context(perception)`
+
+        **Parameters:**
+        - `perception` (string) -
+
+        **Returns:** number
+    </entry>
+
+    <entry for="Apply_Markup" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Apply_Markup(player, path, number, unknown)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `path` (PlanetObject[]) -
+        - `number` (number) -
+        - `unknown` (MarkupBlockStatus) -
+
+        **Returns:** MarkupBlockStatus
+    </entry>
+
+    <entry for="Purge_Goals" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function Purge_Goals(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+    </entry>
+
+    <entry for="GiveDesireBonus" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function GiveDesireBonus(player, goal, target, desire_bonus, unknown)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `goal` (string) -
+        - `target` (GameObject|PlanetObject) -
+        - `desire_bonus` (number) -
+        - `unknown` (number) - Possibly goal cycles?
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="EvaluatePerception" type="function" caseSensitive="true">
+        Evaluates a perception and returns the result. Player and target are needed if and only if the perception uses
+        Variable_Self and Variable_Target, respectively.
+
+        **Type:** Native Engine Function
+        **Signature:** `function EvaluatePerception(perception, player, target)`
+
+        **Parameters:**
+        - `perception` (string) -
+        - `player` (PlayerObject) -
+        - `target` (GameObject|PlayerObject|AITarget) -
+
+        **Returns:** number
+
+        **Overloads:**
+        - `fun(perception:string):number`
+        - `fun(perception:string, player:PlayerObject):number`
+    </entry>
+
+    <entry for="_FindStageArea" type="function" caseSensitive="true">
+        Deprecated but may still work as intended
+
+        **Type:** Native Engine Function
+        **Signature:** `function _FindStageArea(player, target, taskforce)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `target` (GameObject|PlanetObject) -
+        - `taskforce` (TaskForce) -
+
+        **Returns:** GameObject|PlanetObject
+    </entry>
+
+    <entry for="_ProduceObject" type="function" caseSensitive="true">
+        Deprecated but may still work as intended
+
+        **Type:** Native Engine Function
+        **Signature:** `function _ProduceObject(player, type, target)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+
+        **Returns:** any
+    </entry>
+
+    <entry for="FindTarget.Reachable_Target" type="function" caseSensitive="true">
+        Find a target for an aiplayer. Tries to find the one that the perception returns the highest value on.
+
+        **Type:** Native Engine Function
+        **Signature:** `function FindTarget.Reachable_Target(player, perception, goal_application,
+        reachability, probability, target, range)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+        - `perception` (string) -
+        - `goal_application` (string) -
+        - `reachability` (string) -
+        - `probability` (number) -
+        - `target` (PlanetObject|GameObject|AITarget) -
+        - `range` (number) -
+
+        **Returns:** PlanetObject|GameObject
+
+        **Overloads:**
+        - `fun(player:PlayerObject, perception:string, goal_application:string, reachability:string,
+        probability:number):GameObject|PlanetObject|AITarget`
+        - `fun(player:PlayerObject, perception:string, goal_application:string, reachability:string, probability:number,
+        target:PlanetObject|GameObject|AITarget):GameObject|PlanetObject|AITarget`
+    </entry>
+
+    <entry for="FindTarget.Best_Of" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FindTarget.Best_Of(taskforce, list, perception)`
+
+        **Parameters:**
+        - `taskforce` (TaskForce) -
+        - `list` (GameObject[]|PlanetObject[]) -
+        - `perception` (string) -
+
+        **Returns:** GameObject|PlanetObject
+    </entry>
+
+    <entry for="FreeStore.Is_Object_On_Free_Store" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FreeStore.Is_Object_On_Free_Store(game_object)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="FreeStore.Get_Object_Count" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FreeStore.Get_Object_Count()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="FreeStore.Is_Unit_Safe" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FreeStore.Is_Unit_Safe(game_object)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="FreeStore.Is_Unit_In_Transit" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FreeStore.Is_Unit_In_Transit(game_object)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="FreeStore.Move_Object" type="function" caseSensitive="true">
+        **Type:** Native Engine Function
+        **Signature:** `function FreeStore.Move_Object(game_object, planet)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+        - `planet` (PlanetObject) -
+    </entry>
+
+    <entry for="_MessagePopup" type="function" caseSensitive="true">
+        Prints a message into a message box. **WARNING**: Appears to be non-functional!
+
+        **Type:** Native Engine Function
+        **Signature:** `function _MessagePopup(s)`
+
+        **Parameters:**
+        - `s` (string) - The otput message as string.
+    </entry>
+
+    <entry for="_ScriptMessage" type="function" caseSensitive="true">
+        Prints a message to the `AILog.txt` if the command `aiff script` has been used in the ingame console.
+
+        **Type:** Native Engine Function
+        **Signature:** `function _ScriptMessage(s)`
+
+        **Parameters:**
+        - `s` (string) - The otput message as string.
+    </entry>
+
+    <entry for="_OuputDebug" type="function" caseSensitive="true">
+        Prints a debug message directly to the `LogFile.txt`. Usually used as Error Log.
+
+        **Type:** Native Engine Function
+        **Signature:** `function _OuputDebug(s)`
+
+        **Parameters:**
+        - `s` (string) - The otput message as string.
+    </entry>
+
+    <entry for="DumpCallStack" type="function" caseSensitive="true">
+        Dumps the current call stack of the LUA environment to a string.
+
+        **Type:** Native Engine Function
+        **Signature:** `function DumpCallStack()`
+
+        **Returns:** string
+    </entry>
+
+
+    <!-- TYPE/CLASS METHODS -->
+
+    <!-- AITarget - 2 methods -->
+
+    <entry for="AITarget.Get_Game_Object" type="function" caseSensitive="true">
+        Returns corresponding game object if there is one (e.g. a targeted unit or planet).
+
+        **Class:** AITarget
+        **Signature:** `function AITarget.Get_Game_Object()`
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="AITarget.Get_Distance" type="function" caseSensitive="true">
+        **Class:** AITarget
+        **Signature:** `function AITarget.Get_Distance(position)`
+
+        **Parameters:**
+        - `position` (Position) -
+
+        **Returns:** number
+    </entry>
+
+    <!-- CommandBlock - 2 methods -->
+
+    <entry for="CommandBlock.Result" type="function" caseSensitive="true">
+        Returns the result of the CommandBlock
+
+        **Class:** CommandBlock
+        **Signature:** `function CommandBlock.Result()`
+
+        **Returns:** table
+    </entry>
+
+    <entry for="CommandBlock.IsFinished" type="function" caseSensitive="true">
+        Returns a boolean indicating whether the CommandBlock has finished its command
+
+        **Class:** CommandBlock
+        **Signature:** `function CommandBlock.IsFinished()`
+
+        **Returns:** boolean
+    </entry>
+
+    <!-- GameObject - 119 methods -->
+
+    <entry for="GameObject.Get_Type" type="function" caseSensitive="true">
+        Gets the type of the current game object wrapper.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Type()`
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="GameObject.Has_Property" type="function" caseSensitive="true">
+        Tests if a GameObject has 1..n flags of the bitfield defined in GameObjectPropertiesType.xml set. Valid inputs
+        are single items `&quot;Turret&quot;` or many `&quot;Turret | InBase&quot;`.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Has_Property(propertyFlag)`
+
+        **Parameters:**
+        - `propertyFlag` (string) - A string representation of 1..n properties.
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Owner" type="function" caseSensitive="true">
+        Returns the owner of the game object.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Owner()`
+
+        **Returns:** PlayerObject The PlayerObject owning the GameObject
+    </entry>
+
+    <entry for="GameObject.Get_Position" type="function" caseSensitive="true">
+        Returns the current position of the object in the world.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Position()`
+
+        **Returns:** Position
+    </entry>
+
+    <entry for="GameObject.Is_Category" type="function" caseSensitive="true">
+        Tests whether a given game object has a given category mask assigned to it.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Category(categoryMask)`
+
+        **Parameters:**
+        - `categoryMask` (string) - The category mask to test for. Can be a single mask, or a combination: &quot;CAPITAL&quot;
+        or &quot;CAPITAL | SPACE_HERO&quot;
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Attack_Target" type="function" caseSensitive="true">
+        Returns a game object if the unit has an attack target, nil else.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Attack_Target()`
+
+        **Returns:** (GameObject|nil)
+    </entry>
+
+    <entry for="GameObject.Activate_Ability" type="function" caseSensitive="true">
+        Activates or deactivates a given ability.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Activate_Ability(abilityName, shouldActivate)`
+
+        **Parameters:**
+        - `abilityName` (string) - The ability to (de-)activate.
+        - `shouldActivate` (boolean) - Activates the ability if true, deactivates if false.
+    </entry>
+
+    <entry for="GameObject.Has_Active_Orders" type="function" caseSensitive="true">
+        Tests whether a unit has active orders.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Has_Active_Orders()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Hull" type="function" caseSensitive="true">
+        Returns a number between 0 and 1 representing the current percentage of hull points left.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Hull()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Get_Shield" type="function" caseSensitive="true">
+        Returns a number between 0 and 1 representing the current percentage of shield points left.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Shield()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Get_Distance" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Distance(target)`
+
+        **Parameters:**
+        - `target` (GameObject|Position) -
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Move_To" type="function" caseSensitive="true">
+        Orders the GameObject to move to the given target. Returns a CommandBlock is marked as finished when the
+        GameObject has arrived at target
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Move_To(unit_list, target)`
+
+        **Parameters:**
+        - `unit_list` (GameObject[]) -
+        - `target` (Position|GameObject|PlanetObject) -
+
+        **Returns:** CommandBlock
+
+        **Overloads:**
+        - `fun(target:Position|GameObject|PlanetObject):CommandBlock`
+    </entry>
+
+    <entry for="GameObject.Despawn" type="function" caseSensitive="true">
+        Despawns the GameObject
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Despawn()`
+    </entry>
+
+    <entry for="GameObject.Change_Owner" type="function" caseSensitive="true">
+        Transfers ownership of a GameObject over to another Player
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Change_Owner(new_owner)`
+
+        **Parameters:**
+        - `new_owner` (PlayerObject) - The PlayerObject the ownership will be transferred to
+    </entry>
+
+    <entry for="GameObject.Enable_Behavior" type="function" caseSensitive="true">
+        Enables or disables a behavior defined in the XML entry of the GameObject
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Enable_Behavior(behavior_id, enable)`
+
+        **Parameters:**
+        - `behavior_id` (int) - The ID of the behavior
+        - `enable` (boolean) - Enables the behavior if set to true. Disables it if it's false.
+    </entry>
+
+    <entry for="GameObject.Get_Parent_Object" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Parent_Object()`
+
+        **Returns:** GameObject Returns the parent object of the given GameObject. In galactic conquest this will return
+        either a planet, a company or a container. In tactical mode it returns the squadron for single fighters.
+    </entry>
+
+    <entry for="GameObject.Get_Planet_Location" type="function" caseSensitive="true">
+        Returns the Planet the GameObject is located on. Can be nil if the GameObject is in Hyperspace
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Planet_Location()`
+
+        **Returns:** PlanetObject
+    </entry>
+
+    <entry for="GameObject.Hide" type="function" caseSensitive="true">
+        Makes the GameObject visible or invisible
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Hide(hidden)`
+
+        **Parameters:**
+        - `hidden` (boolean) - Determines whether the GameObject is visible or invisible
+    </entry>
+
+    <entry for="GameObject.Play_Animation" type="function" caseSensitive="true">
+        Plays an animation on a GameObject. The animation must be present in the 3D model
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Play_Animation(animation_name, should_repeat,
+        animation_index)`
+
+        **Parameters:**
+        - `animation_name` (string) - The name of the animation
+        - `should_repeat` (boolean) - Determines whether the animation gets repeated
+        - `animation_index` (number) - The index of the animation, e.g. `3` to play `deploy_03.ala`
+    </entry>
+
+    <entry for="GameObject.Is_Ability_Autofire" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Ability_Autofire(abilityName)`
+
+        **Parameters:**
+        - `abilityName` (string) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Play_SFX_Event" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Play_SFX_Event(sfxEventName)`
+
+        **Parameters:**
+        - `sfxEventName` (string) -
+    </entry>
+
+    <entry for="GameObject.Is_Transport" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Transport()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Can_Land_On_Planet" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Can_Land_On_Planet(planet)`
+
+        **Parameters:**
+        - `planet` (PlanetObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Game_Scoring_Type" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Game_Scoring_Type()`
+    </entry>
+
+    <entry for="GameObject.Is_Ability_Ready" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Ability_Ready(abilityName)`
+
+        **Parameters:**
+        - `abilityName` (string) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Divert" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Divert(position)`
+
+        **Parameters:**
+        - `position` (Position|GameObject) -
+    </entry>
+
+    <entry for="GameObject.Is_On_Diversion" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_On_Diversion()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Garrisoned_Units" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Garrisoned_Units()`
+
+        **Returns:** GameObject[]
+    </entry>
+
+    <entry for="GameObject.Should_Switch_Weapons" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Should_Switch_Weapons(target)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Set_Garrison_Spawn" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Garrison_Spawn(allow_spawn)`
+
+        **Parameters:**
+        - `allow_spawn` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Disable_Capture" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Disable_Capture(disable)`
+
+        **Parameters:**
+        - `disable` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Take_Damage" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Take_Damage(damageAmount, hardpoint)`
+
+        **Parameters:**
+        - `damageAmount` (number) -
+        - `hardpoint` (string) -
+
+        **Overloads:**
+        - `fun(damageAmount:number)`
+    </entry>
+
+    <entry for="GameObject.Event_Object_In_Range" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Event_Object_In_Range(callbackFunction, range, player)`
+
+        **Parameters:**
+        - `callbackFunction` (fun(obj:GameObject,) - trigger:GameObject)
+        - `range` (number) -
+        - `player` (PlayerObject) -
+
+        **Overloads:**
+        - `fun(callbackFunction:function, range:number)`
+    </entry>
+
+    <entry for="GameObject.Cancel_Event_Object_In_Range" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Cancel_Event_Object_In_Range(callbackFunction)`
+
+        **Parameters:**
+        - `callbackFunction` (function) -
+    </entry>
+
+    <entry for="GameObject.Attack_Move" type="function" caseSensitive="true">
+        The returned command block will never finish, even if the move is done and there is no target to be attacked.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Attack_Move(unit_list, target)`
+
+        **Parameters:**
+        - `unit_list` (GameObject[]) -
+        - `target` (GameObject|Position) -
+
+        **Returns:** CommandBlock
+
+        **Overloads:**
+        - `fun(target:GameObject):CommandBlock`
+    </entry>
+
+    <entry for="GameObject.Attack_Target" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Attack_Target(unit_list, target)`
+
+        **Parameters:**
+        - `unit_list` (GameObject[]) -
+        - `target` (GameObject) -
+
+        **Returns:** CommandBlock
+
+        **Overloads:**
+        - `fun(target:GameObject):CommandBlock`
+    </entry>
+
+    <entry for="GameObject.Guard_Target" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Guard_Target(unit_list, target)`
+
+        **Parameters:**
+        - `unit_list` (GameObject[]) -
+        - `target` (GameObject|Position) -
+
+        **Returns:** CommandBlock
+
+        **Overloads:**
+        - `fun(target:GameObject):CommandBlock`
+    </entry>
+
+    <entry for="GameObject.Can_Move" type="function" caseSensitive="true">
+        Returns true if the unit can currently move (is false e.g. during hyperspace in)
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Can_Move()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Stop" type="function" caseSensitive="true">
+        Stops the unit.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Stop()`
+    </entry>
+
+    <entry for="GameObject.Suspend_Locomotor" type="function" caseSensitive="true">
+        Movability on or off
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Suspend_Locomotor(suspend)`
+
+        **Parameters:**
+        - `suspend` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Activate_Ability" type="function" caseSensitive="true">
+        Activates targeted ability
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Activate_Ability(ability_name, turn_on)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+        - `turn_on` (GameObject|Position|boolean) - A target to turn on targeted abilities or a boolean.
+    </entry>
+
+    <entry for="GameObject.Reset_Ability_Counter" type="function" caseSensitive="true">
+        Finishes ability cooldowns
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Reset_Ability_Counter()`
+    </entry>
+
+    <entry for="GameObject.Set_Single_Ability_Autofire" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Single_Ability_Autofire(ability_name, autofire)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+        - `autofire` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Set_All_Abilities_Autofire" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_All_Abilities_Autofire(autofire)`
+
+        **Parameters:**
+        - `autofire` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Is_Ability_Active" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Ability_Active(ability_name)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Has_Ability" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Has_Ability(ability_name)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Force_Ability_Recharge" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Force_Ability_Recharge(ability_name, optional)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+        - `optional` (number) -
+    </entry>
+
+    <entry for="GameObject.Cancel_Ability" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Cancel_Ability(ability_name)`
+
+        **Parameters:**
+        - `ability_name` (string) -
+    </entry>
+
+    <entry for="GameObject.Are_Engines_Online" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Are_Engines_Online()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Override_Max_Speed" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Override_Max_Speed(speed)`
+
+        **Parameters:**
+        - `speed` (number) -
+    </entry>
+
+    <entry for="GameObject.Cinematic_Hyperspace_In" type="function" caseSensitive="true">
+        Makes the unit hyperspace into battle with a delay by the given number of frames.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Cinematic_Hyperspace_In(delay)`
+
+        **Parameters:**
+        - `delay` (number) - The number of frames before the hyperspace animation is started
+    </entry>
+
+    <entry for="GameObject.Hyperspace_Away" type="function" caseSensitive="true">
+        Makes unit leave into hyperspace. Will be removed from galactic level as well if the optional parameter is not
+        set to false.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Hyperspace_Away(remove_from_campaign)`
+
+        **Parameters:**
+        - `remove_from_campaign` (boolean) - Default is true
+    </entry>
+
+    <entry for="GameObject.Cancel_Hyperspace" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Cancel_Hyperspace()`
+    </entry>
+
+    <entry for="GameObject.Prevent_AI_Usage" type="function" caseSensitive="true">
+        Allow or prevent AI usage. In tactical battles this crashes the game if the unit has no active AI! When the
+        faction's AI changes, the unit is AI usable again.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Prevent_AI_Usage(prevent)`
+
+        **Parameters:**
+        - `prevent` (boolean) -
+    </entry>
+
+    <entry for="GameObject.In_End_Cinematic" type="function" caseSensitive="true">
+        Shall object be displayed in Cinematic?
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.In_End_Cinematic(keep_visible)`
+
+        **Parameters:**
+        - `keep_visible` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Teleport" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Teleport(target)`
+
+        **Parameters:**
+        - `target` (Position|GameObject) -
+    </entry>
+
+    <entry for="GameObject.Teleport_And_Face" type="function" caseSensitive="true">
+        Teleport object make it face the same way as the target
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Teleport_And_Face(target)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+    </entry>
+
+    <entry for="GameObject.Face_Immediate" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Face_Immediate(target)`
+
+        **Parameters:**
+        - `target` (Position|GameObject) -
+    </entry>
+
+    <entry for="GameObject.Turn_To_Face" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Turn_To_Face(target)`
+
+        **Parameters:**
+        - `target` (Position|GameObject) -
+    </entry>
+
+    <entry for="GameObject.Prevent_Opportunity_Fire" type="function" caseSensitive="true">
+        Prevent automatically firing at targets in range
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Prevent_Opportunity_Fire(prevent)`
+
+        **Parameters:**
+        - `prevent` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Prevent_All_Fire" type="function" caseSensitive="true">
+        Completely prevent a unit from firing
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Prevent_All_Fire(prevent)`
+
+        **Parameters:**
+        - `prevent` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Make_Invulnerable" type="function" caseSensitive="true">
+        Stops the unit from taking any damage
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Make_Invulnerable(invulnerable)`
+
+        **Parameters:**
+        - `invulnerable` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Set_Check_Contested_Space" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Check_Contested_Space(check)`
+
+        **Parameters:**
+        - `check` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Lock_Current_Orders" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Lock_Current_Orders()`
+    </entry>
+
+    <entry for="GameObject.Unlock_Current_Orders" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Unlock_Current_Orders()`
+    </entry>
+
+    <entry for="GameObject.Is_In_Asteroid_Field" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_In_Asteroid_Field()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Is_In_Ion_Storm" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_In_Ion_Storm()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Is_In_Nebula" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_In_Nebula()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Enable_Dynamic_LOD" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Enable_Dynamic_LOD(enable)`
+
+        **Parameters:**
+        - `enable` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Invade" type="function" caseSensitive="true">
+        Only for fleets with land units in orbit over an enemy planet (is used in FoC campaign but doesn't seem to work)
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Invade()`
+    </entry>
+
+    <entry for="GameObject.Set_In_Limbo" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_In_Limbo(unknown)`
+
+        **Parameters:**
+        - `unknown` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Get_All_Projectile_Types" type="function" caseSensitive="true">
+        Returns a list of the projectile types the unit uses
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_All_Projectile_Types()`
+
+        **Returns:** GameObjectType[]
+    </entry>
+
+    <entry for="GameObject.Is_Selectable" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Selectable()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Set_Selectable" type="function" caseSensitive="true">
+        Sets a unit to be selectable or not selectable by the player
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Selectable(selectable)`
+
+        **Parameters:**
+        - `selectable` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Get_Current_Projectile_Type" type="function" caseSensitive="true">
+        Returns the projectile type the unit is currently using
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Current_Projectile_Type()`
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="GameObject.Is_Good_Against" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Good_Against(target)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Is_In_Garrison" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_In_Garrison()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Has_Garrison" type="function" caseSensitive="true">
+        Returns true if the object contains any garrisoned units
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Has_Garrison()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Eject_Garrison" type="function" caseSensitive="true">
+        Eject all garrisoned units
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Eject_Garrison()`
+    </entry>
+
+    <entry for="GameObject.Leave_Garrison" type="function" caseSensitive="true">
+        Make a garrisoned unit leave its garrison
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Leave_Garrison()`
+    </entry>
+
+    <entry for="GameObject.Can_Garrison_Fire" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Can_Garrison_Fire()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Can_Garrison" type="function" caseSensitive="true">
+        Can the unit be garrisoned in the given object?
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Can_Garrison(target)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Garrison" type="function" caseSensitive="true">
+        Garrison the unit in the given object
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Garrison(target)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+    </entry>
+
+    <entry for="GameObject.Play_Cinematic_Engine_Flyby" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Play_Cinematic_Engine_Flyby()`
+    </entry>
+
+    <entry for="GameObject.Stop_SFX_Event" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Stop_SFX_Event(event_name, optional)`
+
+        **Parameters:**
+        - `event_name` (string) -
+        - `optional` (number) -
+
+        **Overloads:**
+        - `fun(event_name:string)`
+    </entry>
+
+    <entry for="GameObject.Attach_Particle_Effect" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Attach_Particle_Effect(type, optional)`
+
+        **Parameters:**
+        - `type` (string|GameObjectType) -
+        - `optional` (string) -
+
+        **Returns:** GameObject
+
+        **Overloads:**
+        - `fun(type:string|GameObjectType)`
+    </entry>
+
+    <entry for="GameObject.Has_Attack_Target" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Has_Attack_Target()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Show_Emitter" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Show_Emitter(emitter, show)`
+
+        **Parameters:**
+        - `emitter` (string) -
+        - `show` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Highlight_Small" type="function" caseSensitive="true">
+        Put a small arrow highlight on top of the object
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Highlight_Small(highlight, optional)`
+
+        **Parameters:**
+        - `highlight` (boolean) -
+        - `optional` (number) - Seems to change the distance of the arrow to the object
+
+        **Overloads:**
+        - `fun(highlight:boolean)`
+    </entry>
+
+    <entry for="GameObject.Highlight" type="function" caseSensitive="true">
+        Put an arrow highlight on top of the object
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Highlight(highlight, optional)`
+
+        **Parameters:**
+        - `highlight` (boolean) -
+        - `optional` (number) - Seems to change the distance of the arrow to the object
+
+        **Overloads:**
+        - `fun(highlight:boolean)`
+    </entry>
+
+    <entry for="GameObject.Explore_Area" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Explore_Area(target)`
+
+        **Parameters:**
+        - `target` (AITarget) -
+
+        **Returns:** CommandBlock
+    </entry>
+
+    <entry for="GameObject.Force_Test_Space_Conflict" type="function" caseSensitive="true">
+        Check if a space battle should be initiated, e.g. after spawning a fleet at an enemy planet (only works on
+        fleets and planets)
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Force_Test_Space_Conflict()`
+    </entry>
+
+    <entry for="GameObject.Set_Cannot_Be_Killed" type="function" caseSensitive="true">
+        Keep a unit from dying (it can still be damaged)
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Cannot_Be_Killed(cannot_be_killed)`
+
+        **Parameters:**
+        - `cannot_be_killed` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Get_Hint" type="function" caseSensitive="true">
+        Returns the hint set for this object in the map editor or nil.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Hint()`
+
+        **Returns:** string|nil
+    </entry>
+
+    <entry for="GameObject.Fire_Tactical_Superweapon" type="function" caseSensitive="true">
+        Fire death star in tactical mode
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Fire_Tactical_Superweapon()`
+    </entry>
+
+    <entry for="GameObject.Is_Tactical_Superweapon_Ready" type="function" caseSensitive="true">
+        Test if death star is ready to fire
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Is_Tactical_Superweapon_Ready()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Bone_Position" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Bone_Position(bone_name)`
+
+        **Parameters:**
+        - `bone_name` (string) -
+
+        **Returns:** Position
+    </entry>
+
+    <entry for="GameObject.Lock_Build_Pad_Contents" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Lock_Build_Pad_Contents(lock)`
+
+        **Parameters:**
+        - `lock` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Destroy_Contained_Objects" type="function" caseSensitive="true">
+        Only used on fleets
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Destroy_Contained_Objects(number)`
+
+        **Parameters:**
+        - `number` (number) -
+    </entry>
+
+    <entry for="GameObject.Contains_Object_Type" type="function" caseSensitive="true">
+        Only used on fleets
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Contains_Object_Type(object_type)`
+
+        **Parameters:**
+        - `object_type` (GameObjectType) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Get_Contained_Object_Count" type="function" caseSensitive="true">
+        Only used on fleets
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Contained_Object_Count()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Get_AI_Power_Vs_Unit" type="function" caseSensitive="true">
+        (tactical only)
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_AI_Power_Vs_Unit(game_object)`
+
+        **Parameters:**
+        - `game_object` (GameObject) -
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Mark_Parent_Mode_Object_For_Death" type="function" caseSensitive="true">
+        Use in tactical. This kills the corresponding GC object
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Mark_Parent_Mode_Object_For_Death()`
+    </entry>
+
+    <entry for="GameObject.Set_Importance" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Importance(number)`
+
+        **Parameters:**
+        - `number` (number) -
+    </entry>
+
+    <entry for="GameObject.Service_Wrapper" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Service_Wrapper()`
+    </entry>
+
+    <entry for="GameObject.Sell" type="function" caseSensitive="true">
+        Possibly only for build pad contents
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Sell()`
+    </entry>
+
+    <entry for="GameObject.Get_Build_Pad_Contents" type="function" caseSensitive="true">
+        Use on build pads or MDUs
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Build_Pad_Contents()`
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="GameObject.Get_Contained_Heroes" type="function" caseSensitive="true">
+        Only for fleets
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Contained_Heroes()`
+
+        **Returns:** GameObject[]
+    </entry>
+
+    <entry for="GameObject.Contains_Hero" type="function" caseSensitive="true">
+        Only for fleets
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Contains_Hero()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObject.Fire_Special_Weapon" type="function" caseSensitive="true">
+        Use on spawned special weapon or on space station with special weapon
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Fire_Special_Weapon(target, user)`
+
+        **Parameters:**
+        - `target` (GameObject) -
+        - `user` (PlayerObject) -
+    </entry>
+
+    <entry for="GameObject.Get_Rate_Of_Damage_Taken" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Rate_Of_Damage_Taken()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Get_Time_Till_Dead" type="function" caseSensitive="true">
+        Expected time til death based on damage taken.
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Time_Till_Dead()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObject.Set_Targeting_Stickiness_Time_Threshold" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Targeting_Stickiness_Time_Threshold(number)`
+
+        **Parameters:**
+        - `number` (number) -
+    </entry>
+
+    <entry for="GameObject.Set_Targeting_Priorities" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Targeting_Priorities(targeting_priority_set)`
+
+        **Parameters:**
+        - `targeting_priority_set` (string) -
+    </entry>
+
+    <entry for="GameObject.Set_Prefer_Ground_Over_Space" type="function" caseSensitive="true">
+        Obeject needs UNIT_AI behavior
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Set_Prefer_Ground_Over_Space(prefer)`
+
+        **Parameters:**
+        - `prefer` (boolean) -
+    </entry>
+
+    <entry for="GameObject.Get_Energy" type="function" caseSensitive="true">
+        Normalized with respect to unit's total energy
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Energy()`
+
+        **Returns:** number Float between 0 and 1
+    </entry>
+
+    <entry for="GameObject.Get_Health" type="function" caseSensitive="true">
+        Normalized with respect to unit's total health
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Get_Health()`
+
+        **Returns:** number Float between 0 and 1
+    </entry>
+
+    <entry for="GameObject.Release" type="function" caseSensitive="true">
+        **Class:** GameObject
+        **Signature:** `function GameObject.Release()`
+    </entry>
+
+    <entry for="GameObject.Build" type="function" caseSensitive="true">
+        Use on buildpads and MDUs. Takes a UC type
+
+        **Class:** GameObject
+        **Signature:** `function GameObject.Build(type, optional)`
+
+        **Parameters:**
+        - `type` (string|GameObjectType) -
+        - `optional` (boolean) -
+    </entry>
+
+    <!-- GameObjectType - 16 methods -->
+
+    <entry for="GameObjectType.Get_Name" type="function" caseSensitive="true">
+        Retrieves the XML name of a GameObjectType
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Name()`
+
+        **Returns:** string
+    </entry>
+
+    <entry for="GameObjectType.Is_Hero" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Hero()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObjectType.Get_Build_Cost" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Build_Cost()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Combat_Rating" type="function" caseSensitive="true">
+        Returns the AI_Combat_Power
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Combat_Rating()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Tech_Level" type="function" caseSensitive="true">
+        Returns required tech level
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Tech_Level()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Base_Level" type="function" caseSensitive="true">
+        Returns level of a starbase type
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Base_Level()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Is_Affiliated_With" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Affiliated_With(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObjectType.Is_Build_Locked" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Build_Locked(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObjectType.Is_Obsolete" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Obsolete(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObjectType.Get_Tactical_Build_Cost" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Tactical_Build_Cost()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Score_Cost_Credits" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Score_Cost_Credits()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Max_Range" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Max_Range()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Min_Range" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Min_Range()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Get_Bribe_Cost" type="function" caseSensitive="true">
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Get_Bribe_Cost()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameObjectType.Is_Affected_By_Missile_Shield" type="function" caseSensitive="true">
+        This only makes sense for projectile types though it can be used for others as well.
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Affected_By_Missile_Shield()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="GameObjectType.Is_Affected_By_Laser_Defense" type="function" caseSensitive="true">
+        This only makes sense for projectile types though it can be used for others as well.
+
+        **Class:** GameObjectType
+        **Signature:** `function GameObjectType.Is_Affected_By_Laser_Defense()`
+
+        **Returns:** boolean
+    </entry>
+
+    <!-- GameObjectWrapper - 1 methods -->
+
+    <entry for="GameObjectWrapper.Is_Valid" type="function" caseSensitive="true">
+        Returns `true` if the contained game object is valid.
+
+        **Class:** GameObjectWrapper
+        **Signature:** `function GameObjectWrapper.Is_Valid()`
+
+        **Returns:** boolean
+    </entry>
+
+    <!-- GameScoringType - 3 methods -->
+
+    <entry for="GameScoringType.Get_Score_Cost_Credits" type="function" caseSensitive="true">
+        **Class:** GameScoringType
+        **Signature:** `function GameScoringType.Get_Score_Cost_Credits()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameScoringType.Get_Combat_Rating" type="function" caseSensitive="true">
+        **Class:** GameScoringType
+        **Signature:** `function GameScoringType.Get_Combat_Rating()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="GameScoringType.Get_Build_Cost" type="function" caseSensitive="true">
+        **Class:** GameScoringType
+        **Signature:** `function GameScoringType.Get_Build_Cost()`
+
+        **Returns:** number
+    </entry>
+
+    <!-- PlanetObject - 8 methods -->
+
+    <entry for="PlanetObject.Get_Is_Planet_AI_Usable" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Get_Is_Planet_AI_Usable()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlanetObject.Is_Corrupted" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Is_Corrupted()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlanetObject.Force_Test_Space_Conflict" type="function" caseSensitive="true">
+        Check if a space battle should be initiated, e.g. after spawning a fleet at an enemy planet (only works on
+        fleets and planets)
+
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Force_Test_Space_Conflict()`
+    </entry>
+
+    <entry for="PlanetObject.Is_Planet_Destroyed" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Is_Planet_Destroyed()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlanetObject.Get_Affiliated_Indigenous_Type" type="function" caseSensitive="true">
+        Returns the indigenous unit type of that planet affiliated with the given player
+
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Get_Affiliated_Indigenous_Type(player)`
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="PlanetObject.Get_Next_Starbase_Type" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Get_Next_Starbase_Type()`
+
+        **Returns:** GameObjectType
+    </entry>
+
+    <entry for="PlanetObject.Get_Final_Blow_Player" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Get_Final_Blow_Player()`
+
+        **Returns:** PlayerObject
+    </entry>
+
+    <entry for="PlanetObject.Get_Starbase_Level" type="function" caseSensitive="true">
+        **Class:** PlanetObject
+        **Signature:** `function PlanetObject.Get_Starbase_Level()`
+
+        **Returns:** number
+    </entry>
+
+    <!-- PlayerObject - 30 methods -->
+
+    <entry for="PlayerObject.Is_Human" type="function" caseSensitive="true">
+        Tests whether a PlayerObject is human.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Is_Human()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlayerObject.Is_Enemy" type="function" caseSensitive="true">
+        Tests whether a player object is an enemy of another player object.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Is_Enemy(playerObject)`
+
+        **Parameters:**
+        - `playerObject` (PlayerObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlayerObject.Give_Money" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Give_Money(amount)`
+
+        **Parameters:**
+        - `amount` (number) -
+    </entry>
+
+    <entry for="PlayerObject.Get_ID" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_ID()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="PlayerObject.Is_Ally" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Is_Ally(playerObject)`
+
+        **Parameters:**
+        - `playerObject` (PlayerObject) -
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlayerObject.Enable_Advisor_Hints" type="function" caseSensitive="true">
+        Enables Advisor Hints
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Enable_Advisor_Hints(mode, enable)`
+
+        **Parameters:**
+        - `mode` (string) - Is &quot;space&quot; or &quot;ground&quot;
+        - `enable` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Get_Enemy" type="function" caseSensitive="true">
+        Returns an enemy player (may only ever returns Rebel or Empire, in any case there is not much point using it
+        outside the base EaW though it might be related to the Primary Enemy tag)
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Enemy()`
+
+        **Returns:** PlayerObject
+    </entry>
+
+    <entry for="PlayerObject.Select_Object" type="function" caseSensitive="true">
+        Forces player to select object
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Select_Object(object)`
+
+        **Parameters:**
+        - `object` (GameObject) -
+    </entry>
+
+    <entry for="PlayerObject.Enable_As_Actor" type="function" caseSensitive="true">
+        Activates the AI for the player
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Enable_As_Actor()`
+    </entry>
+
+    <entry for="PlayerObject.Retreat" type="function" caseSensitive="true">
+        Enables retreat event. Returns false if player is not able to retreat.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Retreat()`
+
+        **Returns:** boolean
+    </entry>
+
+    <entry for="PlayerObject.Get_Name" type="function" caseSensitive="true">
+        returns the displayed faction name
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Name()`
+
+        **Returns:** string
+    </entry>
+
+    <entry for="PlayerObject.Get_Faction_Name" type="function" caseSensitive="true">
+        Returns xml faction name
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Faction_Name()`
+
+        **Returns:** string
+    </entry>
+
+    <entry for="PlayerObject.Get_Tech_Level" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Tech_Level()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="PlayerObject.Give_Random_Sliceable_Tech" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Give_Random_Sliceable_Tech()`
+    </entry>
+
+    <entry for="PlayerObject.Make_Ally" type="function" caseSensitive="true">
+        Gets reset with any game mode changes, in particular at the end of every tactical battle!
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Make_Ally(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+    </entry>
+
+    <entry for="PlayerObject.Make_Enemy" type="function" caseSensitive="true">
+        Gets reset with any game mode changes, in particular at the end of every tactical battle!
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Make_Enemy(player)`
+
+        **Parameters:**
+        - `player` (PlayerObject) -
+    </entry>
+
+    <entry for="PlayerObject.Get_Space_Station" type="function" caseSensitive="true">
+        Returns the player's space station in space tactical
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Space_Station()`
+
+        **Returns:** GameObject
+    </entry>
+
+    <entry for="PlayerObject.Get_Team" type="function" caseSensitive="true">
+        Team ID in skirmish
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Team()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="PlayerObject.Get_Clan_ID" type="function" caseSensitive="true">
+        Clan ID in skirmish
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Clan_ID()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="PlayerObject.Remove_Orbital_Bombardment" type="function" caseSensitive="true">
+        Removes the orbital bombardment. Countdown for usage will continue and not be reset if the bombardment is
+        re-enabled.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Remove_Orbital_Bombardment(remove)`
+
+        **Parameters:**
+        - `remove` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Disable_Orbital_Bombardment" type="function" caseSensitive="true">
+        Disable the bombardment. The countdown for usage will continue.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Disable_Orbital_Bombardment(disable)`
+
+        **Parameters:**
+        - `disable` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Set_Sabotage_Tutorial" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Set_Sabotage_Tutorial(set)`
+
+        **Parameters:**
+        - `set` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Set_Black_Market_Tutorial" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Set_Black_Market_Tutorial(set)`
+
+        **Parameters:**
+        - `set` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Get_Difficulty" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Difficulty()`
+
+        **Returns:** string Returns "Easy", "Normal" or "Hard"
+    </entry>
+
+    <entry for="PlayerObject.Disable_Bombing_Run" type="function" caseSensitive="true">
+        The parameter logic is reversed here. The bombing run is disabled if false is passed.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Disable_Bombing_Run(enable)`
+
+        **Parameters:**
+        - `enable` (boolean) -
+    </entry>
+
+    <entry for="PlayerObject.Unlock_Tech" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Unlock_Tech(object_type)`
+
+        **Parameters:**
+        - `object_type` (GameObjectType) -
+    </entry>
+
+    <entry for="PlayerObject.Get_GameSpy_Stats_Player_ID" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_GameSpy_Stats_Player_ID()`
+    </entry>
+
+    <entry for="PlayerObject.Get_Credits" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Get_Credits()`
+
+        **Returns:** number
+    </entry>
+
+    <entry for="PlayerObject.Release_Credits_For_Tactical" type="function" caseSensitive="true">
+        For AI player (with galactic AI) only. Releases credits for spending in tactical mode.
+
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Release_Credits_For_Tactical(amount)`
+
+        **Parameters:**
+        - `amount` (number) -
+    </entry>
+
+    <entry for="PlayerObject.Set_Tech_Level" type="function" caseSensitive="true">
+        **Class:** PlayerObject
+        **Signature:** `function PlayerObject.Set_Tech_Level(level)`
+
+        **Parameters:**
+        - `level` (number) -
+    </entry>
+
+    <!-- TaskForce - 17 methods -->
+
+    <entry for="TaskForce.Set_Targeting_Priorities" type="function" caseSensitive="true">
+        Attaches a given Targeting Priority Set to all units in the TaskForce that match the given Category Mask.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Set_Targeting_Priorities(targetingPrioritySetName,
+        categoryMask)`
+
+        **Parameters:**
+        - `targetingPrioritySetName` (string) - The name of the Targeting Priority Set as defined in the XML.
+        - `categoryMask` (string) - The Category Mask of the units contained within the TaskForce to attach the
+        Targeting Priority Set to.
+    </entry>
+
+    <entry for="TaskForce.Get_Unit_Table" type="function" caseSensitive="true">
+        Returns all units that are part of the task force. WARNING: The units may not be valid.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Get_Unit_Table()`
+
+        **Returns:** GameObject[] The units contained within the Task Force.
+    </entry>
+
+    <entry for="TaskForce.Get_Force_Count" type="function" caseSensitive="true">
+        Returns the number of units in a task force.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Get_Force_Count()`
+
+        **Returns:** number The amount of units in the TaskForce's unit table.
+    </entry>
+
+    <entry for="TaskForce.Get_Distance" type="function" caseSensitive="true">
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Get_Distance(target)`
+
+        **Parameters:**
+        - `target` (GameObject) - The object to get the distance to.
+
+        **Returns:** number The distance to the given game object.
+    </entry>
+
+    <entry for="TaskForce.Produce_Force" type="function" caseSensitive="true">
+        Produces a task force.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Produce_Force(stage, unknownArgument)`
+
+        **Parameters:**
+        - `stage` (PlanetObject) - The planet to produce the taskforce on.
+        - `unknownArgument` (boolean) - TODO: Find out what this does.
+
+        **Overloads:**
+        - `fun()`
+        - `fun(stage:PlanetObject)`
+    </entry>
+
+    <entry for="TaskForce.Attack_Target" type="function" caseSensitive="true">
+        Orders the task force to attack a given target.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Attack_Target(target)`
+
+        **Parameters:**
+        - `target` (GameObject) - The target to attack.
+    </entry>
+
+    <entry for="TaskForce.Attack_Target" type="function" caseSensitive="true">
+        Orders the task force to attack a given target.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Attack_Target(target, unknownArgument,
+        shouldPathThroughObstacle)`
+
+        **Parameters:**
+        - `target` (GameObject) - The target to attack.
+        - `unknownArgument` (number) - TODO: Find out what this does.
+        - `shouldPathThroughObstacle` (boolean) - Should the task force ignore space obstacles.
+    </entry>
+
+    <entry for="TaskForce.Guard_Target" type="function" caseSensitive="true">
+        Orders the task force to guard a given target.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Guard_Target(target)`
+
+        **Parameters:**
+        - `target` (GameObject) - The target to guard.
+    </entry>
+
+    <entry for="TaskForce.Reinforce" type="function" caseSensitive="true">
+        --Orders the task force to reinforce (at) a given target.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Reinforce(target)`
+
+        **Parameters:**
+        - `target` (GameObject) - The target to reinforce (usually a position).
+    </entry>
+
+    <entry for="TaskForce.Move_To" type="function" caseSensitive="true">
+        --Orders the task force to move to a given target.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Move_To(target)`
+
+        **Parameters:**
+        - `target` (GameObject) - The target to move to (usually a position).
+    </entry>
+
+    <entry for="TaskForce.Release_Unit" type="function" caseSensitive="true">
+        Releases a given unit from the task force.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Release_Unit(gameObject)`
+
+        **Parameters:**
+        - `gameObject` (GameObject) - The object to release.
+    </entry>
+
+    <entry for="TaskForce.Activate_Ability" type="function" caseSensitive="true">
+        Activates or deactivates a given ability.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Activate_Ability(abilityName, shouldActivate)`
+
+        **Parameters:**
+        - `abilityName` (string) - The ability to (de-)activate.
+        - `shouldActivate` (boolean) - Activates the ability if true, deactivates if false.
+    </entry>
+
+    <entry for="TaskForce.Get_Stage" type="function" caseSensitive="true">
+        Returns the task force's staging area.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Get_Stage()`
+
+        **Returns:** (PlanetObject|Position) The task force's staging area.
+    </entry>
+
+    <entry for="TaskForce.Land_Units" type="function" caseSensitive="true">
+        Lands the task force's units
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Land_Units()`
+    </entry>
+
+    <entry for="TaskForce.Launch_Units" type="function" caseSensitive="true">
+        Launches the task force's units into orbit.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Launch_Units()`
+    </entry>
+
+    <entry for="TaskForce.Invade" type="function" caseSensitive="true">
+        Invades a planet.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Invade()`
+
+        **Returns:** boolean Returns true if the invasion succeeded, false if the invasion failed.
+    </entry>
+
+    <entry for="TaskForce.Set_As_Goal_System_Removable" type="function" caseSensitive="true">
+        Adjusts whether the Goal the task force is associated with can be removed before it's been achieved.
+
+        **Class:** TaskForce
+        **Signature:** `function TaskForce.Set_As_Goal_System_Removable(isRemovable)`
+
+        **Parameters:**
+        - `isRemovable` (boolean) -
+    </entry>
 </docs>

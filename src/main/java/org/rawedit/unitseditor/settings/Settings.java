@@ -7,6 +7,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,14 +24,15 @@ public abstract class Settings {
 
     public Settings(String path) {
         this.path = path;
-        properties = new HashMap<>();
+        properties = new SettingsMap<>();
         toDefaults();
         this.gson = new Gson().newBuilder()
                 .setPrettyPrinting()
+                .registerTypeHierarchyAdapter(Object.class, new PolymorphicTypeAdapter())
                 .create();
     }
 
-    abstract void toDefaults();
+    protected abstract void toDefaults();
 
     public static <T extends Settings> T load(Class<T> clazz) {
         T settings = getDefaultObject(clazz);
@@ -43,23 +45,21 @@ public abstract class Settings {
                         new TypeToken<Map<String, Object>>() {
                         }.getType()
                 );
-                settings.properties.clear();
                 settings.properties.putAll(loaded);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
         } else {
-            // If the settings file does not exist, save the default settings
             settings.save();
         }
-
         return settings;
     }
 
+    @SuppressWarnings("unused")
     public void save() {
         try {
             File f = new File(path);
-            f.getParentFile().mkdirs();
+            boolean b = f.getParentFile().mkdirs();
             String json = gson.toJson(properties);
             FileUtils.write(f, json, StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -115,10 +115,18 @@ public abstract class Settings {
         // Otherwise get the value from the properties map as normal
         Object obj = properties.get(key);
         if (obj == null) return null;
+
+        // Try to cast the object directly
         if (clazz.isInstance(obj)) {
             return clazz.cast(obj);
         }
-        throw new IllegalArgumentException("Property " + key + " is not of type " + clazz.getName());
+
+        // Try to deserialize the object using Gson
+        try {
+            return gson.fromJson(gson.toJsonTree(obj), clazz);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Property " + key + " is not of type " + clazz.getName(), e);
+        }
     }
 
     public Object get(String key) {
@@ -149,9 +157,19 @@ public abstract class Settings {
         return get(key, String.class);
     }
 
+    @SuppressWarnings("unchecked")
     public <E> List<E> getList(String key, Class<E> elementClass) {
-        List<?> list = get(key, List.class);
-        List<E> typedList = new ArrayList<>();
+        Object obj = properties.get(key);
+        if (obj == null) return new ArrayList<>();
+
+        List<?> list = obj instanceof List ? (List<?>) obj : new ArrayList<>();
+        List<E> typedList;
+        try {
+            typedList = (List<E>) list.getClass().getConstructor().newInstance();
+        } catch (Exception e) {
+            typedList = new ArrayList<>();
+        }
+
         for (Object o : list) {
             if (elementClass.isInstance(o)) {
                 typedList.add(elementClass.cast(o));
@@ -163,9 +181,19 @@ public abstract class Settings {
         return typedList;
     }
 
+    @SuppressWarnings("unchecked")
     public <K, V> Map<K, V> getMap(String key, Class<K> keyClass, Class<V> valueClass) {
-        Map<?, ?> map = get(key, Map.class);
-        Map<K, V> typedMap = new HashMap<>();
+        Object obj = properties.get(key);
+        if (obj == null) return new HashMap<>();
+
+        Map<?, ?> map = obj instanceof Map ? (Map<?, ?>) obj : new HashMap<>();
+        Map<K, V> typedMap;
+        try {
+            typedMap = (Map<K, V>) map.getClass().getConstructor().newInstance();
+        } catch (Exception e) {
+            typedMap = new HashMap<>();
+        }
+
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             Object k = entry.getKey();
             Object v = entry.getValue();
@@ -224,5 +252,56 @@ public abstract class Settings {
             throw new RuntimeException(e);
         }
         return defaultSettings;
+    }
+
+    // ==============
+    // Inner Class ==
+    // ==============
+
+    public static class SettingsMap<K, V> extends HashMap<K, V> {
+
+        @Override
+        public V put(K key, V value) {
+            if (value != null && !isInstantiable(value.getClass())) {
+                throw new IllegalArgumentException("Value of class %s cannot be instantiated with default constructor."
+                        .formatted(value.getClass().getName()));
+            }
+            return super.put(key, value);
+        }
+
+        @Override
+        public void putAll(Map<? extends K, ? extends V> m) {
+            for (K key : m.keySet()) {
+                V value = m.get(key);
+                if (value != null && !isInstantiable(value.getClass())) {
+                    throw new IllegalArgumentException("Value at key %s of class %s cannot be instantiated with default constructor."
+                            .formatted(key.toString(), value.getClass().getName()));
+                }
+            }
+            super.putAll(m);
+        }
+
+        private boolean isInstantiable(Class<?> clazz) {
+            if (Number.class.isAssignableFrom(clazz) || Boolean.class.isAssignableFrom(clazz) ||
+                    Character.class.isAssignableFrom(clazz) || String.class.isAssignableFrom(clazz)) {
+                return true;
+            }
+            int modifiers = clazz.getModifiers();
+
+            if (Modifier.isAbstract(modifiers) || clazz.isInterface() || clazz.isPrimitive()) {
+                return false;
+            }
+
+            if (clazz.isAnonymousClass() || clazz.isLocalClass()) {
+                return false;
+            }
+
+            try {
+                clazz.getConstructor();
+                return true;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
     }
 }

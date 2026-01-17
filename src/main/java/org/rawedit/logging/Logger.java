@@ -42,7 +42,7 @@ public final class Logger {
     private static final Set<LoggingType> PRINT_TYPES = new HashSet<>(Set.of(LoggingType.DEBUG, LoggingType.MESSAGE,
             LoggingType.SUCCESS, LoggingType.INFO, LoggingType.WARNING, LoggingType.ERROR));
 
-    private static String parentPath = ".";
+    private static String parentPath = System.getProperty("user.dir");
 
     private static Logger neutralSingleton;
     private static Logger clientSingleton;

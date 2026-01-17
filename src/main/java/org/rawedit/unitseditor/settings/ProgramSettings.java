@@ -1,6 +1,10 @@
 package org.rawedit.unitseditor.settings;
 
+import org.rawedit.ai.llm.LargeLanguageModels;
+import org.rawedit.ai.llm.ModelProvider;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 
 public class ProgramSettings extends Settings {
@@ -14,6 +18,10 @@ public class ProgramSettings extends Settings {
     public static final String KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR = "particleEditor";
     public static final String KEY_EXTERNAL_TOOLS_MAP_EDITOR = "mapEditor";
     public static final String KEY_ENABLE_AI = "enableAI";
+    public static final String KEY_AI_PROVIDER = "aiProvider";
+    public static final String KEY_AI_PROVIDER_URL = "aiProviderUrl";
+    public static final String KEY_AI_API_KEY = "aiApiKey";
+    public static final String KEY_AI_MODEL = "aiModel";
     public static final String KEY_STARTUP_COMPLETE = "startupComplete";
 
     public ProgramSettings() {
@@ -21,17 +29,27 @@ public class ProgramSettings extends Settings {
     }
 
     @Override
-    void toDefaults() {
+    protected void toDefaults() {
+        // Project
         properties.put(KEY_LAST_OPEN_PROJECT, null);
         properties.put(KEY_RECENT_PROJECTS, new ArrayList<String>());
+        // Executable
         properties.put(KEY_EXECUTABLE_PATH, null);
         properties.put(KEY_GAME_VENDOR, 0);
+        // General Settings
         properties.put(KEY_LANGUAGE, Language.DEFAULT.name());
-        properties.put(KEY_EXTERNAL_TOOLS, Map.of(
+        // Tools
+        properties.put(KEY_EXTERNAL_TOOLS, new HashMap<>(Map.of(
                 KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR, false,
                 KEY_EXTERNAL_TOOLS_MAP_EDITOR, false
-        ));
+        )));
+        // AI
         properties.put(KEY_ENABLE_AI, false);
+        properties.put(KEY_AI_PROVIDER, ModelProvider.EXTERNAL.toString());
+        properties.put(KEY_AI_PROVIDER_URL, "");
+        properties.put(KEY_AI_API_KEY, "");
+        properties.put(KEY_AI_MODEL, LargeLanguageModels.GEMINI.toString());
+        // Completed Startup
         properties.put(KEY_STARTUP_COMPLETE, false);
     }
 }
