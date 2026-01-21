@@ -29,4 +29,33 @@ public final class FileUtil {
             return Collections.emptyList();
         }
     }
+
+    /**
+     * 
+     * @param parent
+     * @param offspring
+     * @return
+     */
+    public static File findSubFile(File parent, String offspring) {
+        String name = findSubFileName(parent, offspring);
+        if (name == null) return new File(parent, offspring);
+        return new File(parent, name);
+    }
+
+    public static String findSubFileName(File parent, String offspring) {
+        if (!parent.exists()) {
+            throw new IllegalArgumentException("Parent does not exist");
+        }
+        File[] files = parent.listFiles();
+        if (files == null) {
+            return null;
+        }
+        for (File f : files) {
+            if (f.getName().equalsIgnoreCase(offspring)) {
+                return f.getName();
+            }
+        }
+
+        return null;
+    }
 }

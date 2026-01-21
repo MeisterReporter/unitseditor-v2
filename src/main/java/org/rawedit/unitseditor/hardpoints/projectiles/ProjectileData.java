@@ -10,6 +10,7 @@ import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -17,6 +18,7 @@ import org.w3c.dom.NodeList;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +39,7 @@ public class ProjectileData {
     public ProjectileData(String workspace) {
         if (workspace != null) {
             File workspaceDir = new File(workspace);
-            xmlDir = new File(workspaceDir.getAbsolutePath(), "/xml/");
+            xmlDir = FileUtil.findSubFile(workspaceDir, "XML");
             if (!xmlDir.exists()) {
                 log.warning(xmlDir.getAbsolutePath() + " does not exist");
                 return;
@@ -85,27 +87,32 @@ public class ProjectileData {
                         return changeFile();
                     }
                 }
-                if (!pFile.getAbsolutePath().toLowerCase().startsWith(xmlDir.getAbsolutePath().toLowerCase())) {
-                    Alert alert = new DialogBuilder()
-                            .setAlertType(Alert.AlertType.ERROR)
-                            .setTitle(bundle.getString("projectile_data.not_relative.title"))
-                            .setHeaderText(bundle.getString("projectile_data.not_relative.header"))
-                            .setContentText(
-                                    bundle.getString("projectile_data.not_relative.content")
-                                            .formatted(pFile.getAbsolutePath())
-                            )
-                            .build();
-                    alert.getButtonTypes().clear();
-                    alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-                    Optional<ButtonType> result = alert.showAndWait();
-                    if (result.isPresent() && result.get() == ButtonType.OK) {
-                        return changeFile();
+                try {
+                    if (!pFile.toPath().toRealPath().toString().toLowerCase()
+                            .startsWith(xmlDir.toPath().toRealPath().toString().toLowerCase())) {
+                        Alert alert = new DialogBuilder()
+                                .setAlertType(Alert.AlertType.ERROR)
+                                .setTitle(bundle.getString("projectile_data.not_relative.title"))
+                                .setHeaderText(bundle.getString("projectile_data.not_relative.header"))
+                                .setContentText(
+                                        bundle.getString("projectile_data.not_relative.content")
+                                                .formatted(pFile.getAbsolutePath())
+                                )
+                                .build();
+                        alert.getButtonTypes().clear();
+                        alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+                        Optional<ButtonType> result = alert.showAndWait();
+                        if (result.isPresent() && result.get() == ButtonType.OK) {
+                            return changeFile();
+                        }
                     }
+                    String relPath = pFile.toPath().toRealPath().toString()
+                            .substring(xmlDir.toPath().toRealPath().toString().length() + 1);
+                    pFiles.add(relPath);
+                    log.debug("Projectiles: " + relPath);
+                } catch (IOException e) {
+                    log.error(e);
                 }
-                String relPath = pFile.getAbsolutePath()
-                        .substring(xmlDir.getAbsolutePath().length() + 1);
-                pFiles.add(relPath);
-                log.debug("Projectiles: " + relPath);
             }
             settings.set(ProjectSettings.KEY_PROJECTILE_FILES, pFiles);
             settings.save();

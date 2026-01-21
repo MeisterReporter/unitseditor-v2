@@ -10,6 +10,7 @@ import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.util.ArrayUtil;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.rawedit.unitseditor.util.file.FileWatcher;
 
 import java.io.File;
@@ -48,12 +49,12 @@ public class SplashWindow extends BaseWindow {
         if ((lastProject != null && !lastProject.isEmpty()) || (openPath != null && !openPath.isEmpty())) {
             File projectDir = new File(openPath != null ? openPath : lastProject);
             if (projectDir.exists() && projectDir.isDirectory()) {
-                File dataDar = new File(projectDir, "data");
+                File dataDar = FileUtil.findSubFile(projectDir, "Data");
                 try {
                     Instance.fileWatcher = new FileWatcher(dataDar.toPath(), true);
                     Instance.initFileWatcher();
                 } catch (IOException e) {
-                    log.error("Failed to initialize file watcher for project: " + Instance.project);
+                    log.error("Failed to initialize file watcher for project: " + lastProject);
                     log.error(e);
                 }
             }

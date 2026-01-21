@@ -7,6 +7,7 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
@@ -176,6 +177,27 @@ public class ProjectExplorer extends VBox {
         caseSensitiveCheck.selectedProperty().addListener((obs, old, newVal) -> onSearchChanged());
 
         treeView.setContextMenu(createContextMenu());
+        treeView.addEventFilter(MouseEvent.ANY, event -> {
+            if (event.isPopupTrigger()) {
+                FileTreeCell pickResult = null;
+                if (event.getPickResult().getIntersectedNode() instanceof FileTreeCell) {
+                    pickResult = (FileTreeCell) event.getPickResult().getIntersectedNode();
+                } else {
+                    Node n = event.getPickResult().getIntersectedNode();
+                    while (n != null) {
+                        if (n instanceof FileTreeCell cell) {
+                            pickResult = cell;
+                            break;
+                        }
+                        n = n.getParent();
+                    }
+                }
+                if (pickResult != null) {
+                    treeView.getSelectionModel().select(pickResult.getTreeItem());
+                    treeView.setContextMenu(createContextMenu());
+                }
+            }
+        });
     }
 
     private void loadDirectory(File directory) {
@@ -553,8 +575,6 @@ public class ProjectExplorer extends VBox {
             if (onFileSelected.get() != null) {
                 onFileSelected.get().accept(file);
             }
-        } else if (event.getButton() == MouseButton.SECONDARY && event.getClickCount() == 1) {
-            treeView.setContextMenu(createContextMenu());
         }
 
         // Double Click

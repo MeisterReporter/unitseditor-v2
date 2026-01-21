@@ -29,7 +29,7 @@ import java.util.Queue;
 public class MainWindow extends BaseWindow {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/main_window.fxml";
-    public static final String BUNDLE = "org/rawedit/unitseditor/bundle/main";
+    public static final String BUNDLE = "org.rawedit.unitseditor.bundle.main";
     public static final String TITLE = "Units Editor";
 
     private static final Logger log = Logger.getClientInstance();

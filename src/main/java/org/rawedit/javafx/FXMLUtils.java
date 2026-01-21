@@ -13,6 +13,7 @@ public final class FXMLUtils {
      * Load the FXML Layout file from the resource folder.
      *
      * @param fxml The path to the layout file with extension
+     * @param bundle The path to the bundle file separated by dots.
      *
      * @return The {@link FXMLLoadResult} constructed from the FXML file.
      *

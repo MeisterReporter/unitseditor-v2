@@ -33,7 +33,7 @@ import java.util.List;
 public class RecentProjectsWindow extends BaseWindow {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/recent_projects_window.fxml";
-    public static final String BUNDLE = "org/rawedit/unitseditor/bundle/recent_projects";
+    public static final String BUNDLE = "org.rawedit.unitseditor.bundle.recent_projects";
     public static final String TITLE = "Projects";
 
     private static final int PROJECTS_VIEW = 0;
