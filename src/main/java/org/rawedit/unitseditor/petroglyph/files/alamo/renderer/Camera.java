@@ -4,7 +4,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Orbit Camera für Model-Viewer
+ * Orbit camera implementation used by the model viewer.
+ *
+ * The camera orbits a target point using yaw and pitch angles and supports
+ * zooming by changing the orbit distance.
  */
 public class Camera {
     
@@ -15,7 +18,7 @@ public class Camera {
     // TODO: Make the start distance configurable
     private float distance = 250.0f;
     private float yaw = 0.0f;    // Horizontal rotation
-    private float pitch = 20.0f; // Vertical rotation
+    private float pitch = -20.0f; // Vertical rotation
     
     private Matrix4f viewMatrix;
     
@@ -27,6 +30,9 @@ public class Camera {
         updateViewMatrix();
     }
     
+    /**
+     * Rotates the camera by the given yaw and pitch deltas (degrees).
+     */
     public void rotate(float deltaYaw, float deltaPitch) {
         yaw += deltaYaw;
         pitch += deltaPitch;
@@ -37,6 +43,9 @@ public class Camera {
         updateViewMatrix();
     }
     
+    /**
+     * Adjusts the orbit distance; distance is clamped to a minimum of 1.0f.
+     */
     public void zoom(float delta) {
         distance -= delta;
         // Limit Distance: not closer than 1 unit away
@@ -45,7 +54,7 @@ public class Camera {
     }
     
     private void updateViewMatrix() {
-        // Orbit camera berechnung
+        // Orbit camera calculation
         float yawRad = (float) Math.toRadians(yaw);
         float pitchRad = (float) Math.toRadians(pitch);
         

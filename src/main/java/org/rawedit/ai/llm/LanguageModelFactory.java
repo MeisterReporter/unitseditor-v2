@@ -39,7 +39,7 @@ public class LanguageModelFactory {
             return switch (provider) {
                 case EXTERNAL -> builder.build();
                 case OLLAMA -> ((Ollama.Builder) builder)
-                        .setModel(settings.getString(ProgramSettings.KEY_AI_MODEL))
+                        .setModel(settings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT))
                         .enableStreaming(streamingCallback)
                         .build();
                 default -> builder.build();

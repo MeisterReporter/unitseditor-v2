@@ -1,10 +1,8 @@
 package org.antlr.lua;
 
-import java.util.List;
-import org.antlr.v4.runtime.*;
-import java.io.PrintStream;
-import java.util.HashSet;
-import java.util.Set;
+import org.antlr.v4.runtime.BufferedTokenStream;
+import org.antlr.v4.runtime.Parser;
+import org.antlr.v4.runtime.TokenStream;
 
 public abstract class LuaParserBase extends Parser
 {

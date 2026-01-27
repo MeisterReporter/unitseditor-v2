@@ -2,34 +2,58 @@ package org.rawedit.unitseditor.components.editors;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.components.SvgImageView;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Framebuffer;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
+import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLMesh;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.ModelRenderer;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ResourceBundle;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 
 public class AlamoObjectViewer extends StackPane implements Editor {
 
     public static final String NOTIFICATION_ID = "ALAMO_LOADING_%d";
+    public static final String ROOT = "ROOT";
 
     private static final Logger log = Logger.getClientInstance();
 
@@ -37,8 +61,16 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     // Components --
     // -------------
 
+    private final List<SidebarItem> items = new ArrayList<>();
+
+    private ResourceBundle bundle;
+
     private ImageView imageView;
     private WritableImage renderTarget;
+
+    private ToggleButton meshesButton;
+    private ToggleButton skeletonButton;
+    private TreeView<String> treeView;
 
     // -------------
     // Attributes --
@@ -46,6 +78,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
 
     // File loading
     private File file;
+    private AlamoObjectFile alo;
 
     private Thread alamoLoadingThread;
 
@@ -76,14 +109,19 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         this.rendererSetup = new CountDownLatch(1);
         initUI();
         initGL();
+        initSidebarItems();
     }
 
     private void initUI() {
+        this.bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader());
         this.imageView = new ImageView();
+
         imageView.fitWidthProperty().bind(widthProperty());
         imageView.fitHeightProperty().bind(heightProperty());
 
-        this.getChildren().add(this.imageView);
+        getChildren().add(imageView);
+        setMinSize(0, 0);
 
         setupMouseControls();
 
@@ -99,6 +137,98 @@ public class AlamoObjectViewer extends StackPane implements Editor {
                 }
             }
         });
+    }
+
+    private void initSidebarItems() {
+        ToggleButton button = new ToggleButton();
+        button.getStyleClass().add("icon-button");
+        button.setStyle("-fx-padding: 4;");
+        SvgImageView svg = new SvgImageView();
+        svg.setFitWidth(16);
+        svg.setFitHeight(16);
+        svg.setPath("/org/rawedit/unitseditor/assets/icons/info.svg");
+        button.setGraphic(svg);
+
+        VBox box = new VBox();
+        HBox hbox = new HBox();
+        hbox.setAlignment(Pos.CENTER_LEFT);
+        hbox.setSpacing(8);
+        hbox.setPadding(new Insets(8));
+        meshesButton = new ToggleButton("Meshes");
+        meshesButton.setSelected(true);
+        meshesButton.setMaxWidth(Double.MAX_VALUE);
+        meshesButton.setOnAction(this::selectMeshes);
+        HBox.setHgrow(meshesButton, Priority.ALWAYS);
+        skeletonButton = new ToggleButton("Skeleton");
+        skeletonButton.setMaxWidth(Double.MAX_VALUE);
+        skeletonButton.setOnAction(this::selectSkeleton);
+        HBox.setHgrow(skeletonButton, Priority.ALWAYS);
+        hbox.getChildren().addAll(meshesButton, skeletonButton);
+        treeView = new TreeView<>();
+        treeView.setMinWidth(200);
+        treeView.setOnMouseClicked(this::onTreeItemClicked);
+        VBox.setVgrow(treeView, Priority.ALWAYS);
+        box.getChildren().addAll(hbox, treeView);
+
+        SidebarItem info = new SidebarItem(button, box, SidebarItem.RIGHT);
+
+        items.add(info);
+    }
+
+    private void loadHierarchy() {
+        if (meshesButton.isSelected()) {
+            TreeItem<String> root = new TreeItem<>(ROOT);
+            treeView.setRoot(root);
+            for (GLMesh chunk : renderer.getMeshes()) {
+                TreeItem<String> mesh = new TreeItem<>(chunk.getName());
+                CheckBox check = new CheckBox();
+                check.setSelected(chunk.isVisible());
+                check.setMouseTransparent(true);
+                mesh.setGraphic(check);
+                root.getChildren().add(mesh);
+            }
+            treeView.setShowRoot(true);
+            root.setExpanded(true);
+        } else if (skeletonButton.isSelected()) {
+            Map<Integer, TreeItem<String>> createdItems = new HashMap<>();
+            TreeItem<String> root = new TreeItem<>(ROOT);
+            treeView.setRoot(root);
+            createdItems.put(0, root);
+
+            List<Bone> bonesVisited = new ArrayList<>();
+            int parentIndex = 0;
+            while (parentIndex < alo.getBones().size()) {
+                root = createdItems.get(parentIndex);
+                final int finalParentIndex = parentIndex;
+                for (Bone b : alo.getBones().stream().filter(b -> b.getParentIndex() == finalParentIndex).toList()) {
+                    if (bonesVisited.contains(b)) continue;
+                    bonesVisited.add(b);
+                    TreeItem<String> bone = new TreeItem<>(b.getName());
+                    createdItems.put(alo.getBones().indexOf(b), bone);
+                    root.getChildren().add(bone);
+                }
+                parentIndex++;
+            }
+
+            treeView.getRoot().setExpanded(true);
+        }
+    }
+
+    @FXML
+    private void onTreeItemClicked(MouseEvent event) {
+        if (meshesButton.isSelected()) {
+            TreeItem<String> selected = treeView.getSelectionModel().getSelectedItem();
+            if (selected == null) return;
+            int index = treeView.getSelectionModel().getSelectedIndex();
+
+            // Single Click
+            if (event.getButton() == MouseButton.PRIMARY && index > 0) {
+                GLMesh mesh = renderer.getMeshes().get(index - 1);
+                mesh.setVisible(!mesh.isVisible());
+                CheckBox check = (CheckBox) selected.getGraphic();
+                check.setSelected(mesh.isVisible());
+            }
+        }
     }
 
     private void initGL() {
@@ -186,6 +316,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
             public void handle(long now) {
                 if (now - lastFrameTime >= frameDelay) {
                     renderFrame();
+                    renderer.increaseTime(now - lastFrameTime);
                     lastFrameTime = now;
                 }
             }
@@ -220,6 +351,24 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         });
     }
 
+    // ------------
+    // FX Events --
+    // ------------
+
+    @FXML
+    private void selectMeshes(ActionEvent event) {
+        skeletonButton.setSelected(false);
+        meshesButton.setSelected(true);
+        loadHierarchy();
+    }
+
+    @FXML
+    private void selectSkeleton(ActionEvent event) {
+        skeletonButton.setSelected(true);
+        meshesButton.setSelected(false);
+        loadHierarchy();
+    }
+
     // -------------------
     // Editor Functions --
     // -------------------
@@ -234,7 +383,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         notification.setIndeterminate(false);
         this.alamoLoadingThread = new Thread(() -> {
             AlamoParser parser = new AlamoParser();
-            AlamoObjectFile alo = null;
+            alo = null;
             try {
                 parser.setProgressListener((cur, max) -> {
                     if (progressCounter == 0) {
@@ -259,12 +408,12 @@ public class AlamoObjectViewer extends StackPane implements Editor {
             } catch (InterruptedException e) {
                 log.error(e);
             }
-            AlamoObjectFile finalAlo = alo;
             Platform.runLater(() -> {
-                if (renderer != null && finalAlo != null) {
+                if (renderer != null && alo != null) {
                     GLContext.getInstance().makeCurrent();
-                    renderer.loadModel(finalAlo);
+                    renderer.loadModel(alo, Instance.project.data());
                     startRenderLoop();
+                    loadHierarchy();
                 } else {
                     // TODO: Add Error dialog
                     log.error("Renderer not initialized");
@@ -288,6 +437,11 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     @Override
     public Node getNode() {
         return this;
+    }
+
+    @Override
+    public SidebarItem[] sidebarItems() {
+        return this.items.toArray(SidebarItem[]::new);
     }
 
     @Override
@@ -315,6 +469,9 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         if (buffer != null) {
             buffer.dispose();
         }
+
+        file = null;
+        alo = null;
     }
 
     @Override

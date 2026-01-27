@@ -130,6 +130,7 @@ public class RecentProjectsWindow extends BaseWindow {
                 .setTitle(MainWindow.TITLE)
                 .setResourceBundle(MainWindow.BUNDLE)
                 .setMinHeight(720).setMinWidth(1280)
+                .setCustomTitleBar(true)
                 .setArgs(p)
                 .create();
     }

@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.function.BiConsumer;
 
@@ -472,25 +471,30 @@ public class AlamoParser {
             bone.setParentIndex(parentIndex);
             // Skip Visibility and Billboarding
             position += 8;
-            // 4x3 Matrix
+            // 4x3 Matrix (row-wise)
             double[] matrix = new double[12];
             for (int i = 0; i < 12; i++) {
-                double val = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                matrix[i] = Double.parseDouble(new DecimalFormat("#.###").format(val).replace(",", "."));
+                matrix[i] = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
             }
 
-            // The matrix created here is in [column][row] order
+            // The matrix is stored row wise
+            // Row 0: [m00, m01, m02, tx] = matrix[0..3]
+            // Row 1: [m10, m11, m12, ty] = matrix[4..7]
+            // Row 2: [m20, m21, m22, tz] = matrix[8..11]
+            // The matrix created here is in [row][column] order
             double[][] rM = new double[3][3];
-            rM[0][0] = matrix[0];
-            rM[0][1] = matrix[4];
-            rM[0][2] = matrix[8];
-            rM[1][0] = matrix[1];
-            rM[1][1] = matrix[5];
-            rM[1][2] = matrix[9];
-            rM[2][0] = matrix[2];
-            rM[2][1] = matrix[6];
-            rM[2][2] = matrix[10];
-            bone.setRotationMatrix(rM);
+            rM[0][0] = matrix[0];   // Row 0, Col 0
+            rM[0][1] = matrix[1];   // Row 0, Col 1
+            rM[0][2] = matrix[2];   // Row 0, Col 2
+            rM[1][0] = matrix[4];   // Row 1, Col 0
+            rM[1][1] = matrix[5];   // Row 1, Col 1
+            rM[1][2] = matrix[6];   // Row 1, Col 2
+            rM[2][0] = matrix[8];   // Row 2, Col 0
+            rM[2][1] = matrix[9];   // Row 2, Col 1
+            rM[2][2] = matrix[10];  // Row 2, Col 2
+
+            // Not needed
+            // bone.setRotationMatrix(rM);
 
             //////////////////////////////////////
             // Get X,Y,Z Rotation from Matrix:  //
@@ -507,12 +511,17 @@ public class AlamoParser {
             bone.setYRotation(angles[1] * 180 / Math.PI);
             bone.setZRotation(angles[2] * 180 / Math.PI);
 
-            // Translation
+            // Translation (4th column of every row)
             double[] translation = {matrix[3], matrix[7], matrix[11], 1};
             bone.setTranslation(translation);
 
-            // Set Matrix
-            bone.setRotationMatrix(rM);
+            // Compute Full Matrix
+            double[][] fullMatrix = new double[4][4];
+            fullMatrix[0] = new double[]{matrix[0], matrix[1], matrix[2], matrix[3]};
+            fullMatrix[1] = new double[]{matrix[4], matrix[5], matrix[6], matrix[7]};
+            fullMatrix[2] = new double[]{matrix[8], matrix[9], matrix[10], matrix[11]};
+            fullMatrix[3] = new double[]{0, 0, 0, 1};
+            bone.setRotationMatrix(fullMatrix);
             log.debug("Rotation of Bone " + bone.getName() + ": " + bone.getRotationTransform());
         } catch (IOException e) {
             log.error(e);

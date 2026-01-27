@@ -139,7 +139,7 @@ public class IslandsTitleBar extends VBox {
             return this;
         }
 
-        public void install() {
+        public IslandsTitleBar install() {
             IslandsTitleBar titleBar = new IslandsTitleBar(stage);
             titleBar.setWindowTitle(title);
             if (icon != null) {
@@ -159,6 +159,7 @@ public class IslandsTitleBar extends VBox {
                 titleBar.setCustomContextMenu(contextMenuProvider);
             }
             container.getChildren().addFirst(titleBar);
+            return titleBar;
         }
     }
 
@@ -166,6 +167,10 @@ public class IslandsTitleBar extends VBox {
         this.stage = stage;
         initializeFXML();
         setupEventHandlers();
+    }
+
+    public void updateCloseButtonCorner(double radius) {
+        closeButton.setStyle("-fx-background-radius: 0 " + radius + " 0 0;");
     }
 
     /**
@@ -272,6 +277,7 @@ public class IslandsTitleBar extends VBox {
         if (event.getButton() == MouseButton.PRIMARY) {
             // Only drag when not on buttons
             if (!isClickOnButton(event)) {
+                if (stage.isMaximized() && maximizeButton.isVisible()) stage.setMaximized(false);
                 stage.setX(event.getScreenX() - dragStartX);
                 stage.setY(event.getScreenY() - dragStartY);
             }
@@ -282,6 +288,10 @@ public class IslandsTitleBar extends VBox {
      * Mouse-Clicked handler for context menu
      */
     private void onMouseClicked(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && maximizeButton.isVisible()) {
+            stage.setMaximized(!stage.isMaximized());
+        }
+
         if (event.getButton() == MouseButton.SECONDARY) {
             event.consume();
 

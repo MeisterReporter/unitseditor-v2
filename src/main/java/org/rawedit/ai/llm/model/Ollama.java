@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit;
 
 public class Ollama extends LanguageModel {
 
-    private static final String DEFAULT_URL = "http://localhost:11434";
+    public static final String DEFAULT_URL = "http://localhost:11434";
+
     private static final MediaType JSON_MEDIA_TYPE = MediaType.get("application/json; charset=utf-8");
 
     private final String baseUrl;

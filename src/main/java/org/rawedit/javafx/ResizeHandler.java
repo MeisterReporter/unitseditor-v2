@@ -70,20 +70,28 @@ public class ResizeHandler {
             boolean nearBottom = y > containerHeight - resizeMargin;
             boolean inHeader = y < headerHeight && enableDrag;
 
-            if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
-                if ((nearLeft && nearTop) || (nearRight && nearBottom)) {
-                    container.setCursor(javafx.scene.Cursor.NW_RESIZE);
+            if (stage.isMaximized()) {
+                if (inHeader) {
+                    container.setCursor(javafx.scene.Cursor.OPEN_HAND);
                 } else {
-                    container.setCursor(javafx.scene.Cursor.NE_RESIZE);
+                    container.setCursor(javafx.scene.Cursor.DEFAULT);
                 }
-            } else if (nearLeft || nearRight) {
-                container.setCursor(javafx.scene.Cursor.H_RESIZE);
-            } else if (nearTop || nearBottom) {
-                container.setCursor(javafx.scene.Cursor.V_RESIZE);
-            } else if (inHeader) {
-                container.setCursor(javafx.scene.Cursor.OPEN_HAND);
             } else {
-                container.setCursor(javafx.scene.Cursor.DEFAULT);
+                if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
+                    if ((nearLeft && nearTop) || (nearRight && nearBottom)) {
+                        container.setCursor(javafx.scene.Cursor.NW_RESIZE);
+                    } else {
+                        container.setCursor(javafx.scene.Cursor.NE_RESIZE);
+                    }
+                } else if (nearLeft || nearRight) {
+                    container.setCursor(javafx.scene.Cursor.H_RESIZE);
+                } else if (nearTop || nearBottom) {
+                    container.setCursor(javafx.scene.Cursor.V_RESIZE);
+                } else if (inHeader) {
+                    container.setCursor(javafx.scene.Cursor.OPEN_HAND);
+                } else {
+                    container.setCursor(javafx.scene.Cursor.DEFAULT);
+                }
             }
         });
 
@@ -122,7 +130,7 @@ public class ResizeHandler {
             double deltaX = x - lastX[0];
             double deltaY = y - lastY[0];
 
-            if (isResizing[0]) {
+            if (isResizing[0] && !stage.isMaximized()) {
                 double newWidth = stage.getWidth();
                 double newHeight = stage.getHeight();
                 double newX = stage.getX();

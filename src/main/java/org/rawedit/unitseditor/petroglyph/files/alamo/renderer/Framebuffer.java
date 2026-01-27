@@ -8,14 +8,18 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL30.*;
 
 /**
- * Offscreen Framebuffer für JavaFX Integration
+ * Offscreen framebuffer used for JavaFX integration and image readback.
+ *
+ * Creates an FBO with a color texture and a depth renderbuffer. Provides
+ * methods to bind/unbind the framebuffer, read pixel data into a ByteBuffer
+ * and resize or dispose resources.
  */
 public class Framebuffer {
     
     private int fboId;
     private int textureId;
-    private int rboId;  // Renderbuffer für Depth
-    
+    private int rboId;  // Renderbuffer for depth
+
     private int width;
     private int height;
     
@@ -25,7 +29,7 @@ public class Framebuffer {
         this.width = width;
         this.height = height;
         
-        // Pixel Buffer für Transfer zu JavaFX
+        // Pixel Buffer for transfer to JavaFX
         pixelBuffer = MemoryUtil.memAlloc(width * height * 4); // RGBA
         
         create();
@@ -60,7 +64,7 @@ public class Framebuffer {
     }
     
     /**
-     * Bindet den Framebuffer (rendern geht hierhin)
+     * Binds the framebuffer (subsequent rendering goes into this FBO).
      */
     public void bind() {
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
@@ -68,14 +72,17 @@ public class Framebuffer {
     }
     
     /**
-     * Unbindet den Framebuffer
+     * Unbinds the framebuffer (binds the default framebuffer).
      */
     public void unbind() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
     
     /**
-     * Liest Pixel aus Framebuffer (für JavaFX Transfer)
+     * Reads pixels from the framebuffer into an internal ByteBuffer and
+     * returns it. The returned buffer is reused until resize/dispose.
+     *
+     * @return ByteBuffer containing RGBA pixel data (bottom-left origin)
      */
     public ByteBuffer readPixels() {
         glBindFramebuffer(GL_FRAMEBUFFER, fboId);
@@ -89,7 +96,10 @@ public class Framebuffer {
     }
     
     /**
-     * Resize
+     * Resizes the framebuffer and re-allocates internal resources.
+     *
+     * @param newWidth new width in pixels
+     * @param newHeight new height in pixels
      */
     public void resize(int newWidth, int newHeight) {
         if (newWidth == width && newHeight == height) return;
@@ -107,7 +117,8 @@ public class Framebuffer {
     }
     
     /**
-     * Cleanup
+     * Releases OpenGL resources owned by this framebuffer (FBO, texture,
+     * renderbuffer).
      */
     public void cleanup() {
         if (fboId != 0) {
@@ -121,6 +132,9 @@ public class Framebuffer {
         }
     }
     
+    /**
+     * Dispose and free native memory for internal pixel buffer as well.
+     */
     public void dispose() {
         cleanup();
         if (pixelBuffer != null) {

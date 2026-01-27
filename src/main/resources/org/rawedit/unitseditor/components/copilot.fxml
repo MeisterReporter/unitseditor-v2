@@ -44,7 +44,11 @@
 
                         <!-- File Attachment Bar -->
                         <HBox alignment="CENTER_LEFT" spacing="6">
-                            <Button onAction="#attachFile" style="-fx-font-size: 14px; -fx-padding: 4 8;" text="📎" />
+                            <Button onAction="#attachFile" style="-fx-font-size: 14px; -fx-padding: 4 8;">
+                                <graphic>
+                                    <SvgImageView fitHeight="24" fitWidth="24" path="/org/rawedit/unitseditor/assets/icons/attach_file.svg" />
+                                </graphic>
+                            </Button>
                             <Label fx:id="attachmentStatusLabel" style="-fx-text-fill: -color-text-muted; -fx-font-size: 11px;" />
                             <Region HBox.hgrow="ALWAYS" />
                         </HBox>
@@ -72,8 +76,12 @@
 
                     <!-- Search Bar -->
                     <HBox spacing="8">
-                        <TextField fx:id="chatSearchField" promptText="Chat durchsuchen..." style="-fx-control-inner-background: -color-control-gray; -fx-text-fill: -color-text-primary; -fx-prompt-text-fill: -color-text-muted;" HBox.hgrow="ALWAYS" />
-                        <Button style="-fx-font-size: 14px; -fx-padding: 6px 10px;" styleClass="button" text="🔍" />
+                        <TextField fx:id="chatSearchField" maxHeight="1.7976931348623157E308" promptText="Chat durchsuchen..." style="-fx-control-inner-background: -color-control-gray; -fx-text-fill: -color-text-primary; -fx-prompt-text-fill: -color-text-muted;" HBox.hgrow="ALWAYS" />
+                        <Button style="-fx-font-size: 14px; -fx-padding: 6px 10px;" styleClass="button">
+                            <graphic>
+                                <SvgImageView fitHeight="24" fitWidth="24" path="/org/rawedit/unitseditor/assets/icons/search.svg" />
+                            </graphic>
+                        </Button>
                     </HBox>
 
                     <!-- Chat History List -->

@@ -30,6 +30,10 @@ public interface Editor {
      */
     Node getNode();
 
+    default SidebarItem[] sidebarItems() {
+        return new SidebarItem[0];
+    }
+
     /**
      * Checks if there are unsaved changes
      */

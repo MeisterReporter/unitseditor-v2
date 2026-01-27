@@ -1,6 +1,5 @@
 package org.rawedit.unitseditor.components.editor;
 
-import javafx.scene.Cursor;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -45,10 +44,10 @@ public class EditorArea extends TabPane {
     // Component Methods --
     // --------------------
 
-    public void openFile(File file) {
+    public Editor openFile(File file) {
         if (openTabs.containsKey(file)) {
             getSelectionModel().select(openTabs.get(file));
-            return;
+            return null;
         }
 
         Editor editor = new EditorFactory(file).build();
@@ -68,11 +67,12 @@ public class EditorArea extends TabPane {
             getSelectionModel().select(tab);
 
             log.debug("No suitable editor found for file: " + file.getAbsolutePath());
-            return;
+            return null;
         }
         editor.loadFile(file);
 
         addEditor(editor);
+        return editor;
     }
 
     public void addEditor(Editor editor) {

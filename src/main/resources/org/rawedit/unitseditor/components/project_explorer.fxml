@@ -5,6 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
+<?import org.rawedit.unitseditor.components.SvgImageView?>
 <VBox styleClass="project-explorer" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
 
     <!-- Header with Title and Actions -->
@@ -16,7 +17,7 @@
         </Label>
         <Button fx:id="search" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" onAction="#onSearch" styleClass="icon-button">
             <graphic>
-                <Label alignment="CENTER" contentDisplay="TOP" text="🔎" />
+                <SvgImageView fitHeight="16" fitWidth="16" path="/org/rawedit/unitseditor/assets/icons/search.svg" />
             </graphic>
             <tooltip>
                 <Tooltip text="Refresh" />

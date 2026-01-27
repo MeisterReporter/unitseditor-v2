@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.*?>
+<?import javafx.collections.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.effect.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.paint.*?>
+
+<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProgramSettingsWindow">
+    <HBox prefHeight="100.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+        <children>
+            <VBox fx:id="buttonContainer" prefWidth="150.0" spacing="8.0">
+                <padding>
+                    <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                </padding>
+                <children>
+                    <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectGeneral" mnemonicParsing="false" selected="true" text="General" VBox.vgrow="ALWAYS" />
+                    <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectTools" mnemonicParsing="false" text="Tools" VBox.vgrow="ALWAYS" />
+                    <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectAI" mnemonicParsing="false" text="AI Assistant" VBox.vgrow="ALWAYS" />
+                </children>
+            </VBox>
+            <Separator orientation="VERTICAL" prefHeight="200.0" />
+            <VBox HBox.hgrow="ALWAYS">
+                <Label fx:id="pageTitle" maxWidth="1.7976931348623157E308" style="-fx-background-color: -color-base-dark; -fx-background-radius: 0 0 0 0;" styleClass="page-header" text="General">
+                    <padding>
+                        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                    </padding>
+                </Label>
+                <ScrollPane fitToWidth="true" styleClass="no-contrast" HBox.hgrow="ALWAYS">
+                    <content>
+                        <StackPane>
+                            <children>
+                                <VBox fx:id="general" spacing="8" visible="false">
+                                    <HBox alignment="CENTER_LEFT" spacing="16.0">
+                                        <Label text="%language" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <ComboBox fx:id="language" prefWidth="150.0" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT">
+                                        <children>
+                                            <Label text="%executable.vendor" />
+                                            <HBox HBox.hgrow="ALWAYS" />
+                                            <ComboBox fx:id="vendorSelection" value="Steam">
+                                                <items>
+                                                    <FXCollections fx:factory="observableArrayList">
+                                                        <String fx:value="Steam" />
+                                                        <String fx:value="Standalone" />
+                                                    </FXCollections>
+                                                </items>
+                                            </ComboBox>
+                                        </children>
+                                    </HBox>
+                                    <HBox fx:id="executableContainer">
+                                        <Button mnemonicParsing="false" onAction="#selectExecutable" text="%executable.button" />
+                                        <TextField fx:id="executablePath" editable="false" maxHeight="1.7976931348623157E308" promptText="%executable.placeholder" HBox.hgrow="ALWAYS">
+                                            <HBox.margin>
+                                                <Insets left="16.0" />
+                                            </HBox.margin>
+                                        </TextField>
+                                    </HBox>
+                                </VBox>
+                                <VBox fx:id="tools" spacing="16.0" visible="false">
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                                            <Image url="@../assets/particle_editor.png" />
+                                        </ImageView>
+                                        <Label styleClass="bold" text="Particle Editor" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <CheckBox fx:id="useParticleEditor" mnemonicParsing="false" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                        <ImageView fitHeight="32.0" fitWidth="32.0" pickOnBounds="true" preserveRatio="true">
+                                            <Image url="@../assets/map_editor.png" />
+                                        </ImageView>
+                                        <Label styleClass="bold" text="Map Editor" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <CheckBox fx:id="useMapEditor" mnemonicParsing="false" />
+                                    </HBox>
+                                </VBox>
+                                <VBox fx:id="ai" alignment="TOP_CENTER" spacing="8">
+                                    <ImageView fitHeight="200.0" fitWidth="394.0" pickOnBounds="true" preserveRatio="true">
+                                        <image>
+                                            <Image url="@../assets/ai_banner.png" />
+                                        </image>
+                                        <effect>
+                                            <InnerShadow blurType="GAUSSIAN" choke="0.5" height="50.0" radius="24.5" width="50.0">
+                                                <color>
+                                                    <Color red="0.16862745583057404" green="0.1764705926179886" blue="0.1882352977991104" />
+                                                </color>
+                                            </InnerShadow>
+                                        </effect>
+                                    </ImageView>
+                                    <HBox spacing="8">
+                                        <Label text="%ai.enable" textAlignment="CENTER" wrapText="true" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <CheckBox fx:id="enableAssistant" mnemonicParsing="false" text="%ai.checkbox" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="%ai.provider" textAlignment="CENTER" wrapText="true" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <ComboBox fx:id="aiProvider" prefWidth="250.0" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="%ai.api_url" textAlignment="CENTER" wrapText="true" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <TextField fx:id="aiApiUrl" promptText="%ai.api_url" prefWidth="250.0" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="%ai.api_key" textAlignment="CENTER" wrapText="true" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <TextField fx:id="aiApiKey" promptText="%ai.api_key" prefWidth="250.0" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="%ai.model" textAlignment="CENTER" wrapText="true" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <ComboBox fx:id="aiModel" prefWidth="250.0" />
+                                    </HBox>
+                                </VBox>
+                            </children>
+                        </StackPane>
+                    </content>
+                </ScrollPane>
+            </VBox>
+        </children>
+    </HBox>
+    <HBox alignment="CENTER_RIGHT" spacing="8.0">
+        <padding>
+            <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+        </padding>
+        <Button defaultButton="true" mnemonicParsing="false" onAction="#onApplyAndClose" text="%ok" />
+        <Button mnemonicParsing="false" onAction="#onApply" text="%apply" />
+    </HBox>
+</VBox>

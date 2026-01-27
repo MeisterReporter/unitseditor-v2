@@ -97,6 +97,7 @@ public class SplashWindow extends BaseWindow {
                     .setTitle(MainWindow.TITLE)
                     .setResourceBundle(MainWindow.BUNDLE)
                     .setMinHeight(720).setMinWidth(1280)
+                    .setCustomTitleBar(true)
                     .setArgs(Project.fromPath(openPath != null ? openPath : lastProject))
                     .create();
         }

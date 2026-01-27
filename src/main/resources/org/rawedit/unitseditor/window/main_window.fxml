@@ -9,120 +9,127 @@
 <?import org.rawedit.unitseditor.components.*?>
 <?import org.rawedit.unitseditor.components.editor.*?>
 
-<BorderPane prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
+<VBox fx:id="root" prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
+    <BorderPane fx:id="borderPane" style="-fx-background-radius: 8;" VBox.vgrow="ALWAYS">
+        <top>
+            <MenuBar fx:id="menuBar">
+                <Menu text="%menu.file">
+                    <MenuItem text="%menu.file.new" />
+                    <MenuItem text="%menu.file.open" />
+                    <MenuItem text="%menu.file.open_recent" />
+                    <MenuItem text="%menu.file.close" />
+                    <SeparatorMenuItem />
+                    <MenuItem onAction="#openProgramSettings" text="%menu.file.program_settings" />
+                    <SeparatorMenuItem />
+                    <MenuItem onAction="#closeProgram" text="%menu.file.exit" />
+                    <MenuItem onAction="#openScenicView" text="Debug with ScenicView" />
+                </Menu>
+                <Menu text="Bearbeiten">
+                    <MenuItem text="Ersätze Alle Tags" />
+                    <SeparatorMenuItem />
+                    <MenuItem text="Ziege XML" />
+                    <MenuItem text="Workspace ändern" />
+                    <MenuItem text="Projektildateien ändern" />
+                    <SeparatorMenuItem />
+                    <MenuItem text="Schaden Mods ändern" />
+                    <MenuItem text="Schusszeit ändern" />
+                    <CheckMenuItem selected="true" text="Fähigkeits Schaden mitberechnen" />
+                    <CheckMenuItem selected="true" text="Schaden des Einheiten Hardpoints mitberechnen" />
+                    <MenuItem text="Schaden neu berechnen" />
+                </Menu>
+                <Menu text="Fenster">
+                    <MenuItem text="Modell Zeigen" />
+                    <MenuItem text="Thema" />
+                    <MenuItem text="Lade-Log" />
+                    <MenuItem text="Projektil Verteilung" />
+                    <MenuItem text="Einstellungen" />
+                </Menu>
+                <Menu text="Werkzeuge">
+                    <MenuItem text="Referenzen neu laden" />
+                    <MenuItem text="Bone überprüfung" />
+                    <MenuItem text="Schlacht Simulieren" />
+                    <MenuItem text="Aktuelles Projektil abhängiges Text-Ersätzschema auf Hardpoints anwenden" />
+                    <MenuItem text="Aktuelles Projektil abhängiges Sound-Ersätzschema auf Hardpoints anwenden" />
+                    <MenuItem text="Projektil abhängiges Ersätzschemata auf Hardpoints anwenden" />
+                    <MenuItem text="Projektil abhängiges Ersätzschemata auf alle definierten Hardpoints anwenden" />
+                </Menu>
+                <Menu text="Info">
+                    <MenuItem text="Nach Updates suchen" />
+                    <MenuItem text="Versionsänderungen anzeigen" />
+                    <MenuItem text="Verwendete Bibliotheken" />
+                    <MenuItem text="Über" />
+                </Menu>
+            </MenuBar>
+        </top>
 
-    <top>
-        <MenuBar>
-            <Menu text="%menu.file">
-                <MenuItem text="%menu.file.new" />
-                <MenuItem text="%menu.file.open" />
-                <MenuItem text="%menu.file.open_recent" />
-                <MenuItem text="%menu.file.close" />
-                <SeparatorMenuItem />
-                <MenuItem onAction="#openProgramSettings" text="%menu.file.program_settings" />
-                <SeparatorMenuItem />
-                <MenuItem onAction="#closeProgram" text="%menu.file.exit" />
-                <MenuItem onAction="#openScenicView" text="Debug with ScenicView" />
-            </Menu>
-            <Menu text="Bearbeiten">
-                <MenuItem text="Ersätze Alle Tags" />
-                <SeparatorMenuItem />
-                <MenuItem text="Ziege XML" />
-                <MenuItem text="Workspace ändern" />
-                <MenuItem text="Projektildateien ändern" />
-                <SeparatorMenuItem />
-                <MenuItem text="Schaden Mods ändern" />
-                <MenuItem text="Schusszeit ändern" />
-                <CheckMenuItem selected="true" text="Fähigkeits Schaden mitberechnen" />
-                <CheckMenuItem selected="true" text="Schaden des Einheiten Hardpoints mitberechnen" />
-                <MenuItem text="Schaden neu berechnen" />
-            </Menu>
-            <Menu text="Fenster">
-                <MenuItem text="Modell Zeigen" />
-                <MenuItem text="Thema" />
-                <MenuItem text="Lade-Log" />
-                <MenuItem text="Projektil Verteilung" />
-                <MenuItem text="Einstellungen" />
-            </Menu>
-            <Menu text="Werkzeuge">
-                <MenuItem text="Referenzen neu laden" />
-                <MenuItem text="Bone überprüfung" />
-                <MenuItem text="Schlacht Simulieren" />
-                <MenuItem text="Aktuelles Projektil abhängiges Text-Ersätzschema auf Hardpoints anwenden" />
-                <MenuItem text="Aktuelles Projektil abhängiges Sound-Ersätzschema auf Hardpoints anwenden" />
-                <MenuItem text="Projektil abhängiges Ersätzschemata auf Hardpoints anwenden" />
-                <MenuItem text="Projektil abhängiges Ersätzschemata auf alle definierten Hardpoints anwenden" />
-            </Menu>
-            <Menu text="Info">
-                <MenuItem text="Nach Updates suchen" />
-                <MenuItem text="Versionsänderungen anzeigen" />
-                <MenuItem text="Verwendete Bibliotheken" />
-                <MenuItem text="Über" />
-            </Menu>
-        </MenuBar>
-    </top>
+        <center>
+            <HBox>
+                <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                    <ToggleButton fx:id="projectExplorerButton" onAction="#toggleProjectExplorer" style="-fx-padding: 4px;" styleClass="icon-button">
+                        <graphic>
+                            <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/file-icons/folder/folder-flat.svg" rasteringSize="20">
+                                <effect>
+                                    <ColorAdjust saturation="-1.0" />
+                                </effect>
+                            </SvgImageView>
+                        </graphic>
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </ToggleButton>
+                    <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
 
-    <center>
-        <HBox>
-            <VBox alignment="TOP_CENTER" prefWidth="40.0">
-                <ToggleButton fx:id="projectExplorerButton" onAction="#toggleProjectExplorer" style="-fx-padding: 4px;" styleClass="icon-button">
-                    <graphic>
-                        <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/file-icons/folder/folder-flat.svg" rasteringSize="20">
-                            <effect>
-                                <ColorAdjust saturation="-1.0" />
-                            </effect>
-                        </SvgImageView>
-                    </graphic>
-                    <VBox.margin>
-                        <Insets />
-                    </VBox.margin>
-                </ToggleButton>
-                <HBox.margin>
+                    </VBox>
+                    <HBox.margin>
+                        <Insets top="8.0" />
+                    </HBox.margin>
+                </VBox>
+                <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" styleClass="no-padding" HBox.hgrow="ALWAYS">
+                    <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
+                    <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                </SplitPane>
+                <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                    <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
+                        <graphic>
+                            <ImageView fitHeight="16.0" fitWidth="16.0">
+                                <effect>
+                                    <ColorAdjust saturation="-1.0" />
+                                </effect>
+                                <image>
+                                    <Image url="@../assets/ai_icon.png" />
+                                </image>
+                            </ImageView>
+                        </graphic>
+                        <VBox.margin>
+                            <Insets />
+                        </VBox.margin>
+                    </ToggleButton>
+                    <VBox fx:id="rightSidebar" alignment="TOP_CENTER" spacing="8.0">
+
+                    </VBox>
+                    <HBox.margin>
+                        <Insets top="8.0" />
+                    </HBox.margin>
+                </VBox>
+                <BorderPane.margin>
                     <Insets top="8.0" />
-                </HBox.margin>
-            </VBox>
-            <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" styleClass="no-padding" HBox.hgrow="ALWAYS">
-                <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
-                <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
-            </SplitPane>
-            <VBox alignment="TOP_CENTER" prefWidth="40.0">
-                <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
-                    <graphic>
-                        <ImageView fitHeight="16.0" fitWidth="16.0">
-                            <effect>
-                                <ColorAdjust saturation="-1.0" />
-                            </effect>
-                     <image>
-                        <Image url="@../assets/ai_icon.png" />
-                     </image>
-                        </ImageView>
-                    </graphic>
-                    <VBox.margin>
-                        <Insets />
-                    </VBox.margin>
-                </ToggleButton>
-                <HBox.margin>
-                    <Insets top="8.0" />
-                </HBox.margin>
-            </VBox>
-            <BorderPane.margin>
-                <Insets top="8.0" />
-            </BorderPane.margin>
-        </HBox>
-    </center>
+                </BorderPane.margin>
+            </HBox>
+        </center>
 
-    <bottom>
-        <HBox spacing="8">
-            <Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
-            <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS" />
-            <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS" />
-            <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS" />
-            <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />
-            <ProgressNotificationCenter fx:id="progressCenter" />
-            <styleClass>
-                <String fx:value="status-bar" />
-                <String fx:value="borderless" />
-            </styleClass>
-        </HBox>
-    </bottom>
-</BorderPane>
+        <bottom>
+            <HBox spacing="8" style="-fx-background-radius: 0 0 8 8;">
+                <Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
+                <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS" />
+                <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS" />
+                <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS" />
+                <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />
+                <ProgressNotificationCenter fx:id="progressCenter" />
+                <styleClass>
+                    <String fx:value="status-bar" />
+                    <String fx:value="borderless" />
+                </styleClass>
+            </HBox>
+        </bottom>
+    </BorderPane>
+</VBox>

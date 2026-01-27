@@ -1,6 +1,5 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.renderer;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryUtil;
@@ -9,7 +8,11 @@ import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
 
 /**
- * Verwaltet OpenGL Context (Hidden Window für Offscreen Rendering)
+ * Manages a hidden OpenGL context for offscreen rendering.
+ *
+ * This singleton creates a minimal hidden GLFW window used to initialize
+ * and own an OpenGL context. The context can be made current on demand and
+ * cleaned up when the application shuts down.
  */
 public class GLContext {
     
@@ -28,7 +31,7 @@ public class GLContext {
     }
     
     /**
-     * Initialisiert GLFW und erstellt verstecktes Window
+     * Initializes GLFW and creates a hidden window to own an OpenGL context.
      */
     public void init() {
         if (initialized) return;
@@ -36,32 +39,32 @@ public class GLContext {
         // Error Callback
         GLFWErrorCallback.createPrint(System.err).set();
         
-        // GLFW initialisieren
+        // GLFW initialize
         if (!glfwInit()) {
             throw new IllegalStateException("Unable to initialize GLFW");
         }
         
         // Window Hints
         glfwDefaultWindowHints();
-        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE); // Versteckt!
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE); // Hidden!
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
         
-        // Verstecktes Window erstellen (1x1 pixel)
+        // Create hidden window (1x1 pixel)
         window = glfwCreateWindow(1, 1, "Hidden OpenGL Context", MemoryUtil.NULL, MemoryUtil.NULL);
         
         if (window == MemoryUtil.NULL) {
             throw new RuntimeException("Failed to create GLFW window");
         }
         
-        // Context current machen
+        // Make context current
         glfwMakeContextCurrent(window);
         
         // VSync (optional)
-        glfwSwapInterval(0); // 0 = Aus, 1 = An
-        
+        glfwSwapInterval(0); // 0 = Off, 1 = On
+
         // OpenGL Capabilities
         GL.createCapabilities();
         
@@ -72,7 +75,8 @@ public class GLContext {
     }
     
     /**
-     * Macht Context current (wichtig für Multi-Threading)
+     * Makes this context current on the calling thread (useful for
+     * multi-threaded rendering where contexts must be switched).
      */
     public void makeCurrent() {
         if (window != MemoryUtil.NULL) {
@@ -81,7 +85,7 @@ public class GLContext {
     }
     
     /**
-     * Cleanup
+     * Cleanup GLFW window and terminate the library.
      */
     public void cleanup() {
         if (window != MemoryUtil.NULL) {

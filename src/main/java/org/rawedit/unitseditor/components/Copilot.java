@@ -229,6 +229,8 @@ public class Copilot extends StackPane {
         for (Chat chat : chatStorage.getChats()) {
             this.addChatHistoryItem(chat);
         }
+
+        chatNameLabel.setText("History");
     }
 
     /**

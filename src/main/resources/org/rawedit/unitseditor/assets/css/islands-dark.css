@@ -2160,6 +2160,18 @@
     -fx-background-color: -color-panel-gray; /* Corner between scrollbars */
 }
 
+.scroll-pane.no-contrast {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 10px;
+}
+
+.scroll-pane.no-contrast .viewport {
+    -fx-background-color: transparent;
+}
+
 /* ================================================================================
    Status Bar
    ================================================================================

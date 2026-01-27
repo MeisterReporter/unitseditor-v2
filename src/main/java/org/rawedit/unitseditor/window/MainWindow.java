@@ -3,27 +3,40 @@ package org.rawedit.unitseditor.window;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.Copilot;
+import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
 import org.rawedit.unitseditor.components.ProjectExplorer;
+import org.rawedit.unitseditor.components.SvgImageView;
 import org.rawedit.unitseditor.components.editor.EditorArea;
 import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.SidebarItem;
 import org.scenicview.ScenicView;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.Queue;
 
 public class MainWindow extends BaseWindow {
@@ -36,11 +49,25 @@ public class MainWindow extends BaseWindow {
 
     private static final int DIVIDER_RECALIBRATION_DELAY = 50;
 
+    private final HashMap<ToggleButton, SidebarItem> editorSidebarItems = new HashMap<>();
+
+    @FXML
+    private VBox root;
+    private IslandsTitleBar titleBar;
+
+    @FXML
+    private BorderPane borderPane;
+    @FXML
+    private MenuBar menuBar;
+
     @FXML
     private SplitPane main;
     // Left Side Panel
     @FXML
+    private VBox leftSidebar;
+    @FXML
     private ToggleButton projectExplorerButton;
+    private Node leftPanel;
     // Main Window
     @FXML
     private ProjectExplorer projectExplorer;
@@ -48,7 +75,10 @@ public class MainWindow extends BaseWindow {
     private Copilot copilot;
     // Right Side Panel
     @FXML
+    private VBox rightSidebar;
+    @FXML
     private ToggleButton copilotButton;
+    private Node rightPanel;
     // Status Bar
     @FXML
     private ProgressNotificationCenter progressCenter;
@@ -66,6 +96,28 @@ public class MainWindow extends BaseWindow {
     @Override
     public void windowOpened() {
         super.windowOpened();
+        // Setup resize handler and title bar
+        ResizeHandler resizeHandler = new ResizeHandler(stage, (Region) scene.getRoot(), 1280, 720, Double.MAX_VALUE,
+                Double.MAX_VALUE);
+        resizeHandler.setEnableDrag(false);
+        resizeHandler.install();
+        borderPane.setTop(null); // Move MenuBar out of BorderPane to allow custom title bar
+        titleBar = new IslandsTitleBar.Builder(root, stage)
+                .setTitle(Instance.project.name())
+                .enableMaximize(true)
+                .setCustomContent(createTitleBarContent())
+                .install();
+        root.setStyle("-fx-background-radius: 8px");
+        titleBar.updateCloseButtonCorner(8);
+        stage.maximizedProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal) {
+                root.setStyle("-fx-background-radius: 0px");
+                titleBar.updateCloseButtonCorner(0);
+            } else {
+                root.setStyle("-fx-background-radius: 8px");
+                titleBar.updateCloseButtonCorner(8);
+            }
+        });
         // Initialize Instance
         Instance.loadResources();
         Instance.addOpenEditorListener(this::openEditor);
@@ -75,6 +127,7 @@ public class MainWindow extends BaseWindow {
         projectExplorer.setContextMenuSupplier(this::createProjectExplorerContextMenu);
         projectExplorer.setOnFileDoubleClicked(this::openFile);
         projectExplorerButton.setSelected(projectExplorer.isVisible());
+        leftPanel = projectExplorer;
         copilot = new Copilot();
         copilot.setVisible(false);
         stage.setOnCloseRequest(windowEvent -> {
@@ -93,8 +146,10 @@ public class MainWindow extends BaseWindow {
             }
             default -> null;
         };
-        if (editor != null)
+        if (editor != null) {
             tabPane.addEditor(editor);
+            addSidePanels(editor);
+        }
     }
 
     private void openEditor(File file, Integer[] lineColumn) {
@@ -107,7 +162,49 @@ public class MainWindow extends BaseWindow {
                 int column = lineColumn.length > 1 ? lineColumn[1] : 0;
                 editor.gotoLineColumn(line, column);
             }
+            addSidePanels(editor);
         }
+    }
+
+    private void addSidePanels(Editor editor) {
+        leftSidebar.getChildren().clear();
+        rightSidebar.getChildren().clear();
+        for (SidebarItem item : editor.sidebarItems()) {
+            System.out.println(item);
+            if (item.side() == SidebarItem.LEFT) {
+                ToggleButton b = item.button();
+                b.setOnAction(this::toggleEditorButton);
+                leftSidebar.getChildren().add(b);
+                editorSidebarItems.put(b, item);
+            } else {
+                ToggleButton b = item.button();
+                b.setOnAction(this::toggleEditorButton);
+                rightSidebar.getChildren().add(b);
+                editorSidebarItems.put(b, item);
+            }
+        }
+    }
+
+    private Node[] createTitleBarContent() {
+        HBox spacer = new HBox();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button settingsButton = new Button();
+        settingsButton.getStyleClass().add("icon-button");
+        SvgImageView svg = new SvgImageView();
+        svg.setPath("/org/rawedit/unitseditor/assets/icons/settings.svg");
+        svg.setFitWidth(20);
+        svg.setFitHeight(20);
+        svg.setOpacity(0.66);
+        settingsButton.setGraphic(svg);
+        settingsButton.setStyle("-fx-padding: 4px");
+        settingsButton.setOnAction(this::openProgramSettings);
+
+        return new Node[] {
+                menuBar,
+                spacer,
+                settingsButton
+        };
     }
 
     // -----------------
@@ -116,31 +213,7 @@ public class MainWindow extends BaseWindow {
 
     @FXML
     private void collapseProjectExplorer(ActionEvent actionEvent) {
-        boolean visible = projectExplorer.isVisible();
-        if (visible) {
-            double pos;
-            if (main.getDividerPositions().length > 1) pos = main.getDividerPositions()[1];
-            else {
-                pos = -1;
-            }
-            main.setDividerPosition(0, 0.0);
-            main.getItems().removeFirst();
-            if (pos >= 0) {
-                new Thread(() -> {
-                    try {
-                        Thread.sleep(DIVIDER_RECALIBRATION_DELAY);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
-                    Platform.runLater(() -> main.setDividerPosition(0, pos));
-                }).start();
-            }
-        } else {
-            main.getItems().addFirst(projectExplorer);
-            main.setDividerPosition(0, 0.3);
-        }
-        projectExplorer.setVisible(!visible);
-        projectExplorerButton.setSelected(!visible);
+        openLeftPanel(projectExplorerButton, projectExplorer);
     }
 
     @FXML
@@ -151,11 +224,85 @@ public class MainWindow extends BaseWindow {
     @FXML
     private void toggleCopilot() {
         // Open/Close copilot window here
-        boolean visible = copilot.isVisible();
-        if (visible) {
+        openRightPanel(copilotButton, copilot);
+    }
+
+    private void toggleEditorButton(ActionEvent actionEvent) {
+        ToggleButton b = (ToggleButton) actionEvent.getSource();
+        SidebarItem item = editorSidebarItems.get(b);
+        if (item.side() == SidebarItem.LEFT) {
+            openLeftPanel(item.button(), item.content());
+        } else {
+            openRightPanel(item.button(), item.content());
+        }
+    }
+
+    /**
+     * Toggles a panel on the left side of the view. It considers the state of the panel. And swaps panels if required.
+     *
+     * @param trigger The trigger the panel was opened with
+     * @param content The content to open, can be null to close regardless of the state.
+     */
+    private void openLeftPanel(ToggleButton trigger, Node content) {
+        boolean same = leftPanel == content;
+        // Remove Panel if panel is Visible
+        if (leftPanel != null && leftPanel.isVisible()) {
+            double pos;
+            if (main.getDividerPositions().length > 1) pos = main.getDividerPositions()[1];
+            else {
+                pos = -1;
+            }
+            main.setDividerPosition(0, 0.0);
+            main.getItems().remove(leftPanel);
+            if (pos >= 0) {
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(DIVIDER_RECALIBRATION_DELAY);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                    Platform.runLater(() -> main.setDividerPosition(0, pos));
+                }).start();
+            }
+            leftPanel.setVisible(false);
+            leftPanel = null;
+            trigger.setSelected(false);
+        }
+        // Add Panel if references differ
+        if (content != null && !same) {
+            main.getItems().addFirst(content);
+            main.setDividerPosition(0, 0.3);
+            leftPanel = content;
+            leftPanel.setVisible(true);
+            trigger.setSelected(true);
+        }
+        // Deselect Buttons
+        for (Node n : projectExplorerButton.getParent().getChildrenUnmodifiable()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
+        for (Node n : leftSidebar.getChildren()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
+    }
+
+    /**
+     * Toggles a panel on the right side of the view. It considers the state of the panel. And swaps panels if
+     * required.
+     *
+     * @param trigger The trigger the panel was opened with
+     * @param content The content to open, can be null to close regardless of the state.
+     */
+    private void openRightPanel(ToggleButton trigger, Node content) {
+        boolean same = rightPanel == content;
+        // Remove Panel if panel is Visible
+        if (rightPanel != null && rightPanel.isVisible()) {
             double zeroDivider = main.getDividerPositions()[0];
             main.setDividerPosition(1, 1.0);
-            main.getItems().removeLast();
+            main.getItems().remove(rightPanel);
             new Thread(() -> {
                 try {
                     Thread.sleep(DIVIDER_RECALIBRATION_DELAY);
@@ -164,17 +311,44 @@ public class MainWindow extends BaseWindow {
                 }
                 Platform.runLater(() -> main.setDividerPosition(0, zeroDivider));
             }).start();
-        } else {
-            main.getItems().addLast(copilot);
-            main.setDividerPosition(1, 0.7);
+            rightPanel.setVisible(false);
+            rightPanel = null;
+            trigger.setSelected(false);
         }
-        copilot.setVisible(!visible);
-        copilotButton.setSelected(!visible);
+        // Add Panel if references differ
+        if (content != null && !same) {
+            main.getItems().addLast(content);
+            main.setDividerPosition(1, 0.7);
+            rightPanel = content;
+            rightPanel.setVisible(true);
+            trigger.setSelected(true);
+        }
+        // Deselect Buttons
+        for (Node n : copilotButton.getParent().getChildrenUnmodifiable()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
+        for (Node n : rightSidebar.getChildren()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
     }
 
     @FXML
-    private void openProgramSettings() {
-        // TODO: Open program settings window here
+    private void openProgramSettings(ActionEvent evt) {
+        ProgramSettingsWindow window = (ProgramSettingsWindow) new WindowBuilder()
+                .setLayoutFile(ProgramSettingsWindow.LAYOUT)
+                .setTitle(ProgramSettingsWindow.TITLE)
+                .setResourceBundle(ProgramSettingsWindow.BUNDLE)
+                .setCustomTitleBar(true)
+                .setMinHeight(460).setMinWidth(600)
+                .create();
+        window.setOnSettingsChanged(() -> {
+            // Update Components after settings change
+            copilot.updateLargeLanguageModel();
+        });
     }
 
     @FXML
@@ -234,6 +408,9 @@ public class MainWindow extends BaseWindow {
     private void openFile(File file) {
         if (!file.exists() || file.isDirectory()) return;
         System.out.println("Opening file: " + file.getAbsolutePath());
-        tabPane.openFile(file);
+        Editor editor = tabPane.openFile(file);
+        if (editor != null) {
+            addSidePanels(editor);
+        }
     }
 }

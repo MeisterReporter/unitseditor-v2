@@ -14,7 +14,7 @@ import java.util.Scanner;
 public class AiTest {
 
     public static void main(String[] args) {
-        Ollama.Builder builder = (Ollama.Builder) LanguageModelFactory.of(ModelProvider.OLLAMA, LargeLanguageModels.QWEN);
+        Ollama.Builder builder = (Ollama.Builder) LanguageModelFactory.of(ModelProvider.OLLAMA, LargeLanguageModels.LOCAL);
         assert builder != null;
         Ollama ollama = builder
                 // uses streaming

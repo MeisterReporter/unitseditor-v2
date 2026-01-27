@@ -3,6 +3,7 @@ package org.rawedit.unitseditor;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import org.rawedit.javafx.window.WindowBuilder;
+import org.rawedit.unitseditor.os.DesktopEntryManager;
 import org.rawedit.unitseditor.window.SplashWindow;
 
 public class UnitsEditorApplication extends Application {
@@ -17,7 +18,16 @@ public class UnitsEditorApplication extends Application {
         DialogBuilder.DEFAULT_CSS = fullPath;*/
         // Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
 
-        WindowBuilder.ICON_PATH = "/org/rawedit/unitseditor/assets/logo.png";
+        DesktopEntryManager.APP_NAME = "Units Editor IDE";
+        DesktopEntryManager.APP_ID = "org.rawedit.unitseditor.UnitsEditorApplication";
+        DesktopEntryManager.APP_ICON = "/org/rawedit/unitseditor/assets/logo.png";
+        // Linux Only:
+        DesktopEntryManager.createDesktopEntry();
+        if (DesktopEntryManager.isLinux()) {
+            System.setProperty("glass.gtk.wmClass", DesktopEntryManager.APP_ID);
+        }
+
+        WindowBuilder.ICON_PATH = DesktopEntryManager.APP_ICON;
         new WindowBuilder()
                 .setLayoutFile(SplashWindow.LAYOUT)
                 .setTitle(SplashWindow.TITLE)

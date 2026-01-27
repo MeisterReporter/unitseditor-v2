@@ -1,7 +1,7 @@
 package org.antlr.lua;
 
-import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.ANTLRErrorListener;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.Lexer;
 
 public abstract class LuaLexerBase extends Lexer {
