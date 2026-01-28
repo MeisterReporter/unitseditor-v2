@@ -73,9 +73,9 @@
                                 </effect>
                             </SvgImageView>
                         </graphic>
-                        <VBox.margin>
-                            <Insets />
-                        </VBox.margin>
+                        <tooltip>
+                            <Tooltip text="%sidebar.project" />
+                        </tooltip>
                     </ToggleButton>
                     <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
 
@@ -100,9 +100,17 @@
                                 </image>
                             </ImageView>
                         </graphic>
-                        <VBox.margin>
-                            <Insets />
-                        </VBox.margin>
+                        <tooltip>
+                            <Tooltip text="%sidebar.copilot" />
+                        </tooltip>
+                    </ToggleButton>
+                    <ToggleButton fx:id="monitorButton" onAction="#toggleMonitor" style="-fx-padding: 4px;" styleClass="icon-button">
+                        <graphic>
+                            <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/monitor_heart.svg" />
+                        </graphic>
+                        <tooltip>
+                            <Tooltip text="%sidebar.system_monitor" />
+                        </tooltip>
                     </ToggleButton>
                     <VBox fx:id="rightSidebar" alignment="TOP_CENTER" spacing="8.0">
 

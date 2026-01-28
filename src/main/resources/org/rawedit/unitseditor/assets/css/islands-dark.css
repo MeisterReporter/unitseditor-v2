@@ -2642,3 +2642,43 @@
     -fx-background-radius: 8px;
     -fx-padding: 8px;
 }
+
+/* ================================================================================
+   CHARTS
+   ================================================================================ */
+
+.plot-content {
+
+}
+
+.default-color0.chart-series-line {
+    -fx-stroke: -color-accent-blue;
+}
+
+.default-color1.chart-series-line {
+    -fx-stroke: #f09f35;
+}
+
+.default-color2.chart-series-line {
+    -fx-stroke: #bb35f0;
+}
+
+.chart-alternative-column-fill,
+.chart-alternative-row-fill {
+    -fx-stroke: -color-panel-gray;
+}
+
+.chart-vertical-grid-lines,
+.chart-horizontal-grid-lines {
+    -fx-stroke: -color-scrollbar-hover;
+}
+
+.chart-vertical-zero-line,
+.chart-horizontal-zero-line {
+    -fx-stroke: -color-scrollbar-hover;
+}
+
+.axis-tick-mark,
+.axis-minor-tick-mark {
+    -fx-stroke: -color-scrollbar-hover;
+}

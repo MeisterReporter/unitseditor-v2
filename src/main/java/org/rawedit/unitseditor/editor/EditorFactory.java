@@ -9,6 +9,7 @@ import org.rawedit.unitseditor.components.editors.MTDEditor;
 import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.components.editors.UnitEditor;
 import org.rawedit.unitseditor.components.editors.XMLEditor;
+import org.rawedit.unitseditor.unit.UnitParser;
 
 import java.io.File;
 import java.io.IOException;
@@ -39,7 +40,7 @@ public final class EditorFactory {
             editor = switch (ext.toLowerCase()) {
                 case "xml" -> {
                     // TODO: Check if the file is a game unit file
-                    boolean isUnitFile = false;
+                    boolean isUnitFile = UnitParser.isUnitFile(file);
                     yield isUnitFile ? new UnitEditor() : new XMLEditor();
                 }
                 case "lua" -> new LuaEditor();

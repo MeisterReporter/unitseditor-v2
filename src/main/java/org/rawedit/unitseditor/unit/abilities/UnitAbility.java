@@ -1,10 +1,11 @@
 package org.rawedit.unitseditor.unit.abilities;
 
 import org.rawedit.unitseditor.Globals;
+import org.rawedit.unitseditor.global.Tags;
 
 import java.util.HashMap;
 
-public class UnitAbilityData {
+public class UnitAbility {
 
     public static final int EMPTY = Globals.EMPTY;
     private boolean disableMovement = false;
@@ -15,7 +16,8 @@ public class UnitAbilityData {
     private String activatedAbilityName = "";
     private HashMap<String, Double> modMultiplier = new HashMap<>();
     private Ability activatedAbility = null;
-    public UnitAbilityData() {
+
+    public UnitAbility() {
 
     }
 
@@ -23,7 +25,8 @@ public class UnitAbilityData {
         double damage = 0;
         if (type.equals(TYPES.SUPER_LASER.toString()) || type.equals(TYPES.ENERGY_WEAPON.toString())) {
             if (activatedAbility != null) {
-                damage = activatedAbility.getDamagePerFrame() * activatedAbility.getFireFrame();
+                damage = activatedAbility.getTag(Tags.DAMAGE_PER_FRAME, Double.class)
+                        * activatedAbility.getTag(Tags.FIRE_FRAME, Double.class);
             }
         }
         return damage;

@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.renderer;
 
+import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -24,15 +25,20 @@ public class Framebuffer {
     private int height;
     
     private ByteBuffer pixelBuffer;
-    
+
+    private boolean ready = false;
+    private boolean memoryFreed = true;
+
     public Framebuffer(int width, int height) {
         this.width = width;
         this.height = height;
         
         // Pixel Buffer for transfer to JavaFX
-        pixelBuffer = MemoryUtil.memAlloc(width * height * 4); // RGBA
-        
+        pixelBuffer = BufferUtils.createByteBuffer(width * height * 4); // RGBA
+        memoryFreed = false;
+
         create();
+        ready = true;
     }
     
     private void create() {
@@ -103,17 +109,24 @@ public class Framebuffer {
      */
     public void resize(int newWidth, int newHeight) {
         if (newWidth == width && newHeight == height) return;
+        ready = false;
         
         cleanup();
         
         this.width = newWidth;
         this.height = newHeight;
-        
+
+        if (!memoryFreed) {
+            // Skip memory free for now, because it may crash the application when the window gets resized rapidly.
+            // MemoryUtil.memFree(pixelBuffer);
+            memoryFreed = true;
+        }
         // Reallocate pixel buffer
-        MemoryUtil.memFree(pixelBuffer);
-        pixelBuffer = MemoryUtil.memAlloc(width * height * 4);
+        pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
+        memoryFreed = false;
         
         create();
+        ready = true;
     }
     
     /**
@@ -138,7 +151,8 @@ public class Framebuffer {
     public void dispose() {
         cleanup();
         if (pixelBuffer != null) {
-            MemoryUtil.memFree(pixelBuffer);
+            // System.out.println("Freeing pixel buffer memory");
+            // MemoryUtil.memFree(pixelBuffer);
         }
     }
     
@@ -148,5 +162,9 @@ public class Framebuffer {
     
     public int getHeight() {
         return height;
+    }
+
+    public boolean isReady() {
+        return ready;
     }
 }

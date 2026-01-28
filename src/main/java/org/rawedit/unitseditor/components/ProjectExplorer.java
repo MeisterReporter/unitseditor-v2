@@ -148,6 +148,9 @@ public class ProjectExplorer extends VBox {
         showSearchBar.addListener((obs, oldVal, newVal) -> {
             searchContainer.setManaged(newVal);
             searchContainer.setVisible(newVal);
+            if (newVal) {
+                searchField.requestFocus();
+            }
         });
         searchContainer.setManaged(showSearchBar.get());
         searchContainer.setVisible(showSearchBar.get());

@@ -315,6 +315,7 @@ public class XMLEditor extends AnchorPane implements Editor {
     // ----------------
 
     private void showDocumentation(MouseEvent e) {
+        if (!isVisible()) return;
         try {
             int index = codeArea.hit(e.getX(), e.getY()).getInsertionIndex();
             if (index < 0 || index == lastDocPos || docPopup != null) return;
@@ -1007,7 +1008,7 @@ public class XMLEditor extends AnchorPane implements Editor {
                 throw new RuntimeException(e);
             }
             Platform.runLater(() -> {
-                codeArea.moveTo(initialLine, initialColumn);
+                codeArea.moveTo(initialLine, Math.max(initialColumn, 0));
                 codeArea.requestFollowCaret();
                 codeArea.requestFocus();
                 initialLine = initialColumn = -1;

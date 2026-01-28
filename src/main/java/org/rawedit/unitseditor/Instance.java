@@ -22,6 +22,7 @@ import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.petroglyph.files.mtd.MegaTextureDirectory;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.unit.UnitType;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.rawedit.unitseditor.util.file.FileWatcher;
 import org.xml.sax.Attributes;
@@ -38,6 +39,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.WatchEvent;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +78,9 @@ public class Instance {
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new HashMap<>();
 
     private static volatile Map<File, Map<String, List<IdentifierEntry>>> identifierEntries = new HashMap<>();
+    private static volatile Map<String, List<File>> unitIdentifierEntries = new HashMap<>();
+    private static volatile Map<String, List<File>> hardpointIdentifierEntries = new HashMap<>();
+    private static volatile Map<String, List<File>> projectileIdentifierEntries = new HashMap<>();
 
     public static final Tika tika = new Tika();
 
@@ -150,8 +155,8 @@ public class Instance {
     /**
      * Adds a listener that is called when an editor should be opened.
      * <p>
-     * The listener should receive a file and an int array.
-     * The int array contains the line at index 0 and the column at index 1, both are optional.
+     * The listener should receive a file and an int array. The int array contains the line at index 0 and the column at
+     * index 1, both are optional.
      *
      * @param listener The listener to add.
      */
@@ -277,7 +282,8 @@ public class Instance {
             List<IdentifierEntry> found = byFile.get(careAboutCase ? identifier : identifier.toLowerCase());
             if (found != null) return found;
         }
-        log.debug("Lookup for identifier '" + identifier + "' in file took " + (System.currentTimeMillis() - ms) + "ms.");
+        log.debug(
+                "Lookup for identifier '" + identifier + "' in file took " + (System.currentTimeMillis() - ms) + "ms.");
         return new ArrayList<>();
     }
 
@@ -285,6 +291,15 @@ public class Instance {
         // Remove old entries
         for (File file : filesToUpdate) {
             identifierEntries.remove(file);
+            for (String key : unitIdentifierEntries.keySet()) {
+                unitIdentifierEntries.get(key).remove(file);
+            }
+            for (String key : hardpointIdentifierEntries.keySet()) {
+                hardpointIdentifierEntries.get(key).remove(file);
+            }
+            for (String key : projectileIdentifierEntries.keySet()) {
+                projectileIdentifierEntries.get(key).remove(file);
+            }
         }
         // Load new entries
         ArrayList<IdentifierEntry> newEntries = loadIdentifierEntries(filesToUpdate, callback);
@@ -323,11 +338,40 @@ public class Instance {
                         }
 
                         @Override
-                        public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+                        public void startElement(String uri, String localName, String qName, Attributes attributes) {
                             String name = attributes.getValue("Name");
                             if (name != null) {
+                                // Add Identifier to global entries
                                 int line = locator != null ? locator.getLineNumber() : -1;
                                 entries.add(new IdentifierEntry(name, line, file, shouldFileTypeCareAboutCase("xml")));
+                                // Add Unit Name identifier to unit identifier for faster lookups
+                                if (UnitType.isType(localName)) {
+                                    if (unitIdentifierEntries.containsKey(name)) {
+                                        unitIdentifierEntries.get(name).add(file);
+                                    } else {
+                                        List<File> fileList = new ArrayList<>();
+                                        fileList.add(file);
+                                        unitIdentifierEntries.put(name, fileList);
+                                    }
+                                } else if (localName.equalsIgnoreCase(Tags.HARDPOINT)) {
+                                    // Add hardpoint identifiers to hardpoint identifier for faster lookups
+                                    if (hardpointIdentifierEntries.containsKey(name)) {
+                                        hardpointIdentifierEntries.get(name).add(file);
+                                    } else {
+                                        List<File> fileList = new ArrayList<>();
+                                        fileList.add(file);
+                                        hardpointIdentifierEntries.put(name, fileList);
+                                    }
+                                } else if (localName.equalsIgnoreCase(Tags.PROJECTILE)) {
+                                    // Add projectile identifiers to projectile identifier for faster lookups
+                                    if (projectileIdentifierEntries.containsKey(name)) {
+                                        projectileIdentifierEntries.get(name).add(file);
+                                    } else {
+                                        List<File> fileList = new ArrayList<>();
+                                        fileList.add(file);
+                                        projectileIdentifierEntries.put(name, fileList);
+                                    }
+                                }
                             }
                         }
                     };
@@ -356,7 +400,8 @@ public class Instance {
                     }
                 }
             } else if (extension.equalsIgnoreCase("lua")) {
-                String name = file.getName().replace(".%s".formatted(FilenameUtils.getExtension(file.getAbsolutePath())), "");
+                String name = file.getName()
+                        .replace(".%s".formatted(FilenameUtils.getExtension(file.getAbsolutePath())), "");
                 entries.add(new IdentifierEntry(
                         name,
                         -1, file, shouldFileTypeCareAboutCase("lua")
@@ -393,6 +438,18 @@ public class Instance {
         }
         identifierEntries.clear();
         identifierEntries = idx;
+    }
+
+    // ------------------------
+    // Fast Indexing Methods --
+    // ------------------------
+
+    public static List<File> lookupUnitIdentifier(String unitName) {
+        return unitIdentifierEntries.getOrDefault(unitName, Collections.emptyList());
+    }
+
+    public static List<File> lookupHardpointIdentifier(String hardpointName) {
+        return hardpointIdentifierEntries.getOrDefault(hardpointName, Collections.emptyList());
     }
 
     // -------------------------

@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.image.ImageView;
@@ -100,6 +101,8 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     private int width = 800;
     private int height = 600;
 
+    private boolean isResizing = false;
+
     // Mouse Input
     private double lastMouseX;
     private double lastMouseY;
@@ -148,6 +151,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         svg.setFitHeight(16);
         svg.setPath("/org/rawedit/unitseditor/assets/icons/info.svg");
         button.setGraphic(svg);
+        button.setTooltip(new Tooltip("Info"));
 
         VBox box = new VBox();
         HBox hbox = new HBox();
@@ -291,6 +295,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
 
     private void handleResize() {
         if (getWidth() > 0 && getHeight() > 0) {
+            isResizing = true;
             rendererSetup = new CountDownLatch(1);
             int newWidth = (int) getWidth();
             int newHeight = (int) getHeight();
@@ -299,14 +304,17 @@ public class AlamoObjectViewer extends StackPane implements Editor {
                 width = newWidth;
                 height = newHeight;
 
+                buffer.resize(width, height);
+                renderer.resize(width, height);
                 Platform.runLater(() -> {
-                    buffer.resize(width, height);
-                    renderer.resize(width, height);
                     renderTarget = new WritableImage(width, height);
                     imageView.setImage(renderTarget);
+                    rendererSetup.countDown();
+                    isResizing = false;
                 });
+            } else {
+                isResizing = false;
             }
-            rendererSetup.countDown();
         }
     }
 
@@ -314,7 +322,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         renderLoop = new AnimationTimer() {
             @Override
             public void handle(long now) {
-                if (now - lastFrameTime >= frameDelay) {
+                if (now - lastFrameTime >= frameDelay && !isResizing) {
                     renderFrame();
                     renderer.increaseTime(now - lastFrameTime);
                     lastFrameTime = now;
@@ -325,7 +333,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     }
 
     private void renderFrame() {
-        if (buffer == null || renderer == null) return;
+        if (buffer == null || !buffer.isReady() || renderer == null) return;
 
         // OpenGL Rendering
         GLContext.getInstance().makeCurrent();
@@ -338,7 +346,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
         ByteBuffer pixels = buffer.readPixels();
 
         Platform.runLater(() -> {
-            if (renderTarget != null) {
+            if (renderTarget != null && buffer.getWidth() * buffer.getHeight() * 4 <= pixels.limit()) {
                 renderTarget.getPixelWriter().setPixels(
                         0, 0,
                         buffer.getWidth(),

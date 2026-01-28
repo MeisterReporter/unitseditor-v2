@@ -10,6 +10,7 @@ import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
@@ -27,6 +28,7 @@ import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
 import org.rawedit.unitseditor.components.ProjectExplorer;
 import org.rawedit.unitseditor.components.SvgImageView;
+import org.rawedit.unitseditor.components.SystemMonitorComponent;
 import org.rawedit.unitseditor.components.editor.EditorArea;
 import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.components.editors.TextEditor;
@@ -73,11 +75,14 @@ public class MainWindow extends BaseWindow {
     private ProjectExplorer projectExplorer;
     @FXML
     private Copilot copilot;
+    private SystemMonitorComponent systemMonitor;
     // Right Side Panel
     @FXML
     private VBox rightSidebar;
     @FXML
     private ToggleButton copilotButton;
+    @FXML
+    private ToggleButton monitorButton;
     private Node rightPanel;
     // Status Bar
     @FXML
@@ -130,7 +135,15 @@ public class MainWindow extends BaseWindow {
         leftPanel = projectExplorer;
         copilot = new Copilot();
         copilot.setVisible(false);
-        stage.setOnCloseRequest(windowEvent -> {
+        systemMonitor = new SystemMonitorComponent();
+        systemMonitor.setVisible(false);
+        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal instanceof EditorTab tab) {
+                addSidePanels(tab.getEditor());
+            }
+        });
+        setOnCloseEvent(event -> {
+            systemMonitor.dispose();
             tabPane.closeAll();
             if (Instance.fileWatcher != null)
                 Instance.fileWatcher.stop();
@@ -169,18 +182,18 @@ public class MainWindow extends BaseWindow {
     private void addSidePanels(Editor editor) {
         leftSidebar.getChildren().clear();
         rightSidebar.getChildren().clear();
+        editorSidebarItems.clear();
         for (SidebarItem item : editor.sidebarItems()) {
-            System.out.println(item);
+            ToggleButton b = item.button();
+            if (b.getTooltip() == null) {
+                b.setTooltip(new Tooltip(editor.getClass().getSimpleName()));
+            }
+            b.setOnAction(this::toggleEditorButton);
+            editorSidebarItems.put(b, item);
             if (item.side() == SidebarItem.LEFT) {
-                ToggleButton b = item.button();
-                b.setOnAction(this::toggleEditorButton);
                 leftSidebar.getChildren().add(b);
-                editorSidebarItems.put(b, item);
             } else {
-                ToggleButton b = item.button();
-                b.setOnAction(this::toggleEditorButton);
                 rightSidebar.getChildren().add(b);
-                editorSidebarItems.put(b, item);
             }
         }
     }
@@ -200,7 +213,7 @@ public class MainWindow extends BaseWindow {
         settingsButton.setStyle("-fx-padding: 4px");
         settingsButton.setOnAction(this::openProgramSettings);
 
-        return new Node[] {
+        return new Node[]{
                 menuBar,
                 spacer,
                 settingsButton
@@ -225,6 +238,11 @@ public class MainWindow extends BaseWindow {
     private void toggleCopilot() {
         // Open/Close copilot window here
         openRightPanel(copilotButton, copilot);
+    }
+
+    @FXML
+    private void toggleMonitor() {
+        openRightPanel(monitorButton, systemMonitor);
     }
 
     private void toggleEditorButton(ActionEvent actionEvent) {

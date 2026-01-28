@@ -116,6 +116,7 @@ public class GLMesh {
             return vboId;
         } finally {
             if (buffer != null) {
+                System.out.println("Freeing VBO FloatBuffer memory");
                 MemoryUtil.memFree(buffer);
             }
         }
@@ -140,6 +141,7 @@ public class GLMesh {
             return eboId;
         } finally {
             if (buffer != null) {
+                System.out.println("Freeing EBO IntBuffer memory");
                 MemoryUtil.memFree(buffer);
             }
         }
