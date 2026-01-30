@@ -1,23 +1,38 @@
 package org.rawedit.unitseditor.components.editors;
 
+import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tab;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.global.Tags;
+import org.rawedit.unitseditor.global.UnitCategory;
+import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitParser;
 import org.w3c.dom.Element;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
@@ -37,8 +52,38 @@ public class UnitEditor extends HBox implements Editor {
     @FXML
     private Tab tabGUI;
     private Pane pageCurrent;
+    // General
     @FXML
     private VBox pageGeneral;
+    @FXML
+    private TextField inputName;
+    @FXML
+    private ComboBox<String> inputUnitClass;
+    @FXML
+    private ComboBox<String> inputAffiliation;
+    @FXML
+    private ComboBox<String> textLanguage;
+    @FXML
+    private ComboBox<String> inputTextId;
+    @FXML
+    private TextArea displayTextId;
+    @FXML
+    private ComboBox<String> inputEncyclopediaText;
+    @FXML
+    private TextArea displayEncyclopediaText;
+    @FXML
+    private ComboBox<String> inputEncyclopediaUnitClass;
+    @FXML
+    private TextArea displayEncyclopediaUnitClass;
+    @FXML
+    private Label displayModelName;
+    @FXML
+    private Spinner<Double> inputScaleFactor;
+    @FXML
+    private ComboBox<String> inputIconName;
+    @FXML
+    private ImageView displayIconName;
+    // Stats
     @FXML
     private VBox pageStats;
     @FXML
@@ -82,10 +127,10 @@ public class UnitEditor extends HBox implements Editor {
             HBox root = loader.load();
             getChildren().setAll(root.getChildren());
             getStyleClass().setAll(root.getStyleClass());
-            this.setMinWidth(0);
+            this.setMinWidth(100);
             this.setMinHeight(0);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to load Copilot.fxml", e);
+            throw new RuntimeException("Failed to load UnitEditor.fxml", e);
         }
     }
 
@@ -210,7 +255,52 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     private void loadGeneralPage(Unit unit) {
-
+        inputName.setText(unit.getName());
+        inputUnitClass.getItems().clear();
+        inputUnitClass.getItems().addAll(UnitCategory.categories);
+        for (String category : UnitCategory.categories) {
+            if (category.equalsIgnoreCase(unit.getUnitCategory())) {
+                inputUnitClass.getSelectionModel().select(category);
+                break;
+            }
+        }
+        inputAffiliation.getItems().clear();
+        inputAffiliation.getItems().addAll(Instance.listFactionIdentifiers());
+        inputAffiliation.getSelectionModel().select(unit.getTag(Tags.AFFILIATION, String.class));
+        // Text
+        textLanguage.getItems().clear();
+        textLanguage.getItems().addAll(Instance.getLanguageCollection().getLanguages());
+        textLanguage.getSelectionModel().select(0);
+        inputTextId.getItems().clear();
+        DATKeyRecord[] records = Instance.getLanguageCollection().getKeys(textLanguage.getValue());
+        inputTextId.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
+        inputTextId.setValue(unit.getTag(Tags.TEXT_ID, String.class));
+        displayTextId.setText(
+                Instance.getLanguageCollection().getValue(textLanguage.getValue(), inputTextId.getValue()));
+        inputEncyclopediaText.getItems().clear();
+        inputEncyclopediaText.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
+        inputEncyclopediaText.setValue(unit.getTag(Tags.ENCYCLOPEDIA_TEXT, String.class));
+        displayEncyclopediaText.setText(Instance.getLanguageCollection()
+                .getValue(textLanguage.getValue(), inputEncyclopediaText.getValue()));
+        inputEncyclopediaUnitClass.getItems().clear();
+        inputEncyclopediaUnitClass.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
+        inputEncyclopediaUnitClass.setValue(unit.getTag(Tags.ENCYCLOPEDIA_UNIT_CLASS, String.class));
+        displayEncyclopediaUnitClass.setText(Instance.getLanguageCollection()
+                .getValue(textLanguage.getValue(), inputEncyclopediaUnitClass.getValue()));
+        // Graphical
+        displayModelName.setText(unit.getModelPath());
+        inputScaleFactor.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
+        inputScaleFactor.getValueFactory().setValue(unit.getTag(Tags.SCALE_FACTOR, Double.class));
+        inputIconName.getItems().clear();
+        inputIconName.getItems().addAll(Instance.getMegaTextureDirectory().getTextureDirectory().getKeys());
+        inputIconName.getSelectionModel().select(unit.getTag(Tags.ICON_NAME, String.class));
+        BufferedImage img = Instance.getMegaTextureDirectory().getTexture(inputIconName.getValue());
+        if (img != null) {
+            WritableImage wimg = SwingFXUtils.toFXImage(img, null);
+            displayIconName.setImage(wimg);
+            displayIconName.setFitHeight(img.getHeight());
+            displayIconName.setFitWidth(img.getWidth());
+        }
     }
 
     private void loadStatsPage(Unit unit) {
@@ -234,6 +324,25 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     private void loadDeathClonePage(Unit unit) {
+
+    }
+
+    // -------------
+    // FX Actions --
+    // -------------
+
+    @FXML
+    private void selectModelFromAsset() {
+
+    }
+
+    @FXML
+    private void saveText() {
+
+    }
+
+    @FXML
+    private void saveIcon() {
 
     }
 

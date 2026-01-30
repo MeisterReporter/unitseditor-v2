@@ -184,4 +184,7 @@ public class Tags {
 	public static final String PROJECTILE_FIRE_PULSE_COUNT = "PROJECTILE_FIRE_PULSE_COUNT";
 	public static final String PROJECTILE_FIRE_PULSE_DELAY_SECONDS = "PROJECTILE_FIRE_PULSE_DELAY_SECONDS";
 	public static final String PROJECTILE_FIRE_RECHARGE_SECONDS = "PROJECTILE_FIRE_RECHARGE_SECONDS";
+
+	// Faction
+	public static final String FACTION = "FACTION";
 }

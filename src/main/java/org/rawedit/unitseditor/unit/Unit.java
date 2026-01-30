@@ -120,7 +120,7 @@ public class Unit implements TagContainer {
             }
             return Long.parseLong(value);
         } catch (NumberFormatException e) {
-            return value;
+            return value.trim();
         }
     }
 
@@ -268,6 +268,29 @@ public class Unit implements TagContainer {
 
     public String getVariantOfExistingType() {
         return getTag(Tags.VARIANT_OF_EXISTING_TYPE, String.class);
+    }
+
+    public boolean isSpace() {
+        String movementClass = getTag(Tags.MOVEMENTCLASS, String.class);
+        return movementClass != null && movementClass.equalsIgnoreCase("Space");
+    }
+
+    public String getUnitCategory() {
+        if (isSpace()) {
+            return getTag(Tags.SHIP_CLASS, String.class);
+        } else {
+            @SuppressWarnings("unchecked")
+            List<String> categories = (List<String>) getTag(Tags.CATEGORYMASK, List.class);
+            return categories.getFirst();
+        }
+    }
+
+    public String getModelPath() {
+        if (isSpace()) {
+            return getTag(Tags.SPACE_MODEL_NAME, String.class);
+        } else {
+            return getTag(Tags.GROUND_MODEL_NAME, String.class);
+        }
     }
 
     // ---------

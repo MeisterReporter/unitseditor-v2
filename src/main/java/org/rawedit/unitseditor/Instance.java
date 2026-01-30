@@ -81,6 +81,7 @@ public class Instance {
     private static volatile Map<String, List<File>> unitIdentifierEntries = new HashMap<>();
     private static volatile Map<String, List<File>> hardpointIdentifierEntries = new HashMap<>();
     private static volatile Map<String, List<File>> projectileIdentifierEntries = new HashMap<>();
+    private static volatile Map<String, List<File>> factionIdentifierEntries = new HashMap<>();
 
     public static final Tika tika = new Tika();
 
@@ -300,6 +301,9 @@ public class Instance {
             for (String key : projectileIdentifierEntries.keySet()) {
                 projectileIdentifierEntries.get(key).remove(file);
             }
+            for (String key : factionIdentifierEntries.keySet()) {
+                factionIdentifierEntries.get(key).remove(file);
+            }
         }
         // Load new entries
         ArrayList<IdentifierEntry> newEntries = loadIdentifierEntries(filesToUpdate, callback);
@@ -370,6 +374,15 @@ public class Instance {
                                         List<File> fileList = new ArrayList<>();
                                         fileList.add(file);
                                         projectileIdentifierEntries.put(name, fileList);
+                                    }
+                                } else if (localName.equalsIgnoreCase(Tags.FACTION)) {
+                                    // Add faction identifiers to faction identifier for faster lookups
+                                    if (factionIdentifierEntries.containsKey(name)) {
+                                        factionIdentifierEntries.get(name).add(file);
+                                    } else {
+                                        List<File> fileList = new ArrayList<>();
+                                        fileList.add(file);
+                                        factionIdentifierEntries.put(name, fileList);
                                     }
                                 }
                             }
@@ -450,6 +463,18 @@ public class Instance {
 
     public static List<File> lookupHardpointIdentifier(String hardpointName) {
         return hardpointIdentifierEntries.getOrDefault(hardpointName, Collections.emptyList());
+    }
+
+    public static List<File> lookupProjectileIdentifier(String hardpointName) {
+        return projectileIdentifierEntries.getOrDefault(hardpointName, Collections.emptyList());
+    }
+
+    public static List<File> lookupFactionIdentifier(String hardpointName) {
+        return factionIdentifierEntries.getOrDefault(hardpointName, Collections.emptyList());
+    }
+
+    public static List<String> listFactionIdentifiers() {
+        return new ArrayList<>(factionIdentifierEntries.keySet());
     }
 
     // -------------------------
