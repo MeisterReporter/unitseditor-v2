@@ -83,9 +83,6 @@ public class AlamoObjectViewer extends StackPane implements Editor {
 
     private Thread alamoLoadingThread;
 
-    private final int progressUpdate = 500;
-    private int progressCounter = 0;
-
     // Rendering
     private ModelRenderer renderer;
     private Framebuffer buffer;
@@ -394,14 +391,10 @@ public class AlamoObjectViewer extends StackPane implements Editor {
             alo = null;
             try {
                 parser.setProgressListener((cur, max) -> {
-                    if (progressCounter == 0) {
-                        Platform.runLater(() -> {
-                            notification.setProgress((double) cur / max);
-                            notification.setMessage("%d / %d Bytes".formatted(cur, max));
-                        });
-                    }
-                    progressCounter++;
-                    progressCounter %= progressUpdate;
+                    Platform.runLater(() -> {
+                        notification.setProgress((double) cur / max);
+                        notification.setMessage("%d / %d Bytes".formatted(cur, max));
+                    });
                 });
                 alo = parser.parse(new FileInputStream(this.file));
             } catch (FileNotFoundException e) {

@@ -1,6 +1,5 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.parse;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.math3.complex.Quaternion;
 import org.rawedit.logging.Logger;
@@ -17,13 +16,14 @@ import java.awt.Component;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.function.BiConsumer;
 
 @SuppressWarnings({"unused"})
@@ -55,12 +55,13 @@ public class AlamoParser {
 
     public static final String PARTICLE = "0900";
 
+    private static final long PROGRESS_UPDATE_INTERVAL = 65536; // 64KB
+    private long lastProgressUpdate = 0;
+
+    private final boolean debug = Globals.DEBUG;
     private long position = 0;
     private long size = 0;
     private byte[] buffer = null;
-    private boolean debug = Globals.DEBUG;
-
-    private String fileName = "NA";
 
     public Component parent = null;
 
@@ -95,15 +96,14 @@ public class AlamoParser {
 
     public AlamoObjectFile parse(InputStream in) {
         this.aloFile = new AlamoObjectFile();
-        File file = getFileFromStream(in);
-        fileName = file.getName();
         try {
-            buffer = FileUtils.readFileToByteArray(file);
-        } catch (IOException e1) {
-            log.error(e1);
+            buffer = IOUtils.toByteArray(in);
+            // Close the input stream
+            in.close();
+        } catch (IOException e) {
+            log.error(e);
         }
-        long size = file.length();
-        this.size = size;
+        this.size = buffer.length;
         if (size == 0) {
             log.error("The Selected File is Empty.");
             return null;
@@ -113,24 +113,26 @@ public class AlamoParser {
             this.progressListener.accept(0L, size);
         }
 
-        this.calcDuration = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                while (position < size) {
-                    long tempStartPosition = position;
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException e) {
-                        log.error(e);
-                    }
-                    long tempStopPosition = position;
-                    long startStopDifference = tempStopPosition - tempStartPosition;
+        this.calcDuration = new Thread(() -> {
+            while (position < size) {
+                long tempStartPosition = position;
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    log.error(e);
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                long tempStopPosition = position;
+                long startStopDifference = tempStopPosition - tempStartPosition;
+                if (startStopDifference > 0) {
                     bytesPerSecond = startStopDifference;
                     long remainingBytes = size - tempStopPosition;
                     remainingTime = (double) remainingBytes / startStopDifference;
                 }
             }
         });
+        this.calcDuration.setDaemon(true);
         this.calcDuration.start();
 
         while (position < size) {
@@ -140,37 +142,24 @@ public class AlamoParser {
                 // Cases
                 if (byte4String.equals(SKELETON)) {
                     if (decodeSkeleton && aloFile.getBones().isEmpty()) {
-                        log.message("Header for Skeleton detected");
-                        aloFile.addBoneCollection(createSkeleton(file));
+                        log.debug("Header for Skeleton detected");
+                        aloFile.addBoneCollection(createSkeleton());
                     }
                 } else if (byte4String.equals(MESH)) {
                     if (decodeMesh) {
-                        log.message("Header for Mesh detected");
+                        log.debug("Header for Mesh detected");
                         position += 4;
                         createMesh();
                     }
                 } else if (byte4String.equals(OBJECT_CONNECTION)) {
                     if (decodeMesh) {
-                        log.message("Header for Connections detected");
+                        log.debug("Header for Connections detected");
                         position += 4;
                         readConnectionChunk(aloFile);
                     }
                 }
             } catch (IOException e) {
                 log.error(e);
-            }
-        }
-
-        // Delete Temporary File
-        if (file.exists()) {
-            if (!file.delete()) {
-                log.error("Failed to delete temporary file");
-            } else {
-                try {
-                    in.close();
-                } catch (IOException e) {
-                    log.error(e);
-                }
             }
         }
 
@@ -182,12 +171,11 @@ public class AlamoParser {
 
     private void readConnectionChunk(AlamoObjectFile aloModel) {
         if (aloModel != null) {
-            int meshIndex = 0;
             try {
                 position += 2;
-                meshIndex = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+                int meshIndex = readIntLE();
                 position += 2;
-                int boneIndex = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+                int boneIndex = readIntLE();
                 try {
                     MeshChunk chunk = aloModel.getMeshChunks().get(meshIndex);
                     chunk.setConstraintBoneIndex(boneIndex);
@@ -213,22 +201,22 @@ public class AlamoParser {
 
     private String getMeshName() {
         position += 4;
-        long length = getChunkLength();
+        long length = getChunkLength("Mesh Name");
         if (length > 1000) {
-            log.warning("High Chance of Parsing Failure detected!!!");
+            log.warning("High Chance of Parsing Failure detected!!! Length: " + length);
         }
-        StringBuilder meshName = new StringBuilder();
-        for (int i = 0; i < length - 1; i++) {
-            log.debug("Get Mesh Name step " + i + "/" + length);
-            try {
-                meshName.append(new String(readByteArray(1)));
-            } catch (IOException e) {
-                log.error(e);
-            }
-            log.debug("Current Mesh Name: " + meshName);
+        String meshName;
+        log.debug("Reading mesh name, length " + length);
+        try {
+            byte[] nameBytes = readByteArray((int) (length - 1));
+            meshName = new String(nameBytes, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.error(e);
+            meshName = "";
         }
+        log.debug("Current Mesh Name: " + meshName);
         position += 1;
-        return meshName.toString();
+        return meshName;
     }
 
     private MeshChunk readMeshInfo() {
@@ -236,7 +224,7 @@ public class AlamoParser {
         position += 8;
         int nMaterials = 0;
         try {
-            nMaterials = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+            nMaterials = readIntLE();
         } catch (IOException e) {
             log.error(e);
         }
@@ -246,7 +234,7 @@ public class AlamoParser {
         // Visibility
         int isHidden = 0;
         try {
-            isHidden = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+            isHidden = readIntLE();
         } catch (IOException e) {
             log.error(e);
         }
@@ -254,7 +242,7 @@ public class AlamoParser {
         // Collision
         int hasCollision = 0;
         try {
-            hasCollision = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+            hasCollision = readIntLE();
         } catch (IOException e) {
             log.error(e);
         }
@@ -280,10 +268,9 @@ public class AlamoParser {
 
     private void readMeshData(SubMeshChunk subMesh, boolean hasCollision) {
         position += 4;
-        long meshChunkLength = getChunkLength();
+        long meshChunkLength = getChunkLength("Mesh Data");
         long tempCopyPos = position;
         while (position < (tempCopyPos + meshChunkLength)) {
-            log.debug("Mesh While Loop: Position " + position + "/" + (tempCopyPos + meshChunkLength));
             try {
                 // Skip the last few bytes if 4 or less remaining
                 if ((position + 4) >= (tempCopyPos + meshChunkLength)) {
@@ -296,9 +283,9 @@ public class AlamoParser {
                 if (activeChunk.equals(SUB_MESH_INFORMATION)) {
                     position += 4;
                     subMesh.setExpectedVerticesCount(
-                            ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt());
+                            readIntLE());
                     subMesh.setExpectedFacesCount(
-                            ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt());
+                            readIntLE());
                     position += 120;
                 } else if (activeChunk.equals(VERTEX_FORMAT)) {
                     log.debug("Getting Vertex Format");
@@ -306,14 +293,14 @@ public class AlamoParser {
                     long length = format.length();
                 } else if (activeChunk.equals(INDEX_BUFFER)) {
                     position += 4;
-                    ArrayList<Integer> indexBuffer = new ArrayList<>();
+                    ArrayList<Integer> indexBuffer = new ArrayList<>(subMesh.getExpectedFacesCount() * 3);
+                    log.debug("Processing Face " + subMesh.getExpectedFacesCount() + " * 3 Indices");
                     for (int i = 0; i < subMesh.getExpectedFacesCount(); i++) {
-                        log.debug("Process Face " + i);
-                        int part1 = ByteBuffer.wrap(readByteArray(2, 4)).order(ByteOrder.LITTLE_ENDIAN).getInt() + subMesh.getFaceOffset();
+                        int part1 = readShortLE() + subMesh.getFaceOffset();
                         indexBuffer.add(part1);
-                        int part2 = ByteBuffer.wrap(readByteArray(2, 4)).order(ByteOrder.LITTLE_ENDIAN).getInt() + subMesh.getFaceOffset();
+                        int part2 = readShortLE() + subMesh.getFaceOffset();
                         indexBuffer.add(part2);
-                        int part3 = ByteBuffer.wrap(readByteArray(2, 4)).order(ByteOrder.LITTLE_ENDIAN).getInt() + subMesh.getFaceOffset();
+                        int part3 = readShortLE() + subMesh.getFaceOffset();
                         indexBuffer.add(part3);
                     }
                     subMesh.setVerticesIndex(indexBuffer);
@@ -324,7 +311,7 @@ public class AlamoParser {
                     log.debug("Skipping Animation Mapping");
                     position += 4;
                     // Skip Chunk
-                    long chunkLength = getChunkLength();
+                    long chunkLength = getChunkLength("Animation");
                     log.debug("Size " + chunkLength);
                     position += chunkLength;
                 } else if (activeChunk.equals(VERTEX_BUFFER_2)) {
@@ -333,7 +320,7 @@ public class AlamoParser {
                 } else if (activeChunk.equals(COLLISION_BOX_TREE) && hasCollision) {
                     log.debug("Skipping Collision Box Tree");
                     // Skip Chunk
-                    long chunkLength = getChunkLength();
+                    long chunkLength = getChunkLength("Collision");
                     log.debug("Collision Size " + chunkLength + " of Mesh " + subMesh.getName());
                     position += chunkLength;
                 }
@@ -344,18 +331,18 @@ public class AlamoParser {
     }
 
     private void processVertexBuffer(boolean legacy, SubMeshChunk subMesh) {
-        for (int i = 0; i < subMesh.getExpectedVerticesCount(); i++) {
-            log.debug("Process Vertex Buffer, vertex: " + i);
-            try {
-                double coX = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                double coY = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                double coZ = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+        log.debug("Process Vertex Buffer, vertices " + subMesh.getExpectedVerticesCount());
+        try {
+            for (int i = 0; i < subMesh.getExpectedVerticesCount(); i++) {
+                double coX = readFloatLE();
+                double coY = readFloatLE();
+                double coZ = readFloatLE();
                 subMesh.appendVertice(new Vertice(coX, coY, coZ));
                 position += 12;
                 // Skip UV
                 float[] uv = new float[2];
-                uv[0] = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                uv[1] = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+                uv[0] = readFloatLE();
+                uv[1] = readFloatLE();
                 subMesh.addToUVMap(uv);
                 // Skip 64 Bytes
                 position += 64;
@@ -367,17 +354,17 @@ public class AlamoParser {
                     subMesh.setVertexType(1);
                 }
                 // Setting Bone Index
-                subMesh.setBoneIndex(ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt());
+                subMesh.setBoneIndex(readIntLE());
                 position += 28;
-            } catch (IOException e) {
-                log.error(e);
             }
+        } catch (IOException e) {
+            log.error(e);
         }
     }
 
     private void readMaterialInfoChunk(SubMeshChunk subMesh) {
         position += 4;
-        long materialChunkLength = getChunkLength();
+        long materialChunkLength = getChunkLength("Material Info");
         long tempCopyPos = position;
         while (position < (tempCopyPos + materialChunkLength)) {
             // Skip the last few bytes if 4 or less remaining
@@ -403,7 +390,7 @@ public class AlamoParser {
                     String name = readStringMiniChunk();
                     // Skip mini header and size
                     position += 2;
-                    int value = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+                    int value = readIntLE();
                     // Set Material Property (Integer)
                     subMesh.getMaterialInfo().materialProperties.put(name, value);
                 } else if (activeChunk.equals(READ_FLOAT)) {
@@ -412,7 +399,7 @@ public class AlamoParser {
                     String name = readStringMiniChunk();
                     // Skip mini header and size
                     position += 2;
-                    float value = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+                    float value = readFloatLE();
                     // Set Material Property (Float)
                     subMesh.getMaterialInfo().materialProperties.put(name, value);
                 } else if (activeChunk.equals(READ_FLOAT_3)) {
@@ -421,21 +408,21 @@ public class AlamoParser {
                     String name = readStringMiniChunk();
                     // Skip mini header and size
                     position += 2;
-                    float value1 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                    float value2 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                    float value3 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+                    float value1 = readFloatLE();
+                    float value2 = readFloatLE();
+                    float value3 = readFloatLE();
                     // Set Material Property (Float3)
                     subMesh.getMaterialInfo().materialProperties.put(name, new float[]{value1, value2, value3});
                 } else if (activeChunk.equals(TEXTURE_CHUNK)) {
                     // Skip chunk size and child header
                     position += 5;
                     // Get Function Name String length
-                    byte length = ByteBuffer.wrap(readByteArray(1)).order(ByteOrder.LITTLE_ENDIAN).get();
+                    byte length = readByte();
                     String textureFunctionName = readString(length);
                     // Skip child header
                     position += 1;
                     // Get Texture String length
-                    length = ByteBuffer.wrap(readByteArray(1)).order(ByteOrder.LITTLE_ENDIAN).get();
+                    length = readByte();
                     String textureName = readString(length);
                     // Replace texture extension with .dds
                     if (!textureName.equals("None"))
@@ -447,10 +434,10 @@ public class AlamoParser {
                     String name = readStringMiniChunk();
                     // Skip mini header and size
                     position += 2;
-                    float value1 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                    float value2 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                    float value3 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
-                    float value4 = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+                    float value1 = readFloatLE();
+                    float value2 = readFloatLE();
+                    float value3 = readFloatLE();
+                    float value4 = readFloatLE();
                     // Set Material Property (Float4)
                     subMesh.getMaterialInfo().materialProperties.put(name, new float[]{value1, value2, value3, value4});
                 }
@@ -464,7 +451,7 @@ public class AlamoParser {
 
     /* READ SKELETON */
 
-    private ArrayList<Bone> createSkeleton(File file) {
+    private ArrayList<Bone> createSkeleton() {
         ArrayList<Bone> bones = new ArrayList<>();
         position += 4;
         int boneCount = getBoneCount();
@@ -485,14 +472,14 @@ public class AlamoParser {
         // Transform Parameters
         try {
             // Get Index of Parent Bone
-            int parentIndex = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+            int parentIndex = readIntLE();
             bone.setParentIndex(parentIndex);
             // Skip Visibility and Billboarding
             position += 8;
             // 4x3 Matrix (row-wise)
             double[] matrix = new double[12];
             for (int i = 0; i < 12; i++) {
-                matrix[i] = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getFloat();
+                matrix[i] = readFloatLE();
             }
 
             // The matrix is stored row wise
@@ -550,12 +537,11 @@ public class AlamoParser {
     private String readString() {
         StringBuilder result = new StringBuilder();
         try {
-            int length = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
-            if (length <= 1000) {
-                for (int i = 0; i < length - 1; i++) {
-                    log.debug("Read string " + i + "/" + length);
-                    result.append(new String(readByteArray(1)));
-                }
+            int length = readIntLE();
+            if (length <= 1000 && length > 0) {
+                log.debug("Read string of length " + length);
+                byte[] stringBytes = readByteArray(length - 1);
+                result.append(new String(stringBytes, StandardCharsets.UTF_8));
                 position += 1;
             }
         } catch (IOException e) {
@@ -567,11 +553,10 @@ public class AlamoParser {
     private String readString(byte length) {
         StringBuilder result = new StringBuilder();
         try {
-            if (length <= 1000) {
-                for (byte b = 0; b < length - 1; b++) {
-                    log.debug("Read string " + b + "/" + length);
-                    result.append(new String(readByteArray(1)));
-                }
+            if (length > 0) {
+                log.debug("Read string of length " + length);
+                byte[] stringBytes = readByteArray(length - 1);
+                result.append(new String(stringBytes, StandardCharsets.UTF_8));
                 position += 1;
             }
         } catch (IOException e) {
@@ -584,12 +569,11 @@ public class AlamoParser {
         position += 1;
         StringBuilder result = new StringBuilder();
         try {
-            int length = ByteBuffer.wrap(readByteArray(1)).order(ByteOrder.LITTLE_ENDIAN).get();
-            if (length <= 1000) {
-                for (int i = 0; i < length - 1; i++) {
-                    log.debug("Read string " + i + "/" + length);
-                    result.append(new String(readByteArray(1)));
-                }
+            int length = readByte();
+            if (length > 0) {
+                log.debug("Read string of length " + length);
+                byte[] stringBytes = readByteArray(length - 1);
+                result.append(new String(stringBytes, StandardCharsets.UTF_8));
                 position += 1;
             }
         } catch (IOException e) {
@@ -607,7 +591,7 @@ public class AlamoParser {
              * and a Long needs 64 bits if we use getLong() it will result in an Underflow
              * Exception
              */
-            result = ByteBuffer.wrap(readByteArray(4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+            result = readIntLE();
         } catch (Exception e) {
             log.error(e);
         }
@@ -617,9 +601,10 @@ public class AlamoParser {
 
     /* BASIC */
 
-    private long getChunkLength() {
+    private long getChunkLength(String origin) {
         long length = 0;
         try {
+            // length = readLongLE();
             length = ByteBuffer.wrap(readByteArray(4, 8)).order(ByteOrder.LITTLE_ENDIAN).getLong();
         } catch (IOException e) {
             log.error(e);
@@ -659,8 +644,8 @@ public class AlamoParser {
         byte[] bytes = readByteArray(readLength);
         byte[] bytesLength = new byte[arrayLength];
         if (readLength >= 0) System.arraycopy(bytes, 0, bytesLength, 0, readLength);
-        for (int i = readLength; i < arrayLength; i++) {
-            bytesLength[i] = 0;
+        if (readLength < arrayLength) {
+            Arrays.fill(bytesLength, readLength, arrayLength, (byte) 0);
         }
         return bytesLength;
     }
@@ -669,7 +654,7 @@ public class AlamoParser {
      * CAUTION: Reading also adds @length to the position
      */
     private String readByteString(int length) throws IOException {
-        StringBuilder byte4String = new StringBuilder();
+        StringBuilder byte4String = new StringBuilder(length);
         byte[] byteArray = readByteArray(length);
         for (byte byt : byteArray) {
             byte4String.append(byt);
@@ -681,22 +666,104 @@ public class AlamoParser {
      * CAUTION: Reading also adds @length to the position
      */
     private byte[] readByteArray(int length) throws IOException {
-        byte[] byte4String = new byte[length];
-        for (long i = position; i < position + length; i++) {
-            if (i >= size) {
-                log.debug("End of File is reached, so aborting. Position: " + position + "/" + size);
-                position += length;
-
-                return byte4String;
-            }
-            if (this.progressListener != null) {
-                this.progressListener.accept(position, size);
-            }
-            byte4String[(int) (i - position)] = buffer[(int) i];
+        byte[] result = new byte[length];
+        long endPosition = Math.min(position + length, size);
+        long actualLength = endPosition - position;
+        if (actualLength > 0) {
+            System.arraycopy(buffer, (int) position, result, 0, (int) actualLength);
         }
         position += length;
-        return byte4String;
+
+        // Only update every interval to avoid too many calls, which may slow down the parsing process
+        if (this.progressListener != null && (position - lastProgressUpdate) >= PROGRESS_UPDATE_INTERVAL) {
+            this.progressListener.accept(position, size);
+            lastProgressUpdate = position;
+        }
+        // Final update when reaching the end
+        if (actualLength < length) {
+            log.debug("End of File is reached. Position: " + position + "/" + size);
+            if (this.progressListener != null) {
+                this.progressListener.accept(size, size);
+                lastProgressUpdate = size;
+            }
+        }
+        return result;
     }
+
+    private int readIntLE() throws IOException {
+        if (position + 4 > size) {
+            throw new IOException("EOF at position " + position);
+        }
+
+        int value = ((buffer[(int) position] & 0xFF)) |
+                ((buffer[(int) position + 1] & 0xFF) << 8) |
+                ((buffer[(int) position + 2] & 0xFF) << 16) |
+                ((buffer[(int) position + 3] & 0xFF) << 24);
+        position += 4;
+
+        // Progress Update hier statt in readByteArray
+        if (this.progressListener != null && (position - lastProgressUpdate) >= PROGRESS_UPDATE_INTERVAL) {
+            this.progressListener.accept(position, size);
+            lastProgressUpdate = position;
+        }
+
+        return value;
+    }
+
+    private int readShortLE() throws IOException {
+        if (position + 2 > size) {
+            throw new IOException("EOF at position " + position);
+        }
+
+        int value = ((buffer[(int) position] & 0xFF)) |
+                ((buffer[(int) position + 1] & 0xFF) << 8);
+        position += 2;
+
+        if (this.progressListener != null && (position - lastProgressUpdate) >= PROGRESS_UPDATE_INTERVAL) {
+            this.progressListener.accept(position, size);
+            lastProgressUpdate = position;
+        }
+
+        return value;
+    }
+
+    private long readLongLE() throws IOException {
+        if (position + 4 > size) {
+            throw new IOException("EOF at position " + position);
+        }
+
+        long value = readIntLE();
+        position += 4;
+
+        if (this.progressListener != null && (position - lastProgressUpdate) >= PROGRESS_UPDATE_INTERVAL) {
+            this.progressListener.accept(position, size);
+            lastProgressUpdate = position;
+        }
+
+        return value;
+    }
+
+    private float readFloatLE() throws IOException {
+        return Float.intBitsToFloat(readIntLE());
+    }
+
+    private byte readByte() throws IOException {
+        if (position >= size) {
+            throw new IOException("EOF at position " + position);
+        }
+        byte value = buffer[(int) position++];
+
+        if (this.progressListener != null && (position - lastProgressUpdate) >= PROGRESS_UPDATE_INTERVAL) {
+            this.progressListener.accept(position, size);
+            lastProgressUpdate = position;
+        }
+
+        return value;
+    }
+
+    // ---------
+    // Getter --
+    // ---------
 
     public long getSize() {
         return this.size;
@@ -710,6 +777,14 @@ public class AlamoParser {
         return onCancelListener;
     }
 
+    public Thread getCalcDuration() {
+        return calcDuration;
+    }
+
+    // ---------
+    // Setter --
+    // ---------
+
     public void setOnCancelListener(ActionListener onCancelListener) {
         this.onCancelListener = onCancelListener;
     }
@@ -718,12 +793,7 @@ public class AlamoParser {
         this.progressListener = listener;
     }
 
-    public Thread getCalcDuration() {
-        return calcDuration;
-    }
-
     public void setCalcDuration(Thread calcDuration) {
         this.calcDuration = calcDuration;
     }
-
 }
