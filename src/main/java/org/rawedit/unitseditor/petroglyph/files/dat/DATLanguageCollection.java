@@ -13,6 +13,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class DATLanguageCollection {
 
@@ -116,13 +118,14 @@ public class DATLanguageCollection {
         return result;
     }
 
-    public void saveToFile() {
+    public void saveToFile(Consumer<String> callback) {
         for (String lang : languages) {
             try {
                 DATFile dat = getDAT(lang);
                 if (dat.isChanged()) {
                     String error = dat.checkIntegrity();
                     if (error.isEmpty()) {
+                        if (callback != null) callback.accept("Converting to Bytes: " + lang);
                         long getByteTimeBefore = System.currentTimeMillis();
                         byte[] bytes = dat.getBytes();
                         log.debug(
@@ -133,6 +136,7 @@ public class DATLanguageCollection {
                         long saveTimeBefore = System.currentTimeMillis();
                         File output = new File(TEXT_DIR, "/mastertextfile_" + lang + ".dat");
 
+                        if (callback != null) callback.accept("Writing to File: " + output.getName());
                         Files.write(output.toPath(), bytes);
                         log.debug(
                                 "Writing bytes to file " + output.getName() + " took " +
@@ -148,6 +152,7 @@ public class DATLanguageCollection {
                 }
             } catch (Exception e) {
                 log.error(e);
+                throw new RuntimeException(e);
             }
         }
     }

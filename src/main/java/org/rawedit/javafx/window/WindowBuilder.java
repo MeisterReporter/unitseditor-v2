@@ -1,5 +1,6 @@
 package org.rawedit.javafx.window;
 
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.image.Image;
@@ -7,6 +8,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
+import javafx.util.Pair;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.FXMLLoadResult;
 import org.rawedit.javafx.FXMLUtils;
@@ -236,6 +238,20 @@ public class WindowBuilder {
         }
 
         return controller;
+    }
+
+    public static Pair<Scene, Stage> empty(Parent p, int minWidth, int minHeight) {
+        Scene scene = new Scene(p, minWidth, minHeight);
+        // Add Default Style
+        scene.getStylesheets().add(FXMLUtils.loadCSS(DEFAULT_CSS));
+        scene.getRoot()
+                .setStyle(scene.getRoot().getStyle() + "; -primary-color: " + WindowBuilder.PRIMARY_ACCENT_COLOR +
+                        "; -secondary-color: " + WindowBuilder.SECONDARY_ACCENT_COLOR + ";");
+        Stage stage = new Stage();
+        stage.setScene(scene);
+        stage.setMinHeight(minHeight);
+        stage.setMinWidth(minWidth);
+        return new Pair<>(scene, stage);
     }
 
     ////////////

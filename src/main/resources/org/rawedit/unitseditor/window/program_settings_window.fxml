@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.paint.*?>
 
-<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProgramSettingsWindow">
+<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="islands-window" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProgramSettingsWindow">
     <HBox prefHeight="100.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
         <children>
             <VBox fx:id="buttonContainer" prefWidth="150.0" spacing="8.0">

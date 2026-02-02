@@ -70,6 +70,8 @@ public class DATFile {
 			indexTable.remove(index);
 			keyTable.remove(index);
 			valueTable.remove(index);
+
+			changed = true;
 			
 			return true;
 		}else {
@@ -103,7 +105,7 @@ public class DATFile {
 	public void editValue(String key, String value) {
 		int index = keyTable.indexOf(new DATKeyRecord(key));
 		DATValueRecord vr = valueTable.get(index);
-		changed = !vr.value.equals(value);
+		changed = !vr.value.equals(value) || changed;
 		vr.value = value;
 		DATIndexRecord ir = indexTable.get(index);
 		ir.valueLength = value.getBytes(vr.charset).length;

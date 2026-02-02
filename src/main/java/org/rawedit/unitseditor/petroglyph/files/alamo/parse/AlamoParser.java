@@ -16,6 +16,8 @@ import org.rawedit.unitseditor.util.CustomMath;
 import java.awt.Component;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -51,6 +53,8 @@ public class AlamoParser {
     public static final String TEXTURE_CHUNK = "5110";
     public static final String READ_FLOAT_4 = "6110";
 
+    public static final String PARTICLE = "0900";
+
     private long position = 0;
     private long size = 0;
     private byte[] buffer = null;
@@ -73,6 +77,21 @@ public class AlamoParser {
     // Options
     public boolean decodeMesh = true;
     public boolean decodeSkeleton = true;
+
+    public static String getHeader(File file) throws IOException {
+        InputStream in = new FileInputStream(file);
+        byte[] headerBytes = new byte[4];
+        int read = in.read(headerBytes);
+        in.close();
+        if (read != 4) {
+            throw new IOException("Could not read 4 bytes for header");
+        }
+        StringBuilder byte4String = new StringBuilder();
+        for (byte byt : headerBytes) {
+            byte4String.append(byt);
+        }
+        return byte4String.toString();
+    }
 
     public AlamoObjectFile parse(InputStream in) {
         this.aloFile = new AlamoObjectFile();
@@ -115,25 +134,24 @@ public class AlamoParser {
         this.calcDuration.start();
 
         while (position < size) {
-            log.debug("main While Loop");
             try {
                 // Reading the next 4 bytes
                 String byte4String = readByteString(4);
                 // Cases
                 if (byte4String.equals(SKELETON)) {
                     if (decodeSkeleton && aloFile.getBones().isEmpty()) {
-                        log.debug("Header for Skeleton detected");
+                        log.message("Header for Skeleton detected");
                         aloFile.addBoneCollection(createSkeleton(file));
                     }
                 } else if (byte4String.equals(MESH)) {
                     if (decodeMesh) {
-                        log.debug("Header for Mesh detected");
+                        log.message("Header for Mesh detected");
                         position += 4;
                         createMesh();
                     }
                 } else if (byte4String.equals(OBJECT_CONNECTION)) {
                     if (decodeMesh) {
-                        log.debug("Header for Connections detected");
+                        log.message("Header for Connections detected");
                         position += 4;
                         readConnectionChunk(aloFile);
                     }

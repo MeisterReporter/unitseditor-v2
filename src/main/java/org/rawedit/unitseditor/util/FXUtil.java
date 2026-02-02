@@ -7,6 +7,11 @@ import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import javafx.scene.web.WebView;
 import javafx.stage.Popup;
 import javafx.stage.Window;
@@ -30,11 +35,12 @@ public final class FXUtil {
     }
 
     /**
-     * Creates a WebView component to render Markdown and HTML.
-     * The WebView will resize automatically to the required size.
+     * Creates a WebView component to render Markdown and HTML. The WebView will resize automatically to the required
+     * size.
      *
      * @param text           The Markdown text to render.
      * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
+     *
      * @return The WebView which contains the parsed Markdown text.
      */
     public static WebView createMarkdownComponent(String text, String... customCssPaths) {
@@ -79,6 +85,7 @@ public final class FXUtil {
      *
      * @param text           The Markdown to render
      * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
+     *
      * @return The HTML text
      */
     public static String renderHtmlFromMarkdown(String text, String... customCssPaths) {
@@ -161,10 +168,37 @@ public final class FXUtil {
         scroll.setPrefWidth(Region.USE_COMPUTED_SIZE);
         if (maxHeight > 0) {
             scroll.setMaxHeight(maxHeight);
-            scroll.setPrefViewportHeight(Math.min(maxHeight, items.size() * itemHeight + (Math.min(0, items.size() - 2) * 4) + 2));
+            scroll.setPrefViewportHeight(
+                    Math.min(maxHeight, items.size() * itemHeight + (Math.min(0, items.size() - 2) * 4) + 2));
         }
 
         return showPopup(owner, screenX, screenY, scroll);
+    }
+
+    /**
+     * Build TextFlow with selected text. Return "case" dependent.
+     * <p>
+     * <a href="https://stackoverflow.com/a/40369435">Source</a></br> Posted by Ruslan  Gabbazov, modified by
+     * community. See post 'Timeline' for change history</br> Retrieved 2026-01-30, License - CC BY-SA 3.0
+     *
+     * @param text   - string with text
+     * @param filter - string to select in text
+     *
+     * @return - TextFlow
+     *
+     */
+    public static TextFlow buildTextFlow(String text, String filter) {
+        int filterIndex = text.toLowerCase().indexOf(filter.toLowerCase());
+        Text textBefore = new Text(text.substring(0, filterIndex));
+        textBefore.getStyleClass().addAll("autocomplete-entry", "text-before");
+        Text textAfter = new Text(text.substring(filterIndex + filter.length()));
+        textAfter.getStyleClass().addAll("autocomplete-entry", "text-after");
+        Text textFilter = new Text(text.substring(filterIndex,
+                filterIndex + filter.length())); //instead of "filter" to keep all "case-sensitive"
+        textFilter.getStyleClass().addAll("autocomplete-entry", "text-filter");
+        TextFlow flow = new TextFlow(textBefore, textFilter, textAfter);
+        flow.setStyle("-fx-cursor: hand");
+        return flow;
     }
 
 }

@@ -22,6 +22,7 @@ import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.Copilot;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
@@ -35,6 +36,7 @@ import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.SidebarItem;
+import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.scenicview.ScenicView;
 
 import java.io.File;
@@ -143,6 +145,8 @@ public class MainWindow extends BaseWindow {
             }
         });
         setOnCloseEvent(event -> {
+            GLContext.getInstance().cleanup();
+            IconManager.clearCache();
             systemMonitor.dispose();
             tabPane.closeAll();
             if (Instance.fileWatcher != null)

@@ -39,7 +39,6 @@ public final class EditorFactory {
         } else {
             editor = switch (ext.toLowerCase()) {
                 case "xml" -> {
-                    // TODO: Check if the file is a game unit file
                     boolean isUnitFile = UnitParser.isUnitFile(file);
                     yield isUnitFile ? new UnitEditor() : new XMLEditor();
                 }

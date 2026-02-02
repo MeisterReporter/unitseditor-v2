@@ -33,16 +33,16 @@ public final class FileUtil {
     /**
      * 
      * @param parent
-     * @param offspring
+     * @param offsprings
      * @return
      */
-    public static File findSubFile(File parent, String offspring) {
-        String name = findSubFileName(parent, offspring);
-        if (name == null) return new File(parent, offspring);
+    public static File findSubFile(File parent, String... offsprings) {
+        String name = findSubFileName(parent, offsprings);
+        if (name == null) return new File(parent, offsprings[0]);
         return new File(parent, name);
     }
 
-    public static String findSubFileName(File parent, String offspring) {
+    public static String findSubFileName(File parent, String... offsprings) {
         if (!parent.exists()) {
             throw new IllegalArgumentException("Parent does not exist");
         }
@@ -50,12 +50,22 @@ public final class FileUtil {
         if (files == null) {
             return null;
         }
-        for (File f : files) {
-            if (f.getName().equalsIgnoreCase(offspring)) {
-                return f.getName();
+        StringBuilder path = new StringBuilder();
+        for (int i = 0; i < offsprings.length; i++) {
+            String offspring = offsprings[i];
+            assert files != null : "FileUtil.findSubFileName: files is null, should never happen here. Method probably used incorrectly.";
+            for (File f : files) {
+                if (f.getName().equalsIgnoreCase(offspring)) {
+                    path.append(f.getName());
+                    if (i < offsprings.length - 1) path.append(File.separator);
+                }
+            }
+            files = new File(parent, path.toString()).listFiles();
+            if (files == null && i < offsprings.length - 1) {
+                return null;
             }
         }
 
-        return null;
+        return path.toString();
     }
 }

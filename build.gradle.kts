@@ -1,9 +1,7 @@
-import org.gradle.internal.impldep.org.codehaus.plexus.util.Os
-
 plugins {
     java
     application
-    id("org.openjfx.javafxplugin") version "0.0.13"
+    id("org.openjfx.javafxplugin") version "0.1.0"
     id("org.beryx.jlink") version "2.25.0"
     id("antlr")
 }
@@ -32,12 +30,14 @@ val lwjglNatives = Pair(
                 "natives-linux-riscv64"
             else
                 "natives-linux"
-        arrayOf("Windows").any { name.startsWith(it) }                ->
+
+        arrayOf("Windows").any { name.startsWith(it) } ->
             if (arch.contains("64"))
                 "natives-windows${if (arch.startsWith("aarch64")) "-arm64" else ""}"
             else
                 "natives-windows-x86"
-        else                                                                            ->
+
+        else ->
             throw Error("Unrecognized or unsupported platform. Please set \"lwjglNatives\" manually")
     }
 }
@@ -59,6 +59,7 @@ application {
 javafx {
     version = "21.0.6"
     modules = listOf("javafx.controls", "javafx.fxml", "javafx.web", "javafx.swing")
+    // Includes the dependencies for the current platform
 }
 
 dependencies {

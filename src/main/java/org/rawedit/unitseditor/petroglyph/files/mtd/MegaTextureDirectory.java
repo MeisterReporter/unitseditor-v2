@@ -130,6 +130,7 @@ public class MegaTextureDirectory {
             }
         } catch (Exception e) {
             log.error(e);
+            throw new RuntimeException(e);
         }
     }
 

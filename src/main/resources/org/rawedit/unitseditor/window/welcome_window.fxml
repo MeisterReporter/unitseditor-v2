@@ -16,7 +16,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.paint.Color?>
 <?import java.lang.String?>
-<VBox fx:id="root" prefHeight="460.0" prefWidth="460.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.WelcomeWindow">
+<VBox fx:id="root" prefHeight="460.0" prefWidth="460.0" style="-fx-padding: 0;" styleClass="islands-window" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.WelcomeWindow">
     <StackPane fx:id="stackPane" VBox.vgrow="ALWAYS">
         <VBox fx:id="welcomePage" alignment="CENTER" visible="false">
             <Label fx:id="welcomeTo" styleClass="page-header" text="%welcome.title">

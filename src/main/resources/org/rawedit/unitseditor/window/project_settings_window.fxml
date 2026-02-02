@@ -6,7 +6,7 @@
 
 <?import org.rawedit.unitseditor.components.InfoComponent?>
 <?import org.rawedit.unitseditor.components.SvgImageView?>
-<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="tooltip" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProjectSettingsWindow">
+<VBox fx:id="root" prefHeight="460.0" prefWidth="600.0" style="-fx-padding: 0;" styleClass="islands-window" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.ProjectSettingsWindow">
     <HBox alignment="CENTER_LEFT" spacing="16.0">
         <padding>
             <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />

@@ -1,9 +1,12 @@
 package org.rawedit.unitseditor.components.editors;
 
+import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -19,14 +22,24 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import net.npe.tga.TGAFile;
+import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.components.AssetChooser;
+import org.rawedit.unitseditor.components.AutocompletionTextField;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.global.UnitCategory;
+import org.rawedit.unitseditor.notifications.ProgressNotification;
+import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
+import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitParser;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Element;
 
 import java.awt.image.BufferedImage;
@@ -34,10 +47,14 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 
 public class UnitEditor extends HBox implements Editor {
+
+    public static final String DAT_NOTIFICATION = "SAVING_DAT_ENTRIES";
+    public static final String MTD_NOTIFICATION = "SAVING_MTD_ENTRIES";
 
     private ResourceBundle bundle;
 
@@ -64,25 +81,29 @@ public class UnitEditor extends HBox implements Editor {
     @FXML
     private ComboBox<String> textLanguage;
     @FXML
-    private ComboBox<String> inputTextId;
+    private AutocompletionTextField inputTextId;
     @FXML
     private TextArea displayTextId;
     @FXML
-    private ComboBox<String> inputEncyclopediaText;
+    private AutocompletionTextField inputEncyclopediaText;
     @FXML
     private TextArea displayEncyclopediaText;
     @FXML
-    private ComboBox<String> inputEncyclopediaUnitClass;
+    private AutocompletionTextField inputEncyclopediaUnitClass;
     @FXML
     private TextArea displayEncyclopediaUnitClass;
+    @FXML
+    private Button buttonSaveDAT;
     @FXML
     private Label displayModelName;
     @FXML
     private Spinner<Double> inputScaleFactor;
     @FXML
-    private ComboBox<String> inputIconName;
+    private AutocompletionTextField inputIconName;
     @FXML
     private ImageView displayIconName;
+    @FXML
+    private Button buttonSaveMTD;
     // Stats
     @FXML
     private VBox pageStats;
@@ -108,6 +129,8 @@ public class UnitEditor extends HBox implements Editor {
     private List<? extends Unit> units;
     private int currentUnitIndex = -1;
     private int currentSubPageIndex = -1;
+
+    private boolean mtdDirty = false;
 
     public UnitEditor() {
         loadFXML();
@@ -146,6 +169,117 @@ public class UnitEditor extends HBox implements Editor {
             }
         });
         fileLayout.setOnMouseClicked(this::onGUIUnitSelected);
+        initGUI();
+    }
+
+    private void initGUI() {
+        // ---------------
+        // General Page --
+        // ---------------
+        // name
+        inputName.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                if (unit != null) {
+                    unit.setName(newVal);
+                    updateGUI();
+                }
+            }
+        });
+
+        // unit class
+        inputUnitClass.getItems().clear();
+        inputUnitClass.getItems().addAll(UnitCategory.categories);
+        inputUnitClass.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                if (unit != null) {
+                    unit.setUnitCategory(newVal);
+                }
+            }
+        });
+
+        // affiliation
+        inputAffiliation.getItems().clear();
+        inputAffiliation.getItems().addAll(Instance.listFactionIdentifiers());
+        inputAffiliation.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.AFFILIATION, newVal);
+        });
+
+        // language and text keys
+        textLanguage.getItems().clear();
+        textLanguage.getItems().addAll(Instance.getLanguageCollection().getLanguages());
+        textLanguage.getSelectionModel().selectedItemProperty().addListener((obs, oldLang, newLang) -> {
+            if (newLang != null) {
+                updateTextKeysForLanguage(newLang);
+                updateTextDisplays();
+            }
+        });
+        inputTextId.textProperty().addListener((obs, oldVal, newVal) -> {
+            updateDisplayText(displayTextId, textLanguage.getValue(), inputTextId.getText());
+            setTagInCurrentUnit(Tags.TEXT_ID, newVal);
+        });
+        displayTextId.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (inputTextId.getText() != null && !inputTextId.getText().isEmpty()) {
+                updateDATEntry(inputTextId.getText(), newVal);
+            }
+        });
+        inputEncyclopediaText.textProperty().addListener((obs, oldVal, newVal) -> {
+            updateDisplayText(displayEncyclopediaText, textLanguage.getValue(), inputEncyclopediaText.getText());
+            setTagInCurrentUnit(Tags.ENCYCLOPEDIA_TEXT, newVal);
+        });
+        displayEncyclopediaText.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (inputEncyclopediaText.getText() != null && !inputEncyclopediaText.getText().isEmpty()) {
+                updateDATEntry(inputEncyclopediaText.getText(), newVal);
+            }
+        });
+        inputEncyclopediaUnitClass.textProperty().addListener((obs, oldVal, newVal) -> {
+            updateDisplayText(displayEncyclopediaUnitClass, textLanguage.getValue(),
+                    inputEncyclopediaUnitClass.getText());
+            setTagInCurrentUnit(Tags.ENCYCLOPEDIA_UNIT_CLASS, newVal);
+        });
+        displayEncyclopediaUnitClass.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (inputEncyclopediaUnitClass.getText() != null && !inputEncyclopediaUnitClass.getText().isEmpty()) {
+                updateDATEntry(inputEncyclopediaUnitClass.getText(), newVal);
+            }
+        });
+
+        // spinner factory
+        inputScaleFactor.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
+        inputScaleFactor.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.SCALE_FACTOR, newVal);
+        });
+
+        // icons
+        updateIconNames();
+        inputIconName.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null) {
+                BufferedImage img = Instance.getMegaTextureDirectory().getTexture(newVal);
+                if (img != null) {
+                    WritableImage wimg = SwingFXUtils.toFXImage(img, null);
+                    displayIconName.setImage(wimg);
+                    displayIconName.setFitHeight(img.getHeight());
+                    displayIconName.setFitWidth(img.getWidth());
+                    setTagInCurrentUnit(Tags.ICON_NAME, newVal);
+                } else {
+                    displayIconName.setImage(null);
+                }
+            } else {
+                displayIconName.setImage(null);
+            }
+        });
+
+        // ensure at least a language is selected
+        if (!textLanguage.getItems().isEmpty() && textLanguage.getSelectionModel().isEmpty()) {
+            textLanguage.getSelectionModel().select(0);
+        }
+        // initialize text key lists for the selected language
+        if (textLanguage.getValue() != null) {
+            updateTextKeysForLanguage(textLanguage.getValue());
+        }
+        // -------------
+        // Stats Page --
+        // -------------
     }
 
     private void updateUI() {
@@ -254,54 +388,129 @@ public class UnitEditor extends HBox implements Editor {
         }
     }
 
+    // ---------------
+    // General Page --
+    // ---------------
+
     private void loadGeneralPage(Unit unit) {
         inputName.setText(unit.getName());
-        inputUnitClass.getItems().clear();
-        inputUnitClass.getItems().addAll(UnitCategory.categories);
+
+        // unit class selection
         for (String category : UnitCategory.categories) {
             if (category.equalsIgnoreCase(unit.getUnitCategory())) {
                 inputUnitClass.getSelectionModel().select(category);
                 break;
             }
         }
-        inputAffiliation.getItems().clear();
-        inputAffiliation.getItems().addAll(Instance.listFactionIdentifiers());
+
+        // affiliation
         inputAffiliation.getSelectionModel().select(unit.getTag(Tags.AFFILIATION, String.class));
-        // Text
-        textLanguage.getItems().clear();
-        textLanguage.getItems().addAll(Instance.getLanguageCollection().getLanguages());
-        textLanguage.getSelectionModel().select(0);
-        inputTextId.getItems().clear();
-        DATKeyRecord[] records = Instance.getLanguageCollection().getKeys(textLanguage.getValue());
-        inputTextId.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
-        inputTextId.setValue(unit.getTag(Tags.TEXT_ID, String.class));
-        displayTextId.setText(
-                Instance.getLanguageCollection().getValue(textLanguage.getValue(), inputTextId.getValue()));
-        inputEncyclopediaText.getItems().clear();
-        inputEncyclopediaText.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
-        inputEncyclopediaText.setValue(unit.getTag(Tags.ENCYCLOPEDIA_TEXT, String.class));
-        displayEncyclopediaText.setText(Instance.getLanguageCollection()
-                .getValue(textLanguage.getValue(), inputEncyclopediaText.getValue()));
-        inputEncyclopediaUnitClass.getItems().clear();
-        inputEncyclopediaUnitClass.getItems().addAll(Arrays.stream(records).map(r -> r.key).toList());
-        inputEncyclopediaUnitClass.setValue(unit.getTag(Tags.ENCYCLOPEDIA_UNIT_CLASS, String.class));
-        displayEncyclopediaUnitClass.setText(Instance.getLanguageCollection()
-                .getValue(textLanguage.getValue(), inputEncyclopediaUnitClass.getValue()));
+
+        // text keys for current language
+        String lang = textLanguage.getValue();
+        if (lang != null) {
+            updateTextKeysForLanguage(lang);
+        }
+
+        inputTextId.setTextNoUpdate(unit.getTag(Tags.TEXT_ID, String.class));
+        inputEncyclopediaText.setTextNoUpdate(unit.getTag(Tags.ENCYCLOPEDIA_TEXT, String.class));
+        inputEncyclopediaUnitClass.setTextNoUpdate(unit.getTag(Tags.ENCYCLOPEDIA_UNIT_CLASS, String.class));
+        updateTextDisplays();
+
         // Graphical
         displayModelName.setText(unit.getModelPath());
-        inputScaleFactor.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
-        inputScaleFactor.getValueFactory().setValue(unit.getTag(Tags.SCALE_FACTOR, Double.class));
-        inputIconName.getItems().clear();
-        inputIconName.getItems().addAll(Instance.getMegaTextureDirectory().getTextureDirectory().getKeys());
-        inputIconName.getSelectionModel().select(unit.getTag(Tags.ICON_NAME, String.class));
-        BufferedImage img = Instance.getMegaTextureDirectory().getTexture(inputIconName.getValue());
+
+        if (inputScaleFactor.getValueFactory() == null) {
+            inputScaleFactor.setValueFactory(
+                    new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
+        }
+        Double scale = unit.getTag(Tags.SCALE_FACTOR, Double.class);
+        if (scale != null) inputScaleFactor.getValueFactory().setValue(scale);
+
+        inputIconName.setTextNoUpdate(unit.getTag(Tags.ICON_NAME, String.class));
+        BufferedImage img = Instance.getMegaTextureDirectory().getTexture(inputIconName.getText());
         if (img != null) {
             WritableImage wimg = SwingFXUtils.toFXImage(img, null);
             displayIconName.setImage(wimg);
             displayIconName.setFitHeight(img.getHeight());
             displayIconName.setFitWidth(img.getWidth());
+        } else {
+            displayIconName.setImage(null);
         }
     }
+
+    private void updateTextKeysForLanguage(String lang) {
+        DATKeyRecord[] records = Instance.getLanguageCollection().getKeys(lang);
+        List<String> keys = Arrays.stream(records).map(r -> r.key).toList();
+        inputTextId.getEntries().clear();
+        inputTextId.getEntries().addAll(keys);
+        inputEncyclopediaText.getEntries().clear();
+        inputEncyclopediaText.getEntries().addAll(keys);
+        inputEncyclopediaUnitClass.getEntries().clear();
+        inputEncyclopediaUnitClass.getEntries().addAll(keys);
+    }
+
+    private void updateIconNames() {
+        inputIconName.getEntries().clear();
+        inputIconName.getEntries().addAll(Instance.getMegaTextureDirectory().getTextureDirectory().getKeys());
+    }
+
+    private void updateTextDisplays() {
+        if (inputTextId.getText() != null) {
+            updateDisplayText(displayTextId, textLanguage.getValue(), inputTextId.getText());
+        }
+        if (inputEncyclopediaText.getText() != null) {
+            updateDisplayText(displayEncyclopediaText, textLanguage.getValue(), inputEncyclopediaText.getText());
+        }
+        if (inputEncyclopediaUnitClass.getText() != null) {
+            updateDisplayText(displayEncyclopediaUnitClass, textLanguage.getValue(),
+                    inputEncyclopediaUnitClass.getText());
+        }
+    }
+
+    private void updateDisplayText(TextArea field, String lang, String keyCandidate) {
+        if (keyCandidate != null && Arrays.stream(Instance.getLanguageCollection().getKeys(lang))
+                .map(r -> r.key).toList().contains(keyCandidate)) {
+            field.setText(Instance.getLanguageCollection().getValue(lang, keyCandidate));
+        }
+    }
+
+    /**
+     * Update or add a DAT entry for the given key and value in the selected language.
+     *
+     * @param key   The key of the DAT entry.
+     * @param value The value to set for the DAT entry.
+     *
+     * @return The index of the updated entry, or the index of the newly added entry.
+     */
+    private int updateDATEntry(String key, String value) {
+        String language = textLanguage.getValue();
+        DATFile file = Instance.getLanguageCollection().getDAT(language);
+        int index = file.getKeyTable().indexOf(new DATKeyRecord(key));
+        if (index != -1) {
+            file.editValue(key, value);
+            buttonSaveDAT.setDisable(!file.isChanged());
+            return index;
+        } else {
+            buttonSaveDAT.setDisable(false);
+            return Instance.getLanguageCollection().addEntry(key, value, language);
+        }
+    }
+
+    private boolean removeDATEntry(String key) {
+        for (String lang : Instance.getLanguageCollection().getLanguages()) {
+            DATFile dat = Instance.getLanguageCollection().getDAT(lang);
+            boolean removed = dat.removeEntry(key);
+            buttonSaveMTD.setDisable(!dat.isChanged());
+            if (!removed) return false;
+        }
+
+        return true;
+    }
+
+    // -------------
+    // Stats Page --
+    // -------------
 
     private void loadStatsPage(Unit unit) {
 
@@ -327,23 +536,147 @@ public class UnitEditor extends HBox implements Editor {
 
     }
 
+    private void setTagInCurrentUnit(String key, Object value) {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            if (unit != null) {
+                unit.setTag(key, value);
+            }
+        }
+    }
+
+    private <T> T getTagInCurrentUnit(String key, Class<T> type) {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            if (unit != null) {
+                return unit.getTag(key, type);
+            }
+        }
+        return null;
+    }
+
     // -------------
     // FX Actions --
     // -------------
 
     @FXML
-    private void selectModelFromAsset() {
+    private void removeTextId() {
+        removeDATEntry(inputTextId.getText());
+        displayTextId.setText("");
+    }
 
+    @FXML
+    private void removeEncyclopediaText() {
+        removeDATEntry(inputEncyclopediaText.getText());
+        displayEncyclopediaText.setText("");
+    }
+
+    @FXML
+    private void removeEncyclopediaUnitClass() {
+        removeDATEntry(inputEncyclopediaUnitClass.getText());
+        displayEncyclopediaUnitClass.setText("");
     }
 
     @FXML
     private void saveText() {
+        setCursor(Cursor.WAIT);
+        buttonSaveDAT.setDisable(true);
+        final ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
+                DAT_NOTIFICATION, bundle.getString("notification.save_dat")
+        );
+        notification.setIndeterminate(true);
+        new Thread(() -> {
+            try {
+                Instance.getLanguageCollection().saveToFile(msg ->
+                        Platform.runLater(() -> notification.setMessage(msg))
+                );
+            } catch (Exception e) {
+                Platform.runLater(() -> buttonSaveDAT.setDisable(false));
+            }
+            Platform.runLater(() -> {
+                setCursor(Cursor.DEFAULT);
+                notification.setCompleted(true);
+                ProgressNotificationManager.getInstance().removeNotification(DAT_NOTIFICATION);
+            });
+        }, "Save DAT Thread").start();
+    }
 
+    @FXML
+    private void selectModelFromAsset() {
+        AssetChooser chooser = new AssetChooser(
+                FileUtil.findSubFile(FileUtil.findSubFile(Instance.project.data(), "Art"), "Models"),
+                ".alo",
+                file -> {
+                    try {
+                        String header = AlamoParser.getHeader(file);
+                        // Check for model Headers
+                        if (List.of(AlamoParser.SKELETON, AlamoParser.MESH, AlamoParser.LIGHTS,
+                                AlamoParser.OBJECTS_AND_PROXIES).contains(header)) {
+                            return IconManager.getIcon("alo.svg", 50);
+                        }
+                    } catch (IOException e) {
+                        // Ignore
+                    }
+                    return IconManager.getIcon("file.svg", 50);
+                }
+        );
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            if (unit != null) {
+                chooser.setInitialAsset(unit.getModelPath());
+            }
+        }
+        Optional<File> file = chooser.showAndWait();
+        if (file.isPresent()) {
+            String name = file.get().getName();
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                if (unit != null) {
+                    unit.setModelPath(name);
+                    displayModelName.setText(unit.getModelPath());
+                }
+            }
+        }
+    }
+
+    @FXML
+    private void addImageIcon() {
+        FileChooser chooser = new FileChooser();
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                bundle.getString("filechooser.tga_filter"), "*.TGA"));
+        chooser.setTitle(bundle.getString("filechooser.choose_icon"));
+        File file = chooser.showOpenDialog(null);
+        if (file != null && file.exists()) {
+            TGAFile tga = new TGAFile(file);
+            BufferedImage img = tga.getImage(0, 0, tga.getWidth(), tga.getHeight());
+            String key = file.getName().toUpperCase();
+            Instance.getMegaTextureDirectory().addTexture(key, img);
+            updateIconNames();
+            inputIconName.setTextNoUpdate(key);
+            buttonSaveMTD.setDisable(false);
+        }
     }
 
     @FXML
     private void saveIcon() {
-
+        setCursor(Cursor.WAIT);
+        buttonSaveMTD.setDisable(true);
+        final ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
+                MTD_NOTIFICATION, bundle.getString("notification.save_mtd")
+        );
+        notification.setIndeterminate(true);
+        new Thread(() -> {
+            try {
+                Instance.getMegaTextureDirectory().saveFiles();
+            } catch (Exception e) {
+                Platform.runLater(() -> buttonSaveMTD.setDisable(false));
+            }
+            Platform.runLater(() -> {
+                setCursor(Cursor.DEFAULT);
+                notification.setCompleted(true);
+                ProgressNotificationManager.getInstance().removeNotification(MTD_NOTIFICATION);
+            });
+        }, "Save MTD Thread").start();
     }
 
     // ---------

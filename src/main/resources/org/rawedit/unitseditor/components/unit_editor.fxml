@@ -5,6 +5,8 @@
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 
+<?import org.rawedit.unitseditor.components.AutocompletionTextField?>
+<?import org.rawedit.unitseditor.components.SvgImageView?>
 <HBox prefHeight="720.0" prefWidth="1280.0" style="-fx-background-radius: 8;" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
     <TabPane side="BOTTOM" tabClosingPolicy="UNAVAILABLE" HBox.hgrow="ALWAYS">
         <Tab fx:id="tabXML" text="%xml">
@@ -25,11 +27,11 @@
                                     <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                                     <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                                 </rowConstraints>
-                                <Label text="Name:" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                <Label text="%uniteditor.label.name" GridPane.columnIndex="0" GridPane.rowIndex="0" />
                                 <TextField fx:id="inputName" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                <Label text="Unit Class:" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                <Label text="%uniteditor.label.unit_class" GridPane.columnIndex="0" GridPane.rowIndex="1" />
                                 <ComboBox fx:id="inputUnitClass" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                <Label prefWidth="200" text="Affiliation:" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                <Label prefWidth="200" text="%uniteditor.label.affiliation" GridPane.columnIndex="0" GridPane.rowIndex="2" />
                                 <ComboBox fx:id="inputAffiliation" GridPane.columnIndex="1" GridPane.rowIndex="2" />
                                 <padding>
                                     <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
@@ -37,44 +39,76 @@
                             </GridPane>
                             <Accordion>
                                 <panes>
-                                    <TitledPane text="Text">
+                                    <TitledPane text="%uniteditor.tab.text">
                                         <VBox spacing="8.0">
                                             <ComboBox fx:id="textLanguage" prefWidth="100.0" />
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Text ID:" />
-                                                <ComboBox fx:id="inputTextId" editable="true" prefWidth="300" />
+                                                <Label text="%uniteditor.label.text_id" />
+                                                <AutocompletionTextField fx:id="inputTextId" prefWidth="300" />
+                                                <Button onAction="#removeTextId" styleClass="icon-button">
+                                                    <graphic>
+                                                        <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/delete.svg"/>
+                                                    </graphic>
+                                                    <tooltip>
+                                                        <Tooltip text="%uniteditor.tooltip.delete_text_id" />
+                                                    </tooltip>
+                                                </Button>
                                             </HBox>
                                             <TextArea fx:id="displayTextId" maxHeight="45.0" wrapText="true" />
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Encyclopedia Text:" />
-                                                <ComboBox fx:id="inputEncyclopediaText" editable="true" prefWidth="300" />
+                                                <Label text="%uniteditor.label.encyclopedia_text" />
+                                                <AutocompletionTextField fx:id="inputEncyclopediaText" prefWidth="300" />
+                                                <Button onAction="#removeEncyclopediaText" styleClass="icon-button">
+                                                    <graphic>
+                                                        <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/delete.svg"/>
+                                                    </graphic>
+                                                    <tooltip>
+                                                        <Tooltip text="%uniteditor.tooltip.delete_encyclopedia_text" />
+                                                    </tooltip>
+                                                </Button>
                                             </HBox>
                                             <TextArea fx:id="displayEncyclopediaText" prefHeight="100.0" wrapText="true" />
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Encyclopedia Unit Class:" />
-                                                <ComboBox fx:id="inputEncyclopediaUnitClass" editable="true" prefWidth="300" />
+                                                <Label text="%uniteditor.label.encyclopedia_unit_class" />
+                                                <AutocompletionTextField fx:id="inputEncyclopediaUnitClass" prefWidth="300" />
+                                                <Button onAction="#removeEncyclopediaUnitClass" styleClass="icon-button">
+                                                    <graphic>
+                                                        <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/delete.svg"/>
+                                                    </graphic>
+                                                    <tooltip>
+                                                        <Tooltip text="%uniteditor.tooltip.delete_encyclopedia_unitclass" />
+                                                    </tooltip>
+                                                </Button>
                                             </HBox>
                                             <TextArea fx:id="displayEncyclopediaUnitClass" maxHeight="45.0" wrapText="true" />
-                                            <Button defaultButton="true" onAction="#saveText" text="Save" />
+                                            <Button fx:id="buttonSaveDAT" defaultButton="true" disable="true" onAction="#saveText" text="%button.save" />
                                         </VBox>
                                     </TitledPane>
-                                    <TitledPane styleClass="last-titled-pane" text="Graphics">
+                                    <TitledPane styleClass="last-titled-pane" text="%uniteditor.tab.graphics">
                                         <VBox spacing="8.0">
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Model Path:" />
-                                                <Button onAction="#selectModelFromAsset" text="Select Asset" />
+                                                <Label text="%uniteditor.label.model_path" />
+                                                <Button onAction="#selectModelFromAsset" text="%dialog.choose_asset" />
                                                 <Label fx:id="displayModelName" />
                                             </HBox>
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Scale Factor:" />
+                                                <Label text="%uniteditor.label.scale_factor" />
                                                 <Spinner fx:id="inputScaleFactor" editable="true" />
                                             </HBox>
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
-                                                <Label text="Icon Name:" />
-                                                <ComboBox fx:id="inputIconName" editable="true" prefWidth="300" />
+                                                <Label text="%uniteditor.label.icon_name" />
+                                                <AutocompletionTextField fx:id="inputIconName" prefWidth="300" />
+                                                <Button onAction="#addImageIcon" styleClass="icon-button">
+                                                    <graphic>
+                                                        <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/add.svg"/>
+                                                    </graphic>
+                                                    <tooltip>
+                                                        <Tooltip text="%uniteditor.tooltip.add_replace_icon" />
+                                                    </tooltip>
+                                                </Button>
                                             </HBox>
                                             <ImageView fx:id="displayIconName" fitHeight="50" fitWidth="50" />
-                                            <Button defaultButton="true" onAction="#saveIcon" text="Save" />
+                                            <Button fx:id="buttonSaveMTD" defaultButton="true" disable="true" onAction="#saveIcon" text="%button.save" />
                                         </VBox>
                                     </TitledPane>
                                 </panes>

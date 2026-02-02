@@ -308,4 +308,20 @@ public class Unit implements TagContainer {
     public void setTag(String tagName, Object value) {
         this.properties.put(tagName.toUpperCase(), value);
     }
+
+    public void setUnitCategory(String category) {
+        if (isSpace()) {
+            setTag(Tags.SHIP_CLASS, category);
+        } else {
+            setTag(Tags.CATEGORYMASK, List.of(category));
+        }
+    }
+
+    public void setModelPath(String model) {
+        if (isSpace()) {
+            setTag(Tags.SPACE_MODEL_NAME, model);
+        } else {
+            setTag(Tags.GROUND_MODEL_NAME, model);
+        }
+    }
 }

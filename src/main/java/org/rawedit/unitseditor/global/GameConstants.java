@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.global;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Document;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -19,7 +20,7 @@ public class GameConstants {
 
     public GameConstants(String workspace) {
         if (workspace != null) {
-            File gameConstants = new File(workspace, "/xml/" + GAME_CONSTANTS);
+            File gameConstants = FileUtil.findSubFile(new File(workspace), "XML", GAME_CONSTANTS);
             if (gameConstants.exists()) {
                 try {
                     DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
@@ -30,7 +31,7 @@ public class GameConstants {
                 }
                 load();
             } else {
-                log.error("File not found Exception");
+                log.error("GameConstants.xml not found Exception");
             }
         }
     }

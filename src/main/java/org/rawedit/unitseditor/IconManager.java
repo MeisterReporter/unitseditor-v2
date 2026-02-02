@@ -29,24 +29,31 @@ public final class IconManager {
     public static final String FOLDER_OPEN = "folder/folder-open.svg";
     public static final String FILE = "file.svg";
 
+    public static Image getIcon(String iconName) {
+        return getIcon(iconName, DEFAULT_SIZE);
+    }
+
     /**
      * Loads an icon and caches it
      */
-    public static Image getIcon(String iconName) {
-        return cache.computeIfAbsent(iconName, name -> {
-            try {
-                if (iconName.toLowerCase().endsWith(".svg")) {
-                    return Objects.requireNonNull(loadSvgIcon(ICON_BASE_PATH + name, DEFAULT_SIZE));
-                } else {
-                    return new Image(
-                            Objects.requireNonNull(IconManager.class.getResourceAsStream(ICON_BASE_PATH + name)));
+    public static Image getIcon(String iconName, int size) {
+        synchronized (cache) {
+            String key = iconName + "@" + size;
+            return cache.computeIfAbsent(key, name -> {
+                try {
+                    if (iconName.toLowerCase().endsWith(".svg")) {
+                        return Objects.requireNonNull(loadSvgIcon(ICON_BASE_PATH + iconName, size));
+                    } else {
+                        return new Image(
+                                Objects.requireNonNull(IconManager.class.getResourceAsStream(ICON_BASE_PATH + iconName)));
+                    }
+                } catch (Exception e) {
+                    log.error("Failed to load icon: " + name);
+                    log.error(e);
+                    return null;
                 }
-            } catch (Exception e) {
-                log.error("Failed to load icon: " + name);
-                log.error(e);
-                return null;
-            }
-        });
+            });
+        }
     }
 
     /**

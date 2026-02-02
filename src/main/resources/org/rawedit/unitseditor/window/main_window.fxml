@@ -9,7 +9,7 @@
 <?import org.rawedit.unitseditor.components.*?>
 <?import org.rawedit.unitseditor.components.editor.*?>
 
-<VBox fx:id="root" prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
+<VBox fx:id="root" prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" styleClass="islands-window" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
     <BorderPane fx:id="borderPane" style="-fx-background-radius: 8;" VBox.vgrow="ALWAYS">
         <top>
             <MenuBar fx:id="menuBar">

@@ -114,6 +114,14 @@
     -fx-hover-base: -color-hover-base;
 }
 
+.islands-window {
+    -fx-background-radius: 8px;
+    -fx-background-color: -color-panel-gray;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-border-color: -color-border-standard;
+}
+
 /* ================================================================================
    BUTTONS
    ================================================================================
@@ -2681,4 +2689,21 @@
 .axis-tick-mark,
 .axis-minor-tick-mark {
     -fx-stroke: -color-scrollbar-hover;
+}
+
+
+/* ================================================================================
+   AUTOCOMPLETE
+   ================================================================================ */
+
+.autocomplete-entry.text-before,
+.autocomplete-entry.text-after {
+    -fx-fill: -color-text-primary;
+}
+
+.autocomplete-entry.text-filter {
+    -fx-fill: -color-accent-blue;
+    -fx-font-family: "Helvetica Neue";
+    -fx-font-weight: 800;
+    -fx-font-size: 12px;
 }

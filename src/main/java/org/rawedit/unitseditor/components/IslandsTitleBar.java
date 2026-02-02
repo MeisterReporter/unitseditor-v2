@@ -145,7 +145,8 @@ public class IslandsTitleBar extends VBox {
             if (icon != null) {
                 titleBar.setWindowIcon(icon);
             } else {
-                titleBar.setWindowIcon(stage.getIcons().getLast());
+                if (!stage.getIcons().isEmpty())
+                    titleBar.setWindowIcon(stage.getIcons().getLast());
             }
             titleBar.setDraggingEnabled(dragging);
             titleBar.setMinimizeButtonVisible(minimize);
