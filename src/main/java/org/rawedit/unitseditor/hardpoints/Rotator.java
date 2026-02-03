@@ -40,6 +40,6 @@ public class Rotator {
 
 	@Override
 	public String toString() {
-		return String.valueOf(rotationX) + ", " + String.valueOf(rotationY) + ", " + String.valueOf(rotationZ);
+		return rotationX + ", " + rotationY + ", " + rotationZ;
 	}
 }

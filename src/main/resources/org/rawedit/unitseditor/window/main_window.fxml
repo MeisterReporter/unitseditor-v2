@@ -127,11 +127,12 @@
 
         <bottom>
             <HBox spacing="8" style="-fx-background-radius: 0 0 8 8;">
-                <Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
+                <!--<Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
                 <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS" />
                 <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS" />
                 <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS" />
-                <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />
+                <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />-->
+                <VBox HBox.hgrow="ALWAYS" />
                 <ProgressNotificationCenter fx:id="progressCenter" />
                 <styleClass>
                     <String fx:value="status-bar" />

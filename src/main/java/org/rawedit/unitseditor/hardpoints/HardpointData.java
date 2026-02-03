@@ -17,7 +17,7 @@ public class HardpointData {
     private static final Logger log = Logger.getClientInstance();
 
     public static final String HARDPOINT_CONFIG = "HardpointDataFiles";
-    public static final String[] REPLACABLE_HARDPOINTS = {"NAME", "TYPE", "IS_TARGETABLE", "IS_DESTROYABLE",
+    public static final String[] REPLACEABLE_HARDPOINTS = {"NAME", "TYPE", "IS_TARGETABLE", "IS_DESTROYABLE",
             "TOOLTIP_TEXT", "HEALTH", "MODEL_TO_ATTACH", "IS_TURRET", "TURRET_REST_ANGLE", "TURRET_ROTATION_OFFSET",
             "TURRET_ROTATE_SPEED", "TURRET_ROTATE_EXTENT_DEGREES", "TURRET_ELEVATE_EXTENT_DEGREES", "TURRET_BONE_NAME",
             "BARREL_BONE_NAME", "FIRE_BONE_A", "FIRE_BONE_B", "FIRE_CONE_WIDTH", "FIRE_CONE_HEIGHT",
@@ -95,7 +95,7 @@ public class HardpointData {
             hardPointFileNames.add("Hardpoints_underworld.xml");
         }
         loadHardpointDocuments();
-        log.debug("Hardpoint Files: " + hardPointFileNames.toString());
+        log.debug("Hardpoint Files: " + hardPointFileNames);
         for (Document file : hardPointFiles) {
             Node node = file.getFirstChild();
             NodeList list = node.getChildNodes();
@@ -141,7 +141,7 @@ public class HardpointData {
         File workspaceDir = new File(workspace);
         File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
         if (!xmlDir.exists()) {
-            log.debug(xmlDir.getAbsolutePath() + " does not exist lololo");
+            log.debug(xmlDir.getAbsolutePath() + " does not exist");
             return;
         }
         for (String name : hardPointFileNames) {

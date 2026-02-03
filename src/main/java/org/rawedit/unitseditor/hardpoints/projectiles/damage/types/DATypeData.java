@@ -69,7 +69,7 @@ public class DATypeData {
             }
         }
         log.debug("No Modifier with damage " + damage + " and armor " + armor + " found");
-        return null;
+        return new DTAMod("Damage,Armor,1");
     }
 
     public ArrayList<DTAMod> getMods() {

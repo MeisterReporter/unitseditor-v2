@@ -4,6 +4,8 @@ import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DTAMod;
+import org.rawedit.unitseditor.settings.ProjectSettings;
+import org.rawedit.unitseditor.settings.SettingsManager;
 
 @SuppressWarnings({"unused"})
 public class Damage {
@@ -100,7 +102,7 @@ public class Damage {
     public static Damage calculateDamagePerSeconds(Damage dmg, float minTime, float maxTime, int count,
                                                    float countDelay, float seconds) {
         if (count < 1) {
-            log.message("If the count is lower than one, it won't shoot: " + count);
+            log.message("If the count is lower than one it won't shoot, count: " + count);
             return null;
         }
         // Calculate Salvo Time
@@ -115,7 +117,7 @@ public class Damage {
         // How often can the Unit fire in the given time
         int multiplier = (int) (Math.floor(seconds / timeToShootAgainAvg));
         // In case of using old Damage Calculation Method set count to 1
-        if (Boolean.parseBoolean(OldSettings.getProperty(OldSettings.USE_LEGACY_DMG_CALCULATION)) && count > 0) {
+        if (SettingsManager.getInstance().getProject(ProjectSettings.class).getBool(ProjectSettings.KEY_CALC_LEGACY)) {
             count = 1;
             log.error("Using Legacy Calculation Method (Ignoring FirePulseCount)");
         }

@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.unit.abilities;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.unit.TagContainer;
+import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -63,26 +63,6 @@ public class Ability implements TagContainer {
         }
     }
 
-    private Object parseValue(String value) {
-        // Check for list delimiters using indexOf (faster than contains)
-        if (value.indexOf(COMMA_CHAR) != -1) {
-            return Arrays.asList(value.split(COMMA_DELIMITER, -1));
-        }
-        if (value.indexOf(PIPE_CHAR) != -1) {
-            return Arrays.asList(value.split(PIPE_DELIMITER, -1));
-        }
-
-        // Try parsing as number
-        try {
-            if (value.indexOf('.') != -1) {
-                return Double.parseDouble(value);
-            }
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            return value;
-        }
-    }
-
     // ---------
     // Getter --
     // ---------
@@ -103,6 +83,10 @@ public class Ability implements TagContainer {
         if (type.isAssignableFrom(properties.get(tagName.toUpperCase()).getClass()))
             return type.cast(properties.get(tagName.toUpperCase()));
         return null;
+    }
+
+    public boolean hasTag(String tagName) {
+        return properties.containsKey(tagName.toUpperCase());
     }
 
     // ---------

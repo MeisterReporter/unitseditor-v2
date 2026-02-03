@@ -17,6 +17,11 @@
                 <ScrollPane fitToWidth="true" HBox.hgrow="ALWAYS">
                     <StackPane>
                         <VBox fx:id="pageGeneral" spacing="8.0">
+                            <Label text="%uniteditor.general" styleClass="page-header" >
+                                <VBox.margin>
+                                    <Insets bottom="8" />
+                                </VBox.margin>
+                            </Label>
                             <GridPane vgap="8.0">
                                 <columnConstraints>
                                     <ColumnConstraints hgrow="SOMETIMES" maxWidth="200.0" minWidth="10.0" />
@@ -117,7 +122,70 @@
                                 </VBox.margin>
                             </Accordion>
                         </VBox>
-                        <VBox fx:id="pageStats" />
+                        <VBox fx:id="pageStats" spacing="8">
+                            <Label text="%uniteditor.stats" styleClass="page-header" >
+                                <VBox.margin>
+                                    <Insets bottom="8" />
+                                </VBox.margin>
+                            </Label>
+                            <VBox spacing="8" style="-fx-padding: 0 8">
+                                <Label text="%uniteditor.label.summary" styleClass="subtitle" />
+                                <Label fx:id="totalHealth" text="Total Health: 100.000" />
+                                <Label fx:id="totalHardpoints" text="Hardpoints: 100" />
+                                <Separator orientation="HORIZONTAL" />
+                                <Label fx:id="hullDamage" text="Hull Damage: 100 dmg/min" />
+                                <Label fx:id="shieldDamage" text="Shield Damage: 100 dmg/min" />
+                                <Label fx:id="energyDamage" text="Energy Damage: 100 dmg/min" />
+                                <Label fx:id="averageDamage" text="Average Damage: 100 dmg/min" />
+                                <VBox.margin>
+                                    <Insets bottom="8" />
+                                </VBox.margin>
+                            </VBox>
+                            <Accordion>
+                                <panes>
+                                    <TitledPane text="%uniteditor.tab.combat">
+                                        <VBox spacing="8">
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.tactical_health" />
+                                                <Spinner fx:id="inputTacticalHealth" editable="true" disable="true" />
+                                            </HBox>
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.autoresolve_health" />
+                                                <Spinner fx:id="inputAutoResolveHealth" editable="true" />
+                                            </HBox>
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.armor_type" />
+                                                <ComboBox fx:id="inputArmorType" editable="true" />
+                                            </HBox>
+                                            <Separator orientation="HORIZONTAL" />
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.shield_points" />
+                                                <Spinner fx:id="inputShieldPoints" editable="true" />
+                                                <Label text="%uniteditor.label.shield_refresh_rate" />
+                                                <Spinner fx:id="inputShieldRefreshRate" editable="true" />
+                                            </HBox>
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.shield_type" />
+                                                <ComboBox fx:id="inputShieldType" editable="true" />
+                                            </HBox>
+                                            <Separator orientation="HORIZONTAL" />
+                                            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                <Label text="%uniteditor.label.energy_capacity" />
+                                                <Spinner fx:id="inputEnergyCapacity" editable="true" />
+                                                <Label text="%uniteditor.label.energy_refresh_rate" />
+                                                <Spinner fx:id="inputEnergyRefreshRate" editable="true" />
+                                            </HBox>
+                                        </VBox>
+                                    </TitledPane>
+                                    <TitledPane text="%uniteditor.tab.movement" styleClass="last-titled-pane">
+
+                                    </TitledPane>
+                                </panes>
+                                <VBox.margin>
+                                    <Insets left="8.0" right="8.0" />
+                                </VBox.margin>
+                            </Accordion>
+                        </VBox>
                         <VBox fx:id="pageHardpoints" />
                         <VBox fx:id="pageSounds" />
                         <VBox fx:id="pageAbilities" />

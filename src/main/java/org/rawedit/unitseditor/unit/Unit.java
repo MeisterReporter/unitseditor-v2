@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.unit;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.global.Tags;
+import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.rawedit.unitseditor.unit.abilities.Ability;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.EaWUtils;
@@ -9,6 +10,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -104,26 +106,6 @@ public class Unit implements TagContainer {
         }
     }
 
-    protected Object parseValue(String value) {
-        // Check for list delimiters using indexOf (faster than contains)
-        if (value.indexOf(COMMA_CHAR) != -1) {
-            return Arrays.asList(value.split(COMMA_DELIMITER, -1));
-        }
-        if (value.indexOf(PIPE_CHAR) != -1) {
-            return Arrays.asList(value.split(PIPE_DELIMITER, -1));
-        }
-
-        // Try parsing as number
-        try {
-            if (value.indexOf('.') != -1) {
-                return Double.parseDouble(value);
-            }
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            return value.trim();
-        }
-    }
-
     protected boolean requiresObjectParsing(String tagName) {
         return Arrays.asList(
                 Tags.ABILITIES, Tags.UNIT_ABILITIES_DATA
@@ -143,14 +125,14 @@ public class Unit implements TagContainer {
     // ------------------
 
     protected List<UnitAbility> parseUnitAbilities(Element root) {
-        UnitAbility[] result = new UnitAbility[root.getChildNodes().getLength()];
-        for (int i = 0; i < result.length; i++) {
+        ArrayList<UnitAbility> result = new ArrayList<>(root.getChildNodes().getLength());
+        for (int i = 0; i < root.getChildNodes().getLength(); i++) {
             Node abilityNode = root.getChildNodes().item(i);
             if (abilityNode.getNodeType() == Node.ELEMENT_NODE) {
-                result[i] = parseUnitAbility(abilityNode);
+                result.add(parseUnitAbility(abilityNode));
             }
         }
-        return Arrays.asList(result);
+        return result;
     }
 
     protected UnitAbility parseUnitAbility(Node abilityNode) {
@@ -198,14 +180,14 @@ public class Unit implements TagContainer {
     }
 
     protected List<Ability> parseAbilities(Element root) {
-        Ability[] result = new Ability[root.getChildNodes().getLength()];
-        for (int i = 0; i < result.length; i++) {
+        ArrayList<Ability> result = new ArrayList<>(root.getChildNodes().getLength());
+        for (int i = 0; i < root.getChildNodes().getLength(); i++) {
             Node abilityNode = root.getChildNodes().item(i);
             if (abilityNode.getNodeType() == Node.ELEMENT_NODE) {
-                result[i] = parseAbility(abilityNode);
+                result.add(parseAbility(abilityNode));
             }
         }
-        return Arrays.asList(result);
+        return result;
     }
 
     protected Ability parseAbility(Node abilityNode) {
@@ -249,9 +231,14 @@ public class Unit implements TagContainer {
     }
 
     public <T> T getTag(String tagName, Class<T> type) {
+        throwExplicitNumberClasses(type);
         if (type.isAssignableFrom(properties.get(tagName.toUpperCase()).getClass()))
             return type.cast(properties.get(tagName.toUpperCase()));
         return null;
+    }
+
+    public boolean hasTag(String tagName) {
+        return properties.containsKey(tagName.toUpperCase());
     }
 
     public long getParseTime() {
@@ -293,6 +280,18 @@ public class Unit implements TagContainer {
         }
     }
 
+    public List<UnitAbility> getUnitAbilities() {
+        List<?> list = getTag(Tags.UNIT_ABILITIES_DATA, List.class);
+        if (list != null) {
+            ArrayList<UnitAbility> abilities = new ArrayList<>(list.size());
+            for (Object obj : list) {
+                abilities.add((UnitAbility) obj);
+            }
+            return abilities;
+        }
+        return new ArrayList<>();
+    }
+
     // ---------
     // Setter --
     // ---------
@@ -306,6 +305,10 @@ public class Unit implements TagContainer {
     }
 
     public void setTag(String tagName, Object value) {
+        if (value == null) {
+            log.warning("Null values wont be stored! Tag: " + tagName);
+            return;
+        }
         this.properties.put(tagName.toUpperCase(), value);
     }
 

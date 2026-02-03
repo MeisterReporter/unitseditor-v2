@@ -242,9 +242,10 @@ public class ProjectileLinkManager {
 		Element rootElement = hardpointXML.createElement(StringUtil.toTitleCase(Tags.HARDPOINTS, "_"));
 		hardpointXML.appendChild(rootElement);
 		for (Hardpoint hardpoint : hps) {
-			Document hardpintDoc = hardpoint.toDocument();
+			// TODO: Write Hardpoint to XML
+			/*Document hardpintDoc = hardpoint.toDocument();
 			Node newChild = hardpointXML.importNode(hardpintDoc.getFirstChild(), true);
-			rootElement.appendChild(newChild);
+			rootElement.appendChild(newChild);*/
 		}
 		hardpointXML.setXmlVersion("1.0");
 		hardpointXML.setXmlStandalone(true);

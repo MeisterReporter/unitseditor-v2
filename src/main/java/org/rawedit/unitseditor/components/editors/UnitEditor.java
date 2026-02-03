@@ -1,6 +1,11 @@
 package org.rawedit.unitseditor.components.editors;
 
 import javafx.application.Platform;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -24,37 +29,57 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import net.npe.tga.TGAFile;
+import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.AssetChooser;
 import org.rawedit.unitseditor.components.AutocompletionTextField;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.global.GameConstants;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.global.UnitCategory;
+import org.rawedit.unitseditor.hardpoints.Hardpoint;
+import org.rawedit.unitseditor.hardpoints.HardpointParser;
+import org.rawedit.unitseditor.hardpoints.HardpointTypes;
+import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
+import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
+import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.settings.Language;
+import org.rawedit.unitseditor.settings.ProjectSettings;
+import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitParser;
+import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Element;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 public class UnitEditor extends HBox implements Editor {
 
     public static final String DAT_NOTIFICATION = "SAVING_DAT_ENTRIES";
     public static final String MTD_NOTIFICATION = "SAVING_MTD_ENTRIES";
+
+    private static final Logger log = Logger.getClientInstance();
 
     private ResourceBundle bundle;
 
@@ -108,6 +133,35 @@ public class UnitEditor extends HBox implements Editor {
     @FXML
     private VBox pageStats;
     @FXML
+    private Label totalHealth;
+    @FXML
+    private Label totalHardpoints;
+    @FXML
+    private Label hullDamage;
+    @FXML
+    private Label shieldDamage;
+    @FXML
+    private Label energyDamage;
+    @FXML
+    private Label averageDamage;
+    @FXML
+    private Spinner<Double> inputTacticalHealth;
+    @FXML
+    private Spinner<Double> inputAutoResolveHealth;
+    @FXML
+    private ComboBox<String> inputArmorType;
+    @FXML
+    private Spinner<Double> inputShieldPoints;
+    @FXML
+    private Spinner<Double> inputShieldRefreshRate;
+    @FXML
+    private ComboBox<String> inputShieldType;
+    @FXML
+    private Spinner<Double> inputEnergyCapacity;
+    @FXML
+    private Spinner<Double> inputEnergyRefreshRate;
+    // Hardpoints
+    @FXML
     private VBox pageHardpoints;
     @FXML
     private VBox pageSounds;
@@ -124,11 +178,36 @@ public class UnitEditor extends HBox implements Editor {
     // Attributes --
     // -------------
 
+    private final ArrayList<String> projectileUsage = new ArrayList<>();
+    private final HashMap<String, String> damagePerProjectile = new HashMap<>();
+
+    private ProjectSettings settings;
+
     private File file;
 
     private List<? extends Unit> units;
+    private Map<Unit, List<Hardpoint>> hardpoints;
+
+    private AlamoObjectFile currentModel;
+    private Task<AlamoObjectFile> modelLoadingTask;
+    private String modelLoadingNotificationID;
+
+    private Task<Void> damageCalculationTask;
+    private String damageCalculationNotificationID;
+
     private int currentUnitIndex = -1;
     private int currentSubPageIndex = -1;
+
+    private final IntegerProperty hardpointCountProperty = new SimpleIntegerProperty(null, "hardpointCount", -1);
+    private final DoubleProperty totalHealthProperty = new SimpleDoubleProperty(null, "totalHealth", -1);
+    private final DoubleProperty hullDamageProperty = new SimpleDoubleProperty(null, "hullDamage", -1);
+    private final DoubleProperty shieldDamageProperty = new SimpleDoubleProperty(null, "shieldDamage", -1);
+    private final DoubleProperty energyDamageProperty = new SimpleDoubleProperty(null, "energyDamage", -1);
+    private final DoubleProperty averageDamageProperty = new SimpleDoubleProperty(null, "averageDamage", -1);
+
+    private boolean useEnergyDamage = false;
+    private boolean calculateAbilityDamage = true;
+    private float shootTime = 1f;
 
     private boolean mtdDirty = false;
 
@@ -158,6 +237,11 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     private void initialize() {
+        // Load default Settings
+        settings = SettingsManager.getInstance().getProject(ProjectSettings.class);
+        shootTime = settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME);
+        useEnergyDamage = settings.getBool(ProjectSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE);
+        // Initialize basic components
         xmlEditor = new XMLEditor();
         tabXML.setContent(xmlEditor);
         tabGUI.selectedProperty().addListener((observable, oldValue, newValue) -> {
@@ -169,6 +253,26 @@ public class UnitEditor extends HBox implements Editor {
             }
         });
         fileLayout.setOnMouseClicked(this::onGUIUnitSelected);
+        // Bind Properties
+        totalHealthProperty.addListener((obs, oldVal, newVal) -> {
+            totalHealth.setText(bundle.getString("uniteditor.label.total_health").formatted(newVal));
+        });
+        hardpointCountProperty.addListener((obs, oldVal, newVal) -> {
+            totalHardpoints.setText(bundle.getString("uniteditor.label.hardpoint_count").formatted(newVal));
+        });
+        hullDamageProperty.addListener((obs, oldVal, newVal) -> {
+            hullDamage.setText(bundle.getString("uniteditor.label.hull_damage").formatted(newVal));
+        });
+        shieldDamageProperty.addListener((obs, oldVal, newVal) -> {
+            shieldDamage.setText(bundle.getString("uniteditor.label.shield_damage").formatted(newVal));
+        });
+        energyDamageProperty.addListener((obs, oldVal, newVal) -> {
+            energyDamage.setText(bundle.getString("uniteditor.label.energy_damage").formatted(newVal));
+        });
+        averageDamageProperty.addListener((obs, oldVal, newVal) -> {
+            averageDamage.setText(bundle.getString("uniteditor.label.average_damage").formatted(newVal));
+        });
+        // Initialize main GUI
         initGUI();
     }
 
@@ -280,6 +384,44 @@ public class UnitEditor extends HBox implements Editor {
         // -------------
         // Stats Page --
         // -------------
+        inputTacticalHealth.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1000, 100));
+        inputTacticalHealth.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.TACTICAL_HEALTH, newVal);
+        });
+        inputAutoResolveHealth.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1000, 100));
+        inputAutoResolveHealth.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.AUTORESOLVE_HEALTH, newVal);
+        });
+        inputArmorType.getItems().clear();
+        inputArmorType.getItems().addAll(GameConstants.getDATypeData().getArmor());
+        inputArmorType.getSelectionModel().select(0);
+
+        inputShieldPoints.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1000, 100));
+        inputShieldPoints.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.SHIELD_POINTS, newVal);
+        });
+        inputShieldRefreshRate.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 10, 1));
+        inputShieldRefreshRate.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.SHIELD_REFRESH_RATE, newVal);
+        });
+        inputShieldType.getItems().clear();
+        inputShieldType.getItems().addAll(GameConstants.getDATypeData().getArmor());
+        inputShieldType.getSelectionModel().select(0);
+
+        inputEnergyCapacity.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1000, 100));
+        inputEnergyCapacity.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.ENERGY_CAPACITY, newVal);
+        });
+        inputEnergyRefreshRate.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 10, 1));
+        inputEnergyRefreshRate.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.ENERGY_REFRESH_RATE, newVal);
+        });
     }
 
     private void updateUI() {
@@ -326,7 +468,7 @@ public class UnitEditor extends HBox implements Editor {
                 }
                 if (unitIndex >= 0) {
                     int subGroupIndex = unitItem.getChildren().indexOf(selectedItem);
-                    currentUnitIndex = unitIndex;
+                    setCurrentUnitIndex(unitIndex);
                     selectUnitAndPage(units.get(unitIndex), subGroupIndex);
                 }
             }
@@ -513,7 +655,18 @@ public class UnitEditor extends HBox implements Editor {
     // -------------
 
     private void loadStatsPage(Unit unit) {
+        if (!inputTacticalHealth.isDisable()) {
+            inputTacticalHealth.getValueFactory().setValue(unit.getTag(Tags.TACTICAL_HEALTH, Number.class).doubleValue());
+        }
+        inputAutoResolveHealth.getValueFactory().setValue(unit.getTag(Tags.AUTORESOLVE_HEALTH, Number.class).doubleValue());
+        inputArmorType.getSelectionModel().select(unit.getTag(Tags.ARMOR_TYPE, String.class));
 
+        inputShieldPoints.getValueFactory().setValue(unit.getTag(Tags.SHIELD_POINTS, Number.class).doubleValue());
+        inputShieldRefreshRate.getValueFactory().setValue(unit.getTag(Tags.SHIELD_REFRESH_RATE, Number.class).doubleValue());
+        inputShieldType.getSelectionModel().select(unit.getTag(Tags.SHIELD_ARMOR_TYPE, String.class));
+
+        inputEnergyCapacity.getValueFactory().setValue(unit.getTag(Tags.ENERGY_CAPACITY, Number.class).doubleValue());
+        inputEnergyRefreshRate.getValueFactory().setValue(unit.getTag(Tags.ENERGY_REFRESH_RATE, Number.class).doubleValue());
     }
 
     private void loadHardpointsPage(Unit unit) {
@@ -553,6 +706,211 @@ public class UnitEditor extends HBox implements Editor {
             }
         }
         return null;
+    }
+
+    // --------------------
+    // Update Datamodels --
+    // --------------------
+
+    private void updateUnitModel() {
+        if (currentUnitIndex >= 0) {
+            Unit unit = units.get(currentUnitIndex);
+            if (unit != null) {
+                // Stop previous loading task
+                if (modelLoadingTask != null && modelLoadingTask.isRunning()) {
+                    modelLoadingTask.cancel(true);
+                }
+                if (modelLoadingNotificationID != null) {
+                    ProgressNotificationManager.getInstance().removeNotification(modelLoadingNotificationID);
+                }
+                // Start new loading task
+                modelLoadingNotificationID = UUID.randomUUID().toString();
+                ProgressNotification notification = ProgressNotificationManager.getInstance()
+                        .createNotification(modelLoadingNotificationID, "Loading %s".formatted(unit.getModelPath()));
+                notification.setIndeterminate(false);
+                modelLoadingTask = new Task<>() {
+                    @Override
+                    protected AlamoObjectFile call() throws Exception {
+                        AlamoObjectFile result = null;
+                        File models = FileUtil.findSubFile(Instance.project.data(), "Art", "Models");
+                        // TODO: Is the model path really case sensitive?
+                        // => Probably not because windows paths are not case sensitive
+                        File modelFile = FileUtil.findSubFile(models, unit.getModelPath());
+                        if (modelFile.exists()) {
+                            AlamoParser parser = new AlamoParser();
+                            parser.setProgressListener((current, max) -> Platform.runLater(() -> {
+                                notification.setProgress((double) current / max);
+                                notification.setMessage("%d / %d Bytes".formatted(current, max));
+                            }));
+                            result = parser.parse(new FileInputStream(modelFile));
+                        }
+                        Platform.runLater(() -> ProgressNotificationManager.getInstance()
+                                .removeNotification(modelLoadingNotificationID));
+                        return result;
+                    }
+                };
+                modelLoadingTask.setOnSucceeded(event -> currentModel = modelLoadingTask.getValue());
+                modelLoadingTask.setOnFailed(event -> {
+                    log.error("Failed to load model for unit %s".formatted(unit.getName()));
+                    log.error(new RuntimeException(modelLoadingTask.getException()));
+                    Platform.runLater(() -> ProgressNotificationManager.getInstance()
+                            .removeNotification(modelLoadingNotificationID));
+                });
+                new Thread(modelLoadingTask, "Model Loading Thread").start();
+            }
+        }
+    }
+
+    private void updateDamageValues() {
+        if (damageCalculationTask != null && damageCalculationTask.isRunning()) {
+            damageCalculationTask.cancel(true);
+        }
+        if (damageCalculationNotificationID != null) {
+            ProgressNotificationManager.getInstance().removeNotification(damageCalculationNotificationID);
+        }
+        damageCalculationNotificationID = UUID.randomUUID().toString();
+        ProgressNotification notification = ProgressNotificationManager.getInstance()
+                .createNotification(damageCalculationNotificationID, "Calculating Damage...");
+        damageCalculationTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                Unit unit = units.get(currentUnitIndex);
+                double hullDamage = 0;
+                double shieldDamage = 0;
+                double energyDamage = 0;
+                // Damage by Hardpoints
+                int current = 0;
+                for (Hardpoint hardpoint : hardpoints.get(unit)) {
+                    if (!HardpointTypes.isNoWeapon(hardpoint.getType())) {
+                        Projectile proj = hardpoint.getFireProjectile();
+                        if (proj != null) {
+                            if (!proj.isExcluded()) {
+                                // Force Damage Recalculation
+                                hardpoint.recalculateDamagePerSecond(shootTime);
+                                Damage dmg = proj.damage;
+                                if (dmg != null) {
+                                    hullDamage = hullDamage + dmg.getHullDamage();
+                                    shieldDamage = shieldDamage + dmg.getShieldDamage();
+                                    energyDamage = energyDamage + dmg.getEnergyDamage();
+                                } else {
+                                    log.message("Damage of HP " + hardpoint.getName() + " is null");
+                                }
+                            }
+                        } else {
+                            log.message("Projectile of Hardpoint " + hardpoint.getName() + " is null");
+                        }
+                    }
+                    current++;
+                    final int finalCurrent = current;
+                    Platform.runLater(() -> {
+                        notification.setProgress((double) finalCurrent / hardpoints.get(unit).size());
+                        notification.setMessage("Processing Hardpoint %d of %d".formatted(
+                                finalCurrent, hardpoints.get(unit).size()));
+                    });
+                }
+                updateDamagePerProjectile();
+                // Finish Notification
+                Platform.runLater(() -> {
+                    notification.setProgress(1d);
+                    notification.setCompleted(true);
+                    ProgressNotificationManager.getInstance().removeNotification(damageCalculationNotificationID);
+                });
+                // Damage by Abilities
+                if (calculateAbilityDamage) {
+                    for (UnitAbility abilityData : unit.getUnitAbilities()) {
+                        hullDamage += abilityData.getDamage();
+                        shieldDamage += abilityData.getDamage();
+                    }
+                }
+                final double finalHullDamage = hullDamage;
+                final double finalShieldDamage = shieldDamage;
+                final double finalEnergyDamage = energyDamage;
+                final double finalAverageDamage = (hullDamage + shieldDamage + (useEnergyDamage ? energyDamage : 0d)) / (useEnergyDamage ? 3d : 2d);
+                Platform.runLater(() -> {
+                    hullDamageProperty.set(finalHullDamage);
+                    shieldDamageProperty.set(finalShieldDamage);
+                    energyDamageProperty.set(finalEnergyDamage);
+                    averageDamageProperty.set(finalAverageDamage);
+                });
+                return null;
+            }
+        };
+        damageCalculationTask.setOnFailed(evt -> {
+            log.error("Calculate Damage Task crashed:");
+            log.error(new RuntimeException(damageCalculationTask.getException()));
+        });
+
+        new Thread(damageCalculationTask).start();
+    }
+
+    private void updateDamagePerProjectile() {
+        ArrayList<String> projectiles = new ArrayList<>();
+        damagePerProjectile.clear();
+        // Hp Projectiles
+        for (Hardpoint hardpoint : hardpoints.get(units.get(currentUnitIndex))) {
+            Projectile projectile = hardpoint.getFireProjectile();
+            if (projectile != null) {
+                Damage dmg = projectile.getDamage();
+                if (dmg != null) {
+                    double hull = dmg.getHullDamage();
+                    double shield = dmg.getShieldDamage();
+                    if (!damagePerProjectile.containsKey(projectile.getName())) {
+                        String entry = bundle.getString("uniteditor.armorDamage") + ";" + hull + "; "
+                                + bundle.getString("uniteditor.shieldDamage") + ";" + shield;
+                        damagePerProjectile.put(projectile.getName(), entry);
+                    } else {
+                        String entry = damagePerProjectile.get(projectile.getName());
+                        String[] splitEntry = entry.split(";");
+                        double hull2 = Double.parseDouble(splitEntry[1]) + hull;
+                        double shield2 = Double.parseDouble(splitEntry[3]) + shield;
+                        String entry2 = bundle.getString("uniteditor.armorDamage") + ";" + hull2 + "; "
+                                + bundle.getString("uniteditor.shieldDamage") + ";" + shield2;
+                        damagePerProjectile.replace(projectile.getName(), entry2);
+                    }
+                }
+                if (!projectiles.contains(hardpoint.getProjectile()))
+                    projectiles.add(hardpoint.getProjectile());
+            }
+        }
+        projectileUsage.clear();
+        for (String projectile : projectiles) {
+            projectileUsage.add(projectile + "," + Collections.frequency(projectiles, projectile));
+        }
+    }
+
+    private void updateHardpoints() {
+        Unit unit = units.get(currentUnitIndex);
+        List<Hardpoint> hardpoints = this.hardpoints.get(unit);
+        // Update the count
+        hardpointCountProperty.set(hardpoints.size());
+        // Update the health
+        double health = -1;
+        for (Hardpoint hardpoint : hardpoints) {
+            if (hardpoint.isTargetable() && hardpoint.isDestroyable()) {
+                health += hardpoint.getHealth();
+            }
+        }
+        totalHealthProperty.set(health);
+        inputTacticalHealth.getValueFactory().setValue(health);
+        inputTacticalHealth.setEditable(true);
+        inputTacticalHealth.setDisable(health > 0);
+    }
+
+    // ---------
+    // Setter --
+    // ---------
+
+    private void setCurrentUnitIndex(int index) {
+        if (index < 0 || index >= units.size()) {
+            throw new IllegalArgumentException("Index out of bounds: " + index);
+        }
+        // Update only if changed
+        if (index != currentUnitIndex) {
+            currentUnitIndex = index;
+            updateHardpoints();
+            updateDamageValues();
+            updateUnitModel();
+        }
     }
 
     // -------------
@@ -685,12 +1043,29 @@ public class UnitEditor extends HBox implements Editor {
 
     @Override
     public void loadFile(File file) {
-        this.units = UnitParser.parseUnits(file);
-        System.out.println("--- Loaded Units ---");
-        System.out.println(units);
+        String notificationID = UUID.randomUUID().toString();
+        ProgressNotification notification = ProgressNotificationManager.getInstance()
+                .createNotification(notificationID, "Parsing Units...");
+        // Parse units
+        this.units = UnitParser.parseUnits(file, (current, count) -> Platform.runLater(() -> {
+            notification.setMessage("Parsing Unit %d od %d".formatted(current, count));
+            notification.setProgress((double) current / count);
+        }));
+        // Parse the Hardpoints of each unit
+        this.hardpoints = new HashMap<>();
+        for (Unit unit : units) {
+            List<Hardpoint> hardpoints = HardpointParser.parseUnitHardpoints(unit,
+                    (msg, progress) -> Platform.runLater(() -> {
+                        notification.setMessage(msg);
+                        notification.setProgress(progress);
+                    }));
+            this.hardpoints.put(unit, hardpoints);
+        }
+        notification.setCompleted(true);
+        ProgressNotificationManager.getInstance().removeNotification(notificationID);
 
         this.file = file;
-        this.currentUnitIndex = 0;
+        setCurrentUnitIndex(0);
         this.currentSubPageIndex = 0;
 
         updateUI();

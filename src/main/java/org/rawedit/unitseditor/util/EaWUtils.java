@@ -19,11 +19,23 @@ public final class EaWUtils {
         return input.trim().equalsIgnoreCase("yes");
     }
 
+    public static boolean trueFalseToBoolean(String input) {
+        return input.trim().equalsIgnoreCase("true");
+    }
+
     public static String booleanToYesNo(boolean input) {
         if (input) {
             return "Yes";
         } else {
             return "No";
+        }
+    }
+
+    public static String booleanToTrueFalse(boolean input) {
+        if (input) {
+            return "True";
+        } else {
+            return "False";
         }
     }
 

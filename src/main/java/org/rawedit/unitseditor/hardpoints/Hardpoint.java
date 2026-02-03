@@ -1,916 +1,614 @@
 package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.OldSettings;
+import org.rawedit.unitseditor.Globals;
+import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.global.UnitCategory;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
-import org.rawedit.unitseditor.util.EaWUtils;
-import org.rawedit.unitseditor.util.StringUtil;
-import org.w3c.dom.Attr;
-import org.w3c.dom.Document;
+import org.rawedit.unitseditor.interfaces.Problems;
+import org.rawedit.unitseditor.interfaces.TagContainer;
+import org.rawedit.unitseditor.settings.ProjectSettings;
+import org.rawedit.unitseditor.settings.SettingsManager;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
 import java.util.ArrayList;
-
-@SuppressWarnings("unused")
-public class Hardpoint {
-
-	private static final Logger log = Logger.getClientInstance();
-
-	public static final int EMPTY = -2;
-
-	private String name = "";
-	private String type = "";
-	private String tooltipText = "";
-	private String deathExplosionParticle = "";
-	private String deathExplosionSound = "";
-	private String modelToAttach = "";
-	private String attachmentBone = "";
-	private String collisionBone = "";
-	private String damageBone = "";
-	private String particlesBone = "";
-	private String engineParticlesBone = "";
-	private String fireBoneA = "";
-	private String fireBoneB = "";
-	private String projectile = "";
-	private String fireSound = "";
-	private String turretBone = "";
-	private String barrelBone = "";
-
-	private ArrayList<UnitCategory> categoryRestrictions = new ArrayList<>();
-	private ArrayList<Inaccuracy> fireInaccuracies = new ArrayList<>();
-
-	private Rotator restAngle;
-	private Rotator rotationOffset;
-
-	private boolean isTargetable = false;
-	private boolean isDestroyable = false;
-	private boolean isTurret = false;
-	private boolean randomizeFireBones = false;
-	private boolean oppertunityTargeting = false;
-	private boolean oppertunityIdle = false;
-
-	private float health = EMPTY;
-	private float coneWidth = EMPTY;
-	private float coneHeight = EMPTY;
-	private float minRechargeSeconds = EMPTY;
-	private float maxRechargeSeconds = EMPTY;
-	private float fireDelay = EMPTY;
-	private float fireRange = EMPTY;
-	private float rotateSpeed = EMPTY;
-	private float rotateExtentDegrees = EMPTY;
-	private float elevateExtentDegrees = EMPTY;
-	private float overrideDamage = EMPTY;
-
-	private int fireCount = EMPTY;
-
-	private Projectile fireProjectile;
-
-	public Hardpoint() {}
-
-	public boolean loadHardpintData(Node hardpointNode) {
-		// Check if Hardpoint has valid structure
-		boolean hasStructure = hardpointNode.getNodeName().equalsIgnoreCase(Tags.HARDPOINT) && hardpointNode.getAttributes() != null;
-		NodeList children = hardpointNode.getChildNodes();
-		if(hasStructure && hardpointNode.getAttributes().getNamedItem("Name") != null) {
-			name = hardpointNode.getAttributes().getNamedItem("Name").getTextContent();
-			for(int i = 0; i < children.getLength(); i++) {
-				Node tag = children.item(i);
-				switch(tag.getNodeName().toUpperCase()){
-					// Strings
-					case Tags.TYPE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						type = tag.getTextContent().trim();
-						break;
-					case Tags.TOOLTIP_TEXT:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						tooltipText = tag.getTextContent().trim();
-						break;
-					case Tags.DEATH_EXPLOSION_PARTICLES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						deathExplosionParticle = tag.getTextContent().trim();
-						break;
-					case Tags.DEATH_EXPLOSION_SFXEVENT:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						deathExplosionSound = tag.getTextContent().trim();
-						break;
-					case Tags.MODEL_TO_ATTACH:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						modelToAttach = tag.getTextContent().trim();
-						break;
-					case Tags.ATTACHMENT_BONE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						attachmentBone = tag.getTextContent().trim();
-						break;
-					case Tags.COLLISION_MESH:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						collisionBone = tag.getTextContent().trim();
-						break;
-					case Tags.DAMAGE_DECAL:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						damageBone = tag.getTextContent().trim();
-						break;
-					case Tags.DAMAGE_PARTICLES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						particlesBone = tag.getTextContent().trim();
-						break;
-					case Tags.ENGINE_PARTICLES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						if(type.equalsIgnoreCase("HARD_POINT_ENGINE")) {
-							engineParticlesBone = tag.getTextContent().trim();
-						}
-						break;
-					case Tags.FIRE_BONE_A:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireBoneA = tag.getTextContent().trim();
-						break;
-					case Tags.FIRE_BONE_B:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireBoneB = tag.getTextContent().trim();
-						break;
-					case Tags.TURRET_BONE_NAME:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						turretBone = tag.getTextContent().trim();
-						break;
-					case Tags.BARREL_BONE_NAME:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						barrelBone = tag.getTextContent().trim();
-						break;
-					case Tags.FIRE_PROJECTILE_TYPE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						projectile = tag.getTextContent().trim();
-						break;
-					case Tags.FIRE_SFXEVENT:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireSound = tag.getTextContent().trim();
-						break;
-					// Other
-					case Tags.FIRE_CATEGORY_RESTRICTIONS:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						String[] content = tag.getTextContent().trim().split(",");
-						for(String category : content) {
-							if(category != null && !category.isEmpty()) {
-								categoryRestrictions.add(new UnitCategory(category));
-							}
-						}
-						break;
-					case Tags.FIRE_INACCURACY_DISTANCE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						String[] inaccuracy = tag.getTextContent().trim().split(",");
-						try {
-							Inaccuracy inaccuracy2 = new Inaccuracy(inaccuracy[0].replace(" ", ""), Float.parseFloat(inaccuracy[1].replace(" ", "")));
-							if(inaccuracy2.getCategory().getCategory() != -1) fireInaccuracies.add(inaccuracy2);
-						}catch (Exception e) {
-							log.error(e);
-							return false;
-						}
-						break;
-					case Tags.TURRET_REST_ANGLE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						float restX = Float.parseFloat(tag.getTextContent().split(",")[0]);
-						float restY = Float.parseFloat(tag.getTextContent().split(",")[1]);
-						float restZ = Float.parseFloat(tag.getTextContent().split(",")[2]);
-						restAngle = new Rotator(restX, restY, restZ);
-						break;
-					case Tags.TURRET_ROTATION_OFFSET:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						float offestX = Float.parseFloat(tag.getTextContent().split(",")[0]);
-						float offestY = Float.parseFloat(tag.getTextContent().split(",")[1]);
-						float offestZ = Float.parseFloat(tag.getTextContent().split(",")[2]);
-						rotationOffset = new Rotator(offestX, offestY, offestZ);
-						break;
-					// Booleans
-					case Tags.IS_TARGETABLE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						isTargetable = EaWUtils.yesNoToBoolean(tag.getTextContent().trim());
-						break;
-					case Tags.IS_DESTROYABLE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						isDestroyable = EaWUtils.yesNoToBoolean(tag.getTextContent().trim());
-						break;
-					case Tags.IS_TURRET:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						isTurret = EaWUtils.yesNoToBoolean(tag.getTextContent().trim());
-						break;
-					case Tags.RANDOMIZE_BETWEEN_FIRE_BONES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						randomizeFireBones = EaWUtils.yesNoToBoolean(tag.getTextContent().trim());
-						break;
-					case Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						oppertunityTargeting = Boolean.parseBoolean(tag.getTextContent().trim());
-						break;
-					case Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						oppertunityIdle = Boolean.parseBoolean(tag.getTextContent().trim());
-						break;
-					// Integer
-					case Tags.FIRE_PULSE_COUNT:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireCount = (int) Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					// Floats
-					case Tags.HEALTH:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						health = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_CONE_WIDTH:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						coneWidth = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_CONE_HEIGHT:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						coneHeight = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.TURRET_ROTATE_SPEED:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						rotateSpeed = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.TURRET_ROTATE_EXTENT_DEGREES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						rotateExtentDegrees = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.TURRET_ELEVATE_EXTENT_DEGREES:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						elevateExtentDegrees = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_MIN_RECHARGE_SECONDS:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						minRechargeSeconds = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_MAX_RECHARGE_SECONDS:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						maxRechargeSeconds = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_PULSE_DELAY_SECONDS:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireDelay = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.FIRE_RANGE_DISTANCE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						fireRange = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-					case Tags.DAMAGE:
-						if(tag.getTextContent() == null || tag.getTextContent().isEmpty()) break;
-						overrideDamage = Float.parseFloat(tag.getTextContent().trim().replace(",", "."));
-						break;
-				}
-			}
-			// Damage calculation per second
-			if(fireProjectile != null) {
-				recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-			}
-			return true;
-		}else {
-			return false;
-		}
-	}
-
-	public void recalculateDamagePerSecond(float seconds) {
-		if(seconds > 0) {
-			log.message("Trying to set Damage per " + seconds + " sec with name " + name);
-			Damage dmg =  fireProjectile.getDamage();
-			if(dmg == null) {
-				log.error("Damage is null");
-				return;
-			}
-			if(overrideDamage >= 0) dmg.setNormalizedDamage(overrideDamage);
-			fireProjectile.setDamage(Damage.calculateDamagePerSeconds(dmg, minRechargeSeconds, maxRechargeSeconds, fireCount, fireDelay, seconds));
-		}else {
-			log.info("With 0 seconds the damage will always be 0!");
-		}
-	}
-
-	public Document toDocument() {
-		Document document = null;
-		try {
-			DocumentBuilder builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-			document = builder.newDocument();
-
-			// Root
-			Element rootElement = document.createElement(StringUtil.toTitleCase(Tags.HARDPOINT, "_"));
-			document.appendChild(rootElement);
-
-			Attr attr = document.createAttribute("Name");
-			attr.setValue(name);
-			rootElement.setAttributeNode(attr);
-
-			// Basics
-			Element typeElement = document.createElement(StringUtil.toTitleCase(Tags.TYPE, "_"));
-			typeElement.appendChild(document.createTextNode(type));
-			rootElement.appendChild(typeElement);
-
-			Element targetingElement = document.createElement(StringUtil.toTitleCase(Tags.IS_TARGETABLE, "_"));
-			targetingElement.appendChild(document.createTextNode(EaWUtils.booleanToYesNo(isTargetable)));
-			rootElement.appendChild(targetingElement);
-
-			Element destroyableElement = document.createElement(StringUtil.toTitleCase(Tags.IS_DESTROYABLE, "_"));
-			destroyableElement.appendChild(document.createTextNode(EaWUtils.booleanToYesNo(isDestroyable)));
-			rootElement.appendChild(destroyableElement);
-
-			Element tooltipElement = document.createElement(StringUtil.toTitleCase(Tags.TOOLTIP_TEXT, "_"));
-			tooltipElement.appendChild(document.createTextNode(tooltipText));
-			rootElement.appendChild(tooltipElement);
-
-			Element healthElement = document.createElement(StringUtil.toTitleCase(Tags.HEALTH, "_"));
-			if(health != EMPTY) healthElement.appendChild(document.createTextNode(String.valueOf(health)));
-			rootElement.appendChild(healthElement);
-
-			Element explosionParticlesElement = document.createElement(StringUtil.toTitleCase(Tags.DEATH_EXPLOSION_PARTICLES, "_"));
-			explosionParticlesElement.appendChild(document.createTextNode(deathExplosionParticle));
-			rootElement.appendChild(explosionParticlesElement);
-
-			Element explosionSoundElement = document.createElement(StringUtil.toTitleCase(Tags.DEATH_EXPLOSION_SFXEVENT, "_"));
-			explosionSoundElement.appendChild(document.createTextNode(deathExplosionSound));
-			rootElement.appendChild(explosionSoundElement);
-
-			Element modelElement = document.createElement(StringUtil.toTitleCase(Tags.MODEL_TO_ATTACH, "_"));
-			modelElement.appendChild(document.createTextNode(modelToAttach));
-			rootElement.appendChild(modelElement);
-
-			Element attachmentElement = document.createElement(StringUtil.toTitleCase(Tags.ATTACHMENT_BONE, "_"));
-			attachmentElement.appendChild(document.createTextNode(attachmentBone));
-			rootElement.appendChild(attachmentElement);
-
-			Element collisionElement = document.createElement(StringUtil.toTitleCase(Tags.COLLISION_MESH, "_"));
-			collisionElement.appendChild(document.createTextNode(collisionBone));
-			rootElement.appendChild(collisionElement);
-
-			Element damageElement = document.createElement(StringUtil.toTitleCase(Tags.DAMAGE_DECAL, "_"));
-			damageElement.appendChild(document.createTextNode(damageBone));
-			rootElement.appendChild(damageElement);
-
-			Element particleElement = document.createElement(StringUtil.toTitleCase(Tags.DAMAGE_PARTICLES, "_"));
-			particleElement.appendChild(document.createTextNode(particlesBone));
-			rootElement.appendChild(particleElement);
-
-			if(!HardpointTypes.isNoWeapon(type)) {
-				Element boneAElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_BONE_A, "_"));
-				boneAElement.appendChild(document.createTextNode(fireBoneA));
-				rootElement.appendChild(boneAElement);
-
-				Element boneBElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_BONE_B, "_"));
-				boneBElement.appendChild(document.createTextNode(fireBoneB));
-				rootElement.appendChild(boneBElement);
-
-				Element randomizeElement = document.createElement(StringUtil.toTitleCase(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, "_"));
-				randomizeElement.appendChild(document.createTextNode(EaWUtils.booleanToYesNo(randomizeFireBones)));
-				rootElement.appendChild(randomizeElement);
-
-				Element coneWidthElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_CONE_WIDTH, "_"));
-				if(coneWidth != EMPTY) coneWidthElement.appendChild(document.createTextNode(String.valueOf(coneWidth)));
-				rootElement.appendChild(coneWidthElement);
-
-				Element coneHeightElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_CONE_HEIGHT, "_"));
-				if(coneHeight != EMPTY) coneHeightElement.appendChild(document.createTextNode(String.valueOf(coneHeight)));
-				rootElement.appendChild(coneHeightElement);
-			}
-
-			if(isTurret && !HardpointTypes.isNoWeapon(type)) {
-				// Is Turret
-				Element isTurretElement = document.createElement(StringUtil.toTitleCase(Tags.IS_TURRET, "_"));
-				isTurretElement.appendChild(document.createTextNode(EaWUtils.booleanToYesNo(isTurret)));
-				rootElement.appendChild(isTurretElement);
-
-				Element restAngleElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_REST_ANGLE, "_"));
-				if(restAngle == null) restAngle = new Rotator();
-				restAngleElement.appendChild(document.createTextNode(restAngle.toString()));
-				rootElement.appendChild(restAngleElement);
-
-				Element offsetAngleElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_ROTATION_OFFSET, "_"));
-				if(rotationOffset == null) rotationOffset = new Rotator();
-				offsetAngleElement.appendChild(document.createTextNode(rotationOffset.toString()));
-				rootElement.appendChild(offsetAngleElement);
-
-				Element rotateSpeedElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_ROTATE_SPEED, "_"));
-				rotateSpeedElement.appendChild(document.createTextNode(String.valueOf(rotateSpeed)));
-				rootElement.appendChild(rotateSpeedElement);
-
-				Element rotateExtendElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_ROTATE_EXTENT_DEGREES, "_"));
-				rotateExtendElement.appendChild(document.createTextNode(String.valueOf(rotateExtentDegrees)));
-				rootElement.appendChild(rotateExtendElement);
-
-				Element rotateElevateElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_ELEVATE_EXTENT_DEGREES, "_"));
-				rotateElevateElement.appendChild(document.createTextNode(String.valueOf(elevateExtentDegrees)));
-				rootElement.appendChild(rotateElevateElement);
-
-				Element turretBoneElement = document.createElement(StringUtil.toTitleCase(Tags.TURRET_BONE_NAME, "_"));
-				turretBoneElement.appendChild(document.createTextNode(turretBone));
-				rootElement.appendChild(turretBoneElement);
-
-				Element barrelBoneElement = document.createElement(StringUtil.toTitleCase(Tags.BARREL_BONE_NAME, "_"));
-				barrelBoneElement.appendChild(document.createTextNode(barrelBone));
-				rootElement.appendChild(barrelBoneElement);
-			}
-
-			if(!HardpointTypes.isNoWeapon(type)) {
-				// Other Basic Stuff
-				Element projectileElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_PROJECTILE_TYPE, "_"));
-				projectileElement.appendChild(document.createTextNode(projectile));
-				rootElement.appendChild(projectileElement);
-
-				Element minRechargeElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_MIN_RECHARGE_SECONDS, "_"));
-				if(minRechargeSeconds != EMPTY) minRechargeElement.appendChild(document.createTextNode(String.valueOf(minRechargeSeconds)));
-				rootElement.appendChild(minRechargeElement);
-
-				Element maxRechargeElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_MAX_RECHARGE_SECONDS, "_"));
-				if(maxRechargeSeconds != EMPTY) maxRechargeElement.appendChild(document.createTextNode(String.valueOf(maxRechargeSeconds)));
-				rootElement.appendChild(maxRechargeElement);
-
-				Element fireCountElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_PULSE_COUNT, "_"));
-				if(fireCount != EMPTY) fireCountElement.appendChild(document.createTextNode(String.valueOf(fireCount)));
-				rootElement.appendChild(fireCountElement);
-
-				Element fireDelayElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_PULSE_DELAY_SECONDS, "_"));
-				if(fireDelay != EMPTY) fireDelayElement.appendChild(document.createTextNode(String.valueOf(fireDelay)));
-				rootElement.appendChild(fireDelayElement);
-
-				Element rangeElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_RANGE_DISTANCE, "_"));
-				if(fireRange != EMPTY) rangeElement.appendChild(document.createTextNode(String.valueOf(fireRange)));
-				rootElement.appendChild(rangeElement);
-
-				Element soundElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_SFXEVENT, "_"));
-				soundElement.appendChild(document.createTextNode(fireSound));
-				rootElement.appendChild(soundElement);
-
-				Element allowOpportunityFireIdleElement = document.createElement(StringUtil.toTitleCase(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, "_"));
-				allowOpportunityFireIdleElement.appendChild(document.createTextNode(String.valueOf(oppertunityIdle)));
-				rootElement.appendChild(allowOpportunityFireIdleElement);
-
-				Element allowOpportunityFireTargetingElement = document.createElement(StringUtil.toTitleCase(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, "_"));
-				allowOpportunityFireTargetingElement.appendChild(document.createTextNode(String.valueOf(oppertunityTargeting)));
-				rootElement.appendChild(allowOpportunityFireTargetingElement);
-
-				String restrictions = "";
-				for(int i = 0; i < categoryRestrictions.size(); i++) {
-					UnitCategory category = categoryRestrictions.get(i);
-					if(category.getCategory() != -1) {
-						if(i == (categoryRestrictions.size() - 1)) {
-							restrictions = restrictions + category.getCategoryName(category.getCategory());
-						}else {
-							restrictions = restrictions + category.getCategoryName(category.getCategory()) + ", ";
-						}
-					}
-				}
-				Element restrictionElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_CATEGORY_RESTRICTIONS, "_"));
-				restrictionElement.appendChild(document.createTextNode(restrictions));
-				rootElement.appendChild(restrictionElement);
-
-				for (Inaccuracy element : fireInaccuracies) {
-					if(element.getCategory().getCategory() != -1) {
-						Element inaccuracyElement = document.createElement(StringUtil.toTitleCase(Tags.FIRE_INACCURACY_DISTANCE, "_"));
-						inaccuracyElement.appendChild(document.createTextNode(element.toString()));
-						rootElement.appendChild(inaccuracyElement);
-					}
-				}
-			}
-
-		} catch (Exception e) {
-			log.error(e);
-		}
-		return document;
-	}
-
-	public boolean isType(String type) {
-		if(HardpointTypes.getTypes().contains(type)) {
-            return HardpointTypes.getIndexOf(type) == HardpointTypes.getIndexOf(this.type);
-		}else {
-			return false;
-		}
-	}
-
-	public boolean isType(int type) {
-		if(type < HardpointTypes.getTypes().size()) {
-            return type == HardpointTypes.getIndexOf(this.type);
-		}else {
-			return false;
-		}
-	}
-
-	/**
-	 * 
-	 * @param tag The tag that should be returned
-	 * @return FIRE_CATEGORY_RESTRICTIONS <UnitCategory> and FIRE_INACCURACY_DISTANCE <Inaccurancy> returns an array, TURRET_REST_ANGLE and TURRET_ROTATION_OFFSET returns a Rotator, the rest can be a String, bool, int, float.
-	 */
-	public Object getValueFromTag(String tag) {
-		// Strings
-		switch (tag.toUpperCase()) {
-			case "NAME":
-				return name;
-			case Tags.TYPE:
-				return type;
-			case Tags.TOOLTIP_TEXT:
-				return tooltipText;
-			case Tags.MODEL_TO_ATTACH:
-				return modelToAttach;
-			case Tags.ATTACHMENT_BONE:
-				return attachmentBone;
-			case Tags.COLLISION_MESH:
-				return collisionBone;
-			case Tags.DAMAGE_DECAL:
-				return damageBone;
-			case Tags.DAMAGE_PARTICLES:
-				return particlesBone;
-			case Tags.ENGINE_PARTICLES:
-				return engineParticlesBone;
-			case Tags.FIRE_BONE_A:
-				return fireBoneA;
-			case Tags.FIRE_BONE_B:
-				return fireBoneB;
-			case Tags.TURRET_BONE_NAME:
-				return turretBone;
-			case Tags.BARREL_BONE_NAME:
-				return barrelBone;
-			case Tags.FIRE_PROJECTILE_TYPE:
-				return projectile;
-			case Tags.FIRE_SFXEVENT:
-				return fireSound;
-			// Other
-			case Tags.FIRE_CATEGORY_RESTRICTIONS:
-				return categoryRestrictions;
-			case Tags.FIRE_INACCURACY_DISTANCE:
-				return fireInaccuracies;
-			case Tags.TURRET_REST_ANGLE:
-				return restAngle;
-			case Tags.TURRET_ROTATION_OFFSET:
-				return rotationOffset;
-			// Booleans
-			case Tags.IS_TARGETABLE:
-				return isTargetable;
-			case Tags.IS_DESTROYABLE:
-				return isDestroyable;
-			case Tags.IS_TURRET:
-				return isTurret;
-			case Tags.RANDOMIZE_BETWEEN_FIRE_BONES:
-				return randomizeFireBones;
-			case Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING:
-				return oppertunityTargeting;
-			case Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE:
-				return oppertunityIdle;
-			// Integer
-			case Tags.FIRE_PULSE_COUNT:
-				return fireCount;
-			// Floats
-			case Tags.HEALTH:
-				return health;
-			case Tags.FIRE_CONE_WIDTH:
-				return coneWidth;
-			case Tags.FIRE_CONE_HEIGHT:
-				return coneHeight;
-			case Tags.TURRET_ROTATE_SPEED:
-				return rotateSpeed;
-			case Tags.TURRET_ROTATE_EXTENT_DEGREES:
-				return rotateExtentDegrees;
-			case Tags.TURRET_ELEVATE_EXTENT_DEGREES:
-				return elevateExtentDegrees;
-			case Tags.FIRE_MIN_RECHARGE_SECONDS:
-				return minRechargeSeconds;
-			case Tags.FIRE_MAX_RECHARGE_SECONDS:
-				return maxRechargeSeconds;
-			case Tags.FIRE_PULSE_DELAY_SECONDS:
-				return fireDelay;
-			case Tags.FIRE_RANGE_DISTANCE:
-				return fireRange;
-			case Tags.DAMAGE:
-				return overrideDamage;
-		}
-		return "";
-	}
-	
-	public String getName() {
-		return name;
-	}
-
-	public void setName(String name) {
-		this.name = name;
-	}
-
-	public String getType() {
-		return type;
-	}
-
-	public void setType(String type) {
-		this.type = type;
-	}
-
-	public String getTooltipText() {
-		return tooltipText;
-	}
-
-	public void setTooltipText(String tooltipText) {
-		this.tooltipText = tooltipText;
-	}
-
-	public String getModelToAttach() {
-		return modelToAttach;
-	}
-
-	public void setModelToAttach(String modelToAttach) {
-		this.modelToAttach = modelToAttach;
-	}
-
-	public String getAttachmentBone() {
-		return attachmentBone;
-	}
-
-	public void setAttachmentBone(String attachmentBone) {
-		this.attachmentBone = attachmentBone;
-	}
-
-	public String getCollisionBone() {
-		return collisionBone;
-	}
-
-	public void setCollisionBone(String collisionBone) {
-		this.collisionBone = collisionBone;
-	}
-
-	public String getDamageBone() {
-		return damageBone;
-	}
-
-	public void setDamageBone(String damageBone) {
-		this.damageBone = damageBone;
-	}
-
-	public String getParticlesBone() {
-		return particlesBone;
-	}
-
-	public void setParticlesBone(String particlesBone) {
-		this.particlesBone = particlesBone;
-	}
-
-	public String getFireBoneA() {
-		return fireBoneA;
-	}
-
-	public void setFireBoneA(String fireBoneA) {
-		this.fireBoneA = fireBoneA;
-	}
-
-	public String getFireBoneB() {
-		return fireBoneB;
-	}
-
-	public void setFireBoneB(String fireBoneB) {
-		this.fireBoneB = fireBoneB;
-	}
-
-	public String getProjectile() {
-		return projectile;
-	}
-
-	public void setProjectile(String projectile) {
-		this.projectile = projectile;
-	}
-
-	public String getFireSound() {
-		return fireSound;
-	}
-
-	public void setFireSound(String fireSound) {
-		this.fireSound = fireSound;
-	}
-
-	public String getTurretBone() {
-		return turretBone;
-	}
-
-	public void setTurretBone(String turretBone) {
-		this.turretBone = turretBone;
-	}
-
-	public String getBarrelBone() {
-		return barrelBone;
-	}
-
-	public void setBarrelBone(String barrelBone) {
-		this.barrelBone = barrelBone;
-	}
-
-	public ArrayList<UnitCategory> getCategoryRestrictions() {
-		return categoryRestrictions;
-	}
-
-	public void setCategoryRestrictions(ArrayList<UnitCategory> categoryRestrictions) {
-		this.categoryRestrictions = categoryRestrictions;
-	}
-
-	public ArrayList<Inaccuracy> getFireInaccuracies() {
-		return fireInaccuracies;
-	}
-
-	public void setFireInaccuracies(ArrayList<Inaccuracy> fireInaccuracies) {
-		this.fireInaccuracies = fireInaccuracies;
-	}
-
-	public Rotator getRestAngle() {
-		return restAngle;
-	}
-
-	public void setRestAngle(Rotator restAngle) {
-		this.restAngle = restAngle;
-	}
-
-	public Rotator getRotationOffset() {
-		return rotationOffset;
-	}
-
-	public void setRotationOffset(Rotator rotationOffset) {
-		this.rotationOffset = rotationOffset;
-	}
-
-	public boolean isTargetable() {
-		return isTargetable;
-	}
-
-	public void setTargetable(boolean isTargetable) {
-		this.isTargetable = isTargetable;
-	}
-
-	public boolean isDestroyable() {
-		return isDestroyable;
-	}
-
-	public void setDestroyable(boolean isDestroyable) {
-		this.isDestroyable = isDestroyable;
-	}
-
-	public boolean isTurret() {
-		return isTurret;
-	}
-
-	public void setTurret(boolean isTurret) {
-		this.isTurret = isTurret;
-	}
-
-	public boolean isRandomizeFireBones() {
-		return randomizeFireBones;
-	}
-
-	public void setRandomizeFireBones(boolean randomizeFireBones) {
-		this.randomizeFireBones = randomizeFireBones;
-	}
-
-	public boolean isOppertunityTargeting() {
-		return oppertunityTargeting;
-	}
-
-	public void setOppertunityTargeting(boolean oppertunityTargeting) {
-		this.oppertunityTargeting = oppertunityTargeting;
-	}
-
-	public boolean isOppertunityIdle() {
-		return oppertunityIdle;
-	}
-
-	public void setOppertunityIdle(boolean oppertunityIdle) {
-		this.oppertunityIdle = oppertunityIdle;
-	}
-
-	public float getHealth() {
-		return health;
-	}
-
-	public void setHealth(float health) {
-		this.health = health;
-	}
-
-	public float getConeWidth() {
-		return coneWidth;
-	}
-
-	public void setConeWidth(float coneWidth) {
-		this.coneWidth = coneWidth;
-	}
-
-	public float getConeHeight() {
-		return coneHeight;
-	}
-
-	public void setConeHeight(float coneHeight) {
-		this.coneHeight = coneHeight;
-	}
-
-	public float getMinRechargeSeconds() {
-		return minRechargeSeconds;
-	}
-
-	public void setMinRechargeSeconds(float minRechargeSeconds) {
-		this.minRechargeSeconds = minRechargeSeconds;
-		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-		}
-	}
-
-	public float getMaxRechargeSeconds() {
-		return maxRechargeSeconds;
-	}
-
-	public void setMaxRechargeSeconds(float maxRechargeSeconds) {
-		this.maxRechargeSeconds = maxRechargeSeconds;
-		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-		}
-	}
-
-	public float getFireDelay() {
-		return fireDelay;
-	}
-
-	public String getEngineParticlesBone() {
-		return engineParticlesBone;
-	}
-
-	public void setFireDelay(float fireDelay) {
-		this.fireDelay = fireDelay;
-		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-		}
-	}
-
-	public float getFireRange() {
-		return fireRange;
-	}
-
-	public void setFireRange(float fireRange) {
-		this.fireRange = fireRange;
-	}
-
-	public float getRotateSpeed() {
-		return rotateSpeed;
-	}
-
-	public void setRotateSpeed(float rotateSpeed) {
-		this.rotateSpeed = rotateSpeed;
-	}
-
-	public float getRotateExtentDegrees() {
-		return rotateExtentDegrees;
-	}
-
-	public void setRotateExtentDegrees(float rotateExtentDegrees) {
-		this.rotateExtentDegrees = rotateExtentDegrees;
-	}
-
-	public float getElevateExtentDegrees() {
-		return elevateExtentDegrees;
-	}
-
-	public void setElevateExtentDegrees(float elevateExtentDegrees) {
-		this.elevateExtentDegrees = elevateExtentDegrees;
-	}
-
-	public int getFireCount() {
-		return fireCount;
-	}
-
-	public void setFireCount(int fireCount) {
-		this.fireCount = fireCount;
-		if(fireProjectile != null) {
-			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-		}
-	}
-
-	public void setEngineParticlesBone(String engineParticlesBone) {
-		this.engineParticlesBone = engineParticlesBone;
-	}
-
-	public void setFireProjectile(Projectile projectile) {
-		this.fireProjectile = projectile;
-		if(projectile != null) {
-			this.projectile = projectile.getName();
-			recalculateDamagePerSecond(Float.parseFloat(OldSettings.getProperty(OldSettings.STANDARD_SHOOT_TIME)));
-		}
-	}
-
-	public Projectile getFireProjectile() {
-		return fireProjectile;
-	}
-
-	@Override
-	public String toString() {
-		return "Hardpoint [name=" + name + ", type=" + type + ", tooltipText=" + tooltipText + ", modelToAttach="
-				+ modelToAttach + ", attachmentBone=" + attachmentBone + ", collisionBone=" + collisionBone
-				+ ", damageBone=" + damageBone + ", particlesBone=" + particlesBone + ", fireBoneA=" + fireBoneA
-				+ ", fireBoneB=" + fireBoneB + ", projectile=" + projectile + ", fireSound=" + fireSound
-				+ ", turretBone=" + turretBone + ", barrelBone=" + barrelBone + ", categoryRestrictions="
-				+ categoryRestrictions + ", fireInaccuracies=" + fireInaccuracies + ", restAngle=" + restAngle
-				+ ", rotationOffset=" + rotationOffset + ", isTargetable=" + isTargetable + ", isDestroyable="
-				+ isDestroyable + ", isTurret=" + isTurret + ", randomizeFireBones=" + randomizeFireBones
-				+ ", oppertunityTargeting=" + oppertunityTargeting + ", oppertunityIdle=" + oppertunityIdle
-				+ ", health=" + health + ", coneWidth=" + coneWidth + ", coneHeight=" + coneHeight
-				+ ", minRechargeSeconds=" + minRechargeSeconds + ", maxRechargeSeconds=" + maxRechargeSeconds
-				+ ", fireDelay=" + fireDelay + ", fireRange=" + fireRange + ", rotateSpeed=" + rotateSpeed
-				+ ", rotateExtentDegrees=" + rotateExtentDegrees + ", elevateExtentDegrees=" + elevateExtentDegrees
-				+ ", fireCount=" + fireCount + "]";
-	}
+import java.util.Arrays;
+import java.util.HashMap;
+
+public class Hardpoint implements TagContainer, Problems {
+
+    public static final int EMPTY = Globals.EMPTY;
+
+    private static final Logger log = Logger.getClientInstance();
+
+    private final ArrayList<DisplayableProblem> problems;
+    private final HashMap<String, Object> properties;
+    private final ProjectSettings settings;
+
+    private long parseTime = 0;
+    private String name = "";
+
+    public Hardpoint() {
+        this.problems = new ArrayList<>();
+        this.properties = new HashMap<>();
+
+        SettingsManager manager = SettingsManager.getInstance();
+        this.settings = manager.getProject(ProjectSettings.class);
+    }
+
+    public void parse(Element element) {
+        long startTime = System.currentTimeMillis();
+        if (!element.getTagName().equalsIgnoreCase(Tags.HARDPOINT)) {
+            throw new RuntimeException("Element is not a Hardpoint tag");
+        }
+        if (element.getAttributes().getNamedItem("Name") == null) {
+            throw new RuntimeException("Hardpoint is missing 'Name' attribute");
+        }
+        this.name = element.getAttributes().getNamedItem("Name").getTextContent();
+
+        NodeList children = element.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node node = children.item(i);
+            if (node.getNodeType() == Node.ELEMENT_NODE) {
+                Element child = (Element) node;
+                String tagName = child.getTagName().toUpperCase();
+                if (properties.containsKey(tagName)) {
+                    // Check for duplicate tags and add them to a list of errors/warnings
+                    DisplayableProblem problem = new DisplayableProblem(
+                            DisplayableProblem.Type.INFO,
+                            ("Duplicate tag found in '%s', the value will be overwritten. " +
+                                    "Value was '%s' is now '%s'").formatted(name, properties.get(tagName).toString(),
+                                    child.getTextContent()),
+                            tagName);
+                    addProblem(problem);
+                }
+                if (requiresObjectParsing(tagName)) {
+                    Object result = parseToObject(tagName, child);
+                    if (result != null) properties.put(tagName, result);
+                } else {
+                    String textContent = child.getTextContent();
+                    if (!textContent.isEmpty()) {
+                        Object value = parseValue(textContent);
+                        properties.put(tagName, value);
+                    }
+                }
+            }
+        }
+
+        if (getFireProjectile() != null) {
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+        this.parseTime = System.currentTimeMillis() - startTime;
+    }
+
+    // ------------------------
+    // Custom Object Parsing --
+    // ------------------------
+
+    protected boolean requiresObjectParsing(String tagName) {
+        return Arrays.asList(
+                Tags.FIRE_CATEGORY_RESTRICTIONS, Tags.FIRE_INACCURACY_DISTANCE, Tags.TURRET_REST_ANGLE,
+                Tags.TURRET_ROTATION_OFFSET, Tags.FIRE_PROJECTILE_TYPE
+        ).contains(tagName.toUpperCase());
+    }
+
+    protected Object parseToObject(String tagName, Element root) {
+        return switch (tagName.toUpperCase()) {
+            case Tags.FIRE_CATEGORY_RESTRICTIONS -> parseRestrictions(root);
+            case Tags.FIRE_INACCURACY_DISTANCE -> parseInaccuracy(root);
+            case Tags.TURRET_REST_ANGLE,
+                 Tags.TURRET_ROTATION_OFFSET -> parseRotator(root);
+            case Tags.FIRE_PROJECTILE_TYPE -> parseFireProjectile(root);
+            default -> null;
+        };
+    }
+
+    private Rotator parseRotator(Node root) {
+        try {
+            String[] parts = root.getTextContent().split(",");
+            float x = Float.parseFloat(parts[0].trim());
+            float y = Float.parseFloat(parts[1].trim());
+            float z = Float.parseFloat(parts[2].trim());
+            return new Rotator(x, y, z);
+        } catch (Exception e) {
+            log.error("Failed to parse Rotator: " + root.getTextContent());
+            return new Rotator();
+        }
+    }
+
+    private ArrayList<UnitCategory> parseRestrictions(Node root) {
+        ArrayList<UnitCategory> restrictions = new ArrayList<>();
+        String[] categories = root.getTextContent().split(",");
+        for (String category : categories) {
+            String trimmed = category.trim();
+            if (!trimmed.isEmpty()) {
+                restrictions.add(new UnitCategory(trimmed));
+            }
+        }
+        return restrictions;
+    }
+
+    private ArrayList<Inaccuracy> parseInaccuracy(Node root) {
+        try {
+            String[] parts = root.getTextContent().split(",");
+            String category = parts[0].trim();
+            float value = Float.parseFloat(parts[1].trim());
+            Inaccuracy inaccuracy = new Inaccuracy(category, value);
+            if (inaccuracy.getCategory().getCategory() != -1) {
+                ArrayList<Inaccuracy> inaccuracies = getOrCreateInaccuracies();
+                inaccuracies.add(inaccuracy);
+                return inaccuracies;
+            }
+        } catch (Exception e) {
+            log.error("Failed to parse inaccuracy: " + e.getMessage());
+        }
+        return getOrCreateInaccuracies();
+    }
+
+    @SuppressWarnings("unchecked")
+    private ArrayList<Inaccuracy> getOrCreateInaccuracies() {
+        Object existing = properties.get(Tags.FIRE_INACCURACY_DISTANCE);
+        if (existing instanceof ArrayList) {
+            return (ArrayList<Inaccuracy>) existing;
+        }
+        ArrayList<Inaccuracy> newList = new ArrayList<>();
+        properties.put(Tags.FIRE_INACCURACY_DISTANCE, newList);
+        return newList;
+    }
+
+    private Projectile parseFireProjectile(Node root) {
+        String projectileName = root.getTextContent().trim();
+        return Instance.getProjectileData().loadProjectileByName(projectileName, getProblems());
+    }
+
+    // ---------------------
+    // Damage Calculation --
+    // ---------------------
+
+    public void recalculateDamagePerSecond(float seconds) {
+        if (seconds > 0) {
+            log.debug("Trying to set Damage per " + seconds + " sec with name " + name);
+            Damage dmg = getFireProjectile().getDamage();
+            if (dmg == null) {
+                log.error("Damage is null");
+                return;
+            }
+            Float overrideDamage = getTag(Tags.DAMAGE, Float.class);
+            if (overrideDamage != null && overrideDamage >= 0) {
+                dmg.setNormalizedDamage(overrideDamage);
+            }
+            getFireProjectile().setDamage(Damage.calculateDamagePerSeconds(dmg,
+                    getMinRechargeSeconds(), getMaxRechargeSeconds(), getFireCount(), getFireDelay(), seconds));
+        } else {
+            log.info("With 0 seconds the damage will always be 0!");
+        }
+    }
+
+    // ------------------
+    // Getter & Setter --
+    // ------------------
+
+    public boolean isType(String type) {
+        if (HardpointTypes.getTypes().contains(type)) {
+            return HardpointTypes.getIndexOf(type) == HardpointTypes.getIndexOf(getType());
+        } else {
+            return false;
+        }
+    }
+
+    public boolean isType(int type) {
+        if (type < HardpointTypes.getTypes().size()) {
+            return type == HardpointTypes.getIndexOf(getType());
+        } else {
+            return false;
+        }
+    }
+
+    public Object getTag(String tagName) {
+        return properties.get(tagName.toUpperCase());
+    }
+
+    public <T> T getTag(String tagName, Class<T> type) {
+        Object value = properties.get(tagName.toUpperCase());
+        if (value != null && type.isAssignableFrom(value.getClass())) {
+            return type.cast(value);
+        }
+        return null;
+    }
+
+    @Override
+    public boolean hasTag(String tagName) {
+        return properties.containsKey(tagName.toUpperCase());
+    }
+
+    public void setTag(String tagName, Object value) {
+        properties.put(tagName.toUpperCase(), value);
+    }
+
+    /**
+     * @param tag The tag that should be returned
+     *
+     * @return Returns value from properties HashMap or default based on type
+     */
+    public Object getValueFromTag(String tag) {
+        String key = tag.toUpperCase();
+        if ("NAME".equals(key)) {
+            return name;
+        }
+
+        Object value = properties.get(key);
+        if (value == null) {
+            return "";
+        }
+        return value;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getType() {
+        return getTag(Tags.TYPE, String.class);
+    }
+
+    public void setType(String type) {
+        setTag(Tags.TYPE, type);
+    }
+
+    public String getTooltipText() {
+        return getTag(Tags.TOOLTIP_TEXT, String.class);
+    }
+
+    public void setTooltipText(String tooltipText) {
+        setTag(Tags.TOOLTIP_TEXT, tooltipText);
+    }
+
+    public String getModelToAttach() {
+        return getTag(Tags.MODEL_TO_ATTACH, String.class);
+    }
+
+    public void setModelToAttach(String modelToAttach) {
+        setTag(Tags.MODEL_TO_ATTACH, modelToAttach);
+    }
+
+    public String getAttachmentBone() {
+        return getTag(Tags.ATTACHMENT_BONE, String.class);
+    }
+
+    public void setAttachmentBone(String attachmentBone) {
+        setTag(Tags.ATTACHMENT_BONE, attachmentBone);
+    }
+
+    public String getCollisionBone() {
+        return getTag(Tags.COLLISION_MESH, String.class);
+    }
+
+    public void setCollisionBone(String collisionBone) {
+        setTag(Tags.COLLISION_MESH, collisionBone);
+    }
+
+    public String getDamageBone() {
+        return getTag(Tags.DAMAGE_DECAL, String.class);
+    }
+
+    public void setDamageBone(String damageBone) {
+        setTag(Tags.DAMAGE_DECAL, damageBone);
+    }
+
+    public String getParticlesBone() {
+        return getTag(Tags.DAMAGE_PARTICLES, String.class);
+    }
+
+    public void setParticlesBone(String particlesBone) {
+        setTag(Tags.DAMAGE_PARTICLES, particlesBone);
+    }
+
+    public String getFireBoneA() {
+        return getTag(Tags.FIRE_BONE_A, String.class);
+    }
+
+    public void setFireBoneA(String fireBoneA) {
+        setTag(Tags.FIRE_BONE_A, fireBoneA);
+    }
+
+    public String getFireBoneB() {
+        return getTag(Tags.FIRE_BONE_B, String.class);
+    }
+
+    public void setFireBoneB(String fireBoneB) {
+        setTag(Tags.FIRE_BONE_B, fireBoneB);
+    }
+
+    public String getProjectile() {
+        Projectile projectile = getFireProjectile();
+        return projectile != null ? projectile.getName() : null;
+    }
+
+    public void setProjectile(String projectile) {
+        setTag(Tags.FIRE_PROJECTILE_TYPE, Instance.getProjectileData().loadProjectileByName(projectile, getProblems()));
+    }
+
+    public String getFireSound() {
+        return getTag(Tags.FIRE_SFXEVENT, String.class);
+    }
+
+    public void setFireSound(String fireSound) {
+        setTag(Tags.FIRE_SFXEVENT, fireSound);
+    }
+
+    public String getTurretBone() {
+        return getTag(Tags.TURRET_BONE_NAME, String.class);
+    }
+
+    public void setTurretBone(String turretBone) {
+        setTag(Tags.TURRET_BONE_NAME, turretBone);
+    }
+
+    public String getBarrelBone() {
+        return getTag(Tags.BARREL_BONE_NAME, String.class);
+    }
+
+    public void setBarrelBone(String barrelBone) {
+        setTag(Tags.BARREL_BONE_NAME, barrelBone);
+    }
+
+    @SuppressWarnings("unchecked")
+    public ArrayList<UnitCategory> getCategoryRestrictions() {
+        Object value = getTag(Tags.FIRE_CATEGORY_RESTRICTIONS);
+        if (value instanceof ArrayList) {
+            return (ArrayList<UnitCategory>) value;
+        }
+        ArrayList<UnitCategory> list = new ArrayList<>();
+        setTag(Tags.FIRE_CATEGORY_RESTRICTIONS, list);
+        return list;
+    }
+
+    public void setCategoryRestrictions(ArrayList<UnitCategory> categoryRestrictions) {
+        setTag(Tags.FIRE_CATEGORY_RESTRICTIONS, categoryRestrictions);
+    }
+
+    @SuppressWarnings("unchecked")
+    public ArrayList<Inaccuracy> getFireInaccuracies() {
+        Object value = getTag(Tags.FIRE_INACCURACY_DISTANCE);
+        if (value instanceof ArrayList) {
+            return (ArrayList<Inaccuracy>) value;
+        }
+        ArrayList<Inaccuracy> list = new ArrayList<>();
+        setTag(Tags.FIRE_INACCURACY_DISTANCE, list);
+        return list;
+    }
+
+    public void setFireInaccuracies(ArrayList<Inaccuracy> fireInaccuracies) {
+        setTag(Tags.FIRE_INACCURACY_DISTANCE, fireInaccuracies);
+    }
+
+    public Rotator getRestAngle() {
+        return getTag(Tags.TURRET_REST_ANGLE, Rotator.class);
+    }
+
+    public void setRestAngle(Rotator restAngle) {
+        setTag(Tags.TURRET_REST_ANGLE, restAngle);
+    }
+
+    public Rotator getRotationOffset() {
+        return getTag(Tags.TURRET_ROTATION_OFFSET, Rotator.class);
+    }
+
+    public void setRotationOffset(Rotator rotationOffset) {
+        setTag(Tags.TURRET_ROTATION_OFFSET, rotationOffset);
+    }
+
+    public boolean isTargetable() {
+        Boolean value = getTag(Tags.IS_TARGETABLE, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setTargetable(boolean isTargetable) {
+        setTag(Tags.IS_TARGETABLE, isTargetable);
+    }
+
+    public boolean isDestroyable() {
+        Boolean value = getTag(Tags.IS_DESTROYABLE, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setDestroyable(boolean isDestroyable) {
+        setTag(Tags.IS_DESTROYABLE, isDestroyable);
+    }
+
+    public boolean isTurret() {
+        Boolean value = getTag(Tags.IS_TURRET, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setTurret(boolean isTurret) {
+        setTag(Tags.IS_TURRET, isTurret);
+    }
+
+    public boolean isRandomizeFireBones() {
+        Boolean value = getTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setRandomizeFireBones(boolean randomizeFireBones) {
+        setTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, randomizeFireBones);
+    }
+
+    public boolean isOpportunityTargeting() {
+        Boolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setOpportunityTargeting(boolean opportunityTargeting) {
+        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, opportunityTargeting);
+    }
+
+    public boolean isOpportunityIdle() {
+        Boolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, Boolean.class);
+        return value != null && value;
+    }
+
+    public void setOpportunityIdle(boolean opportunityIdle) {
+        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, opportunityIdle);
+    }
+
+    public float getHealth() {
+        Number value = getTag(Tags.HEALTH, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setHealth(float health) {
+        setTag(Tags.HEALTH, health);
+    }
+
+    public float getConeWidth() {
+        Number value = getTag(Tags.FIRE_CONE_WIDTH, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setConeWidth(float coneWidth) {
+        setTag(Tags.FIRE_CONE_WIDTH, coneWidth);
+    }
+
+    public float getConeHeight() {
+        Number value = getTag(Tags.FIRE_CONE_HEIGHT, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setConeHeight(float coneHeight) {
+        setTag(Tags.FIRE_CONE_HEIGHT, coneHeight);
+    }
+
+    public float getMinRechargeSeconds() {
+        Number value = getTag(Tags.FIRE_MIN_RECHARGE_SECONDS, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setMinRechargeSeconds(float minRechargeSeconds) {
+        setTag(Tags.FIRE_MIN_RECHARGE_SECONDS, minRechargeSeconds);
+        if (getFireProjectile() != null) {
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+    }
+
+    public float getMaxRechargeSeconds() {
+        Number value = getTag(Tags.FIRE_MAX_RECHARGE_SECONDS, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setMaxRechargeSeconds(float maxRechargeSeconds) {
+        setTag(Tags.FIRE_MAX_RECHARGE_SECONDS, maxRechargeSeconds);
+        if (getFireProjectile() != null) {
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+    }
+
+    public float getFireDelay() {
+        Number value = getTag(Tags.FIRE_PULSE_DELAY_SECONDS, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public String getEngineParticlesBone() {
+        return getTag(Tags.ENGINE_PARTICLES, String.class);
+    }
+
+    public void setFireDelay(float fireDelay) {
+        setTag(Tags.FIRE_PULSE_DELAY_SECONDS, fireDelay);
+        if (getFireProjectile() != null) {
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+    }
+
+    public float getFireRange() {
+        Number value = getTag(Tags.FIRE_RANGE_DISTANCE, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setFireRange(float fireRange) {
+        setTag(Tags.FIRE_RANGE_DISTANCE, fireRange);
+    }
+
+    public float getRotateSpeed() {
+        Number value = getTag(Tags.TURRET_ROTATE_SPEED, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setRotateSpeed(float rotateSpeed) {
+        setTag(Tags.TURRET_ROTATE_SPEED, rotateSpeed);
+    }
+
+    public float getRotateExtentDegrees() {
+        Number value = getTag(Tags.TURRET_ROTATE_EXTENT_DEGREES, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setRotateExtentDegrees(float rotateExtentDegrees) {
+        setTag(Tags.TURRET_ROTATE_EXTENT_DEGREES, rotateExtentDegrees);
+    }
+
+    public float getElevateExtentDegrees() {
+        Number value = getTag(Tags.TURRET_ELEVATE_EXTENT_DEGREES, Number.class);
+        return value != null ? value.floatValue() : EMPTY;
+    }
+
+    public void setElevateExtentDegrees(float elevateExtentDegrees) {
+        setTag(Tags.TURRET_ELEVATE_EXTENT_DEGREES, elevateExtentDegrees);
+    }
+
+    public int getFireCount() {
+        Number value = getTag(Tags.FIRE_PULSE_COUNT, Number.class);
+        return value != null ? value.intValue() : EMPTY;
+    }
+
+    public void setFireCount(int fireCount) {
+        setTag(Tags.FIRE_PULSE_COUNT, fireCount);
+        if (getFireProjectile() != null) {
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+    }
+
+    public void setEngineParticlesBone(String engineParticlesBone) {
+        setTag(Tags.ENGINE_PARTICLES, engineParticlesBone);
+    }
+
+    public void setFireProjectile(Projectile projectile) {
+        if (projectile != null) {
+            setTag(Tags.FIRE_PROJECTILE_TYPE, projectile);
+            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+        }
+    }
+
+    public Projectile getFireProjectile() {
+        return getTag(Tags.FIRE_PROJECTILE_TYPE, Projectile.class);
+    }
+
+    @Override
+    public ArrayList<DisplayableProblem> getProblems() {
+        return this.problems;
+    }
+
+    @Override
+    public void addProblem(DisplayableProblem problem) {
+        this.problems.add(problem);
+    }
+
+    public long getParseTime() {
+        return parseTime;
+    }
+
+    @Override
+    public String toString() {
+        return "Hardpoint{name='%s', type='%s', propertyCount=%d}"
+                .formatted(this.name, this.getType(), this.properties.size());
+    }
 
 }

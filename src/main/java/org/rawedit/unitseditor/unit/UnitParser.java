@@ -20,8 +20,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
-public class UnitParser {
+public final class UnitParser {
 
     private static final Logger log = Logger.getClientInstance();
 
@@ -55,7 +57,7 @@ public class UnitParser {
         }
     }
 
-    public static <T extends Unit> List<T> parseUnits(File unitPath) {
+    public static <T extends Unit> List<T> parseUnits(File unitPath, BiConsumer<Integer, Integer> callback) {
         long startTime = System.currentTimeMillis();
         DocumentBuilderFactory builderFactory = DocumentBuilderFactory.newInstance();
         try {
@@ -64,7 +66,8 @@ public class UnitParser {
             Node rootChild = xml.getDocumentElement();
             ArrayList<Integer> tagIndex = getValidChildCount(rootChild.getChildNodes());
             List<T> units = new ArrayList<>();
-            for (Integer index : tagIndex) {
+            for (int i = 0; i < tagIndex.size(); i++) {
+                int index = tagIndex.get(i);
                 Element unitElement = (Element) rootChild.getChildNodes().item(index);
                 Class<?> clazz;
                 try {
@@ -76,6 +79,9 @@ public class UnitParser {
                 }
                 @SuppressWarnings("unchecked")
                 Class<T> unitClass = (Class<T>) (Unit.class.isAssignableFrom(clazz) ? clazz : Unit.class);
+                if (callback != null) {
+                    callback.accept(i + 1, tagIndex.size());
+                }
                 units.add(parseUnit(unitElement, unitClass));
             }
             log.debug("Parsing %s Units took %s ms"

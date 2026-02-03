@@ -5,7 +5,7 @@ import java.awt.Color;
 
 public class DisplayableProblem {
 
-	public enum TYPE {
+	public enum Type {
 		INFO,
 		WARNING,
 		PROBLEM,
@@ -24,7 +24,7 @@ public class DisplayableProblem {
 		this.setMessage(message);
 	}
 
-	public DisplayableProblem(TYPE type, String message) {
+	public DisplayableProblem(Type type, String message) {
 		this.setType(type);
 		this.setMessage(message);
 	}
@@ -35,7 +35,7 @@ public class DisplayableProblem {
 		this.setTag(tag);
 	}
 
-	public DisplayableProblem(TYPE type, String message, String tag) {
+	public DisplayableProblem(Type type, String message, String tag) {
 		this.setType(type);
 		this.setMessage(message);
 		this.setTag(tag);
@@ -58,7 +58,7 @@ public class DisplayableProblem {
 		}
 	}
 
-	public void setType(TYPE type) {
+	public void setType(Type type) {
 		switch(type) {
 			case INFO:
 				this.type = "INFO";
