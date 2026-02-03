@@ -566,8 +566,8 @@ public class UnitEditor extends HBox implements Editor {
             inputScaleFactor.setValueFactory(
                     new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
         }
-        Double scale = unit.getTag(Tags.SCALE_FACTOR, Double.class);
-        if (scale != null) inputScaleFactor.getValueFactory().setValue(scale);
+        Number scale = unit.getTag(Tags.SCALE_FACTOR, Number.class);
+        if (scale != null) inputScaleFactor.getValueFactory().setValue(scale.doubleValue());
 
         inputIconName.setTextNoUpdate(unit.getTag(Tags.ICON_NAME, String.class));
         BufferedImage img = Instance.getMegaTextureDirectory().getTexture(inputIconName.getText());
@@ -797,7 +797,7 @@ public class UnitEditor extends HBox implements Editor {
                                 }
                             }
                         } else {
-                            log.message("Projectile of Hardpoint " + hardpoint.getName() + " is null");
+                            log.message("Projectile of Hardpoint " + hardpoint.getName() + " is null, did you select the correct Projetiles files?");
                         }
                     }
                     current++;
