@@ -31,13 +31,16 @@
                                     <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                                     <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                                     <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                                    <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                                 </rowConstraints>
-                                <Label text="%uniteditor.label.name" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                <TextField fx:id="inputName" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                <Label text="%uniteditor.label.unit_class" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                                <ComboBox fx:id="inputUnitClass" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                <Label prefWidth="200" text="%uniteditor.label.affiliation" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-                                <ComboBox fx:id="inputAffiliation" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                <Label text="%uniteditor.label.unit_tag" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                <ComboBox fx:id="inputUnitTag" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                <Label text="%uniteditor.label.name" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                <TextField fx:id="inputName" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                <Label text="%uniteditor.label.unit_class" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                <ComboBox fx:id="inputUnitClass" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                <Label prefWidth="200" text="%uniteditor.label.affiliation" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                                <ComboBox fx:id="inputAffiliation" GridPane.columnIndex="1" GridPane.rowIndex="3" />
                                 <padding>
                                     <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
                                 </padding>
@@ -155,7 +158,7 @@
                                             </HBox>
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
                                                 <Label text="%uniteditor.label.armor_type" />
-                                                <ComboBox fx:id="inputArmorType" editable="true" />
+                                                <ComboBox fx:id="inputArmorType" />
                                             </HBox>
                                             <Separator orientation="HORIZONTAL" />
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
@@ -166,7 +169,7 @@
                                             </HBox>
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">
                                                 <Label text="%uniteditor.label.shield_type" />
-                                                <ComboBox fx:id="inputShieldType" editable="true" />
+                                                <ComboBox fx:id="inputShieldType" />
                                             </HBox>
                                             <Separator orientation="HORIZONTAL" />
                                             <HBox alignment="CENTER_LEFT" spacing="8.0">

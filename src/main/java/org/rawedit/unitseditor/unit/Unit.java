@@ -1,19 +1,36 @@
 package org.rawedit.unitseditor.unit;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
+import org.rawedit.unitseditor.interfaces.Problems;
 import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.rawedit.unitseditor.unit.abilities.Ability;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
+import org.rawedit.unitseditor.util.DOMUtil;
 import org.rawedit.unitseditor.util.EaWUtils;
+import org.rawedit.unitseditor.util.StringUtil;
+import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -24,16 +41,17 @@ import java.util.function.Consumer;
  * where a unit is located to find variant of existing types. => This should make the file more readable and speed up
  * the process, it may consume more memory though
  */
-public class Unit implements TagContainer {
+public class Unit implements TagContainer, Problems {
 
     private static final Logger log = Logger.getClientInstance();
 
-    private static final char COMMA_CHAR = ',';
-    private static final char PIPE_CHAR = '|';
-    private static final String COMMA_DELIMITER = ",";
-    private static final String PIPE_DELIMITER = "\\|";
-
     private final HashMap<String, Object> properties;
+    private final ArrayList<String> changes;
+    private final ArrayList<Consumer<Boolean>> changedCallbacks;
+    private final ArrayList<DisplayableProblem> problems;
+
+    private boolean typeDirty = false;
+    private String importName;
 
     protected String name;
     protected String type;
@@ -43,7 +61,116 @@ public class Unit implements TagContainer {
 
     public Unit() {
         this.properties = new HashMap<>();
+        this.changes = new ArrayList<>();
+        this.changedCallbacks = new ArrayList<>();
+        this.problems = new ArrayList<>();
     }
+
+    // ------------
+    // Exporting --
+    // ------------
+
+    public Document toXmlDocument(BiConsumer<Long, Long> callback) {
+        // TODO: Export the unit to an XML Document
+        return null;
+    }
+
+    public void updateFile(File file, BiConsumer<Long, Long> callback) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setIgnoringComments(false);
+            factory.setIgnoringElementContentWhitespace(false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(file);
+
+            Element root = doc.getDocumentElement();
+            NodeList units = root.getChildNodes();
+
+            boolean updated = false;
+
+            for (int i = 0; i < units.getLength(); i++) {
+                // Find element node
+                Node node = units.item(i);
+                if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+
+                // Find correct unit by Name attribute
+                Element unitElement = (Element) node;
+                if (!unitElement.hasAttribute("Name")) continue;
+                String unitName = unitElement.getAttribute("Name");
+                if (!unitName.equals(this.importName)) continue;
+
+                // Did the name change?
+                if (!this.importName.equals(name)) {
+                    unitElement.setAttribute("Name", name);
+                }
+                // Did the type change?
+                if (!this.type.equalsIgnoreCase(unitElement.getTagName())) {
+                    DOMUtil.renameElement(doc, unitElement, StringUtil.formatTagSnakeCase(this.type));
+                }
+
+                for (String changedTag : changes) {
+                    Object value = properties.get(changedTag);
+                    if (value == null) continue;
+
+                    Element tagElement = null;
+                    NodeList children = unitElement.getChildNodes();
+
+                    for (int j = 0; j < children.getLength(); j++) {
+                        Node child = children.item(j);
+                        if (child.getNodeType() == Node.ELEMENT_NODE &&
+                                child.getNodeName().equalsIgnoreCase(changedTag)) {
+                            tagElement = (Element) child;
+                            break;
+                        }
+                    }
+
+                    String actualTagName = tagElement != null ? tagElement.getNodeName() :
+                            StringUtil.formatTagSnakeCase(changedTag);
+
+                    if (tagElement == null) {
+                        tagElement = doc.createElement(actualTagName);
+                        unitElement.appendChild(tagElement);
+                    }
+
+                    while (tagElement.hasChildNodes()) {
+                        tagElement.removeChild(tagElement.getFirstChild());
+                    }
+
+                    if (requiresObjectParsing(changedTag)) {
+                        exportObject(tagElement, value);
+                    } else {
+                        exportValue(tagElement, value);
+                    }
+                }
+
+                updated = true;
+                break;
+            }
+
+            if (updated) {
+                TransformerFactory transformerFactory = TransformerFactory.newInstance();
+                Transformer transformer = transformerFactory.newTransformer();
+                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+                try (FileOutputStream fos = new FileOutputStream(file);
+                     OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+                    // Force write correct XML declaration
+                    writer.write("<?xml version=\"1.0\"?>\n");
+                    // Write Xml to file
+                    transformer.transform(new DOMSource(doc), new StreamResult(writer));
+                }
+            }
+
+            clearChanges();
+            notifyListeners(false);
+        } catch (Exception e) {
+            log.error("Failed to update file: " + file.getAbsolutePath());
+            log.error(e);
+        }
+    }
+
+    // ----------
+    // Parsing --
+    // ----------
 
     public void parse(Element element) {
         long startTime = System.currentTimeMillis();
@@ -51,6 +178,7 @@ public class Unit implements TagContainer {
         if (element.hasAttributes()) {
             if (element.getAttributes().getNamedItem("Name") != null) {
                 this.name = element.getAttributes().getNamedItem("Name").getTextContent();
+                this.importName = name;
             } else {
                 throw new RuntimeException("Unit node is missing 'Name' attribute.");
             }
@@ -120,6 +248,25 @@ public class Unit implements TagContainer {
         };
     }
 
+    protected void exportObject(Element element, Object value) {
+        switch (element.getTagName().toUpperCase()) {
+            case Tags.ABILITIES -> {
+                @SuppressWarnings("unchecked")
+                List<Ability> abilities = (List<Ability>) value;
+                for (Ability ability : abilities) {
+                    element.appendChild(ability.toXml(element.getOwnerDocument()));
+                }
+            }
+            case Tags.UNIT_ABILITIES_DATA -> {
+                @SuppressWarnings("unchecked")
+                List<UnitAbility> unitAbilities = (List<UnitAbility>) value;
+                for (UnitAbility ability : unitAbilities) {
+                    element.appendChild(ability.toXml(element.getOwnerDocument()));
+                }
+            }
+        }
+    }
+
     // ------------------
     // Ability Parsing --
     // ------------------
@@ -148,6 +295,21 @@ public class Unit implements TagContainer {
                 case Tags.GUI_ACTIVATED_ABILITY_NAME:
                     ability.setActivatedAbilityName(content);
                     break;
+                case Tags.ALTERNATE_NAME_TEXT:
+                    ability.setNameText(content);
+                    break;
+                case Tags.ALTERNATE_DESCRIPTION_TEXT:
+                    ability.setDescriptionText(content);
+                    break;
+                case Tags.ALTERNATE_ICON_NAME:
+                    ability.setIconName(content);
+                    break;
+                case Tags.SFXEVENT_GUI_UNIT_ABILITY_ACTIVATED:
+                    ability.setSfxEventActivated(content);
+                    break;
+                case Tags.SFXEVENT_SPECIAL_ABILITY_LOOP:
+                    ability.setSfxEventLoop(content);
+                    break;
                 // Doubles
                 case Tags.RECHARGE_SECONDS:
                     ability.setRechargeSeconds(Double.parseDouble(content.replace(",", ".")));
@@ -171,7 +333,10 @@ public class Unit implements TagContainer {
                     } else {
                         log.error("PROBLEM: The Ability " + ability.getType()
                                 + " has incorrectly formatted Mod Multipliers: " + content);
-                        // TODO: Add to problems list
+                        DisplayableProblem problem = new DisplayableProblem(DisplayableProblem.Type.PROBLEM,
+                                "The Ability \"%s\" has incorrectly formatted Mod Multipliers: %s"
+                                        .formatted(ability.getType(), content));
+                        addProblem(problem);
                     }
                     break;
             }
@@ -212,6 +377,22 @@ public class Unit implements TagContainer {
     public String toString() {
         return "Unit{name='%s', type='%s', propertyCount=%d}"
                 .formatted(this.name, this.type, this.properties.size());
+    }
+
+    private void checkTagChanged(String tagName, Object value) {
+        if (this.changes.contains(tagName)) {
+            return;
+        }
+        if (this.properties.containsKey(tagName) && !this.properties.get(tagName).equals(value)) {
+            notifyListeners(true);
+            this.changes.add(tagName);
+        }
+    }
+
+    private void notifyListeners(boolean b) {
+        for (Consumer<Boolean> callback : changedCallbacks) {
+            callback.accept(b);
+        }
     }
 
     // ---------
@@ -292,16 +473,40 @@ public class Unit implements TagContainer {
         return new ArrayList<>();
     }
 
+    public List<String> getChanges() {
+        ArrayList<String> result = new ArrayList<>(changes);
+        // Special cases for type and name changes, as they are not stored in the changes list but tracked separately
+        if (typeDirty) result.add(">Unit Type<");
+        if (!name.equals(importName)) result.add(">Unit Name<");
+        return result;
+    }
+
+    public boolean hasChanges() {
+        return !changes.isEmpty() || typeDirty || !name.equals(importName);
+    }
+
+    @Override
+    public ArrayList<DisplayableProblem> getProblems() {
+        return this.problems;
+    }
+
     // ---------
     // Setter --
     // ---------
 
     public void setName(String name) {
-        this.name = name;
+        if (!this.name.equalsIgnoreCase(name)) {
+            this.name = name;
+            notifyListeners(true);
+        }
     }
 
     public void setType(String type) {
-        this.type = type;
+        if (!this.type.equalsIgnoreCase(type)) {
+            this.type = type;
+            this.typeDirty = true;
+            notifyListeners(true);
+        }
     }
 
     public void setTag(String tagName, Object value) {
@@ -309,6 +514,7 @@ public class Unit implements TagContainer {
             log.warning("Null values wont be stored! Tag: " + tagName);
             return;
         }
+        checkTagChanged(tagName, value);
         this.properties.put(tagName.toUpperCase(), value);
     }
 
@@ -326,5 +532,24 @@ public class Unit implements TagContainer {
         } else {
             setTag(Tags.GROUND_MODEL_NAME, model);
         }
+    }
+
+    public void clearChanges() {
+        this.changes.clear();
+        this.typeDirty = false;
+        this.importName = this.name;
+    }
+
+    public void addChangedCallback(Consumer<Boolean> callback) {
+        this.changedCallbacks.add(callback);
+    }
+
+    public void dispose() {
+        this.changedCallbacks.clear();
+    }
+
+    @Override
+    public void addProblem(DisplayableProblem problem) {
+        this.problems.add(problem);
     }
 }

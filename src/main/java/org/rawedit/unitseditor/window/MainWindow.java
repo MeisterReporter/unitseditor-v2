@@ -118,10 +118,10 @@ public class MainWindow extends BaseWindow {
         titleBar.updateCloseButtonCorner(8);
         stage.maximizedProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal) {
-                root.setStyle("-fx-background-radius: 0px");
+                root.setStyle("-fx-background-radius: 0px; -fx-border-radius: 0px");
                 titleBar.updateCloseButtonCorner(0);
             } else {
-                root.setStyle("-fx-background-radius: 8px");
+                root.setStyle("-fx-background-radius: 8px; -fx-border-radius: 8px");
                 titleBar.updateCloseButtonCorner(8);
             }
         });

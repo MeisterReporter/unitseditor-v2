@@ -3,7 +3,7 @@ package org.rawedit.unitseditor.util;
 import org.apache.commons.math3.complex.Quaternion;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.vertice.Vertice;
 
-public class CustomMath {
+public final class CustomMath {
 
 	/////////////////
 	// Matrix Math //

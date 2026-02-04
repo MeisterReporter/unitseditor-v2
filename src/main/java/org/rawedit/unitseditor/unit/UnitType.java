@@ -2,6 +2,17 @@ package org.rawedit.unitseditor.unit;
 
 public class UnitType {
 
+    public static final String[] UNIT_TYPES = {
+            "SpaceUnit",
+            "UniqueUnit",
+            "GroundUnit",
+            "GroundInfantery",
+            "GroundCompany",
+            "HeroUnit",
+            "HeroCompany",
+            "StarBase"
+    };
+
     public static final int CONTAINER = -1;
     public static final int SPACE_UNIT = 0;
     public static final int UNIQUE_UNIT = 1;

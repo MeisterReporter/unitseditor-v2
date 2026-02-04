@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.util;
 
 import java.util.regex.Pattern;
 
-public class StringUtil {
+public final class StringUtil {
 
     private static final Pattern NUMBER_PATTERN = Pattern.compile("^[+-]?((\\d+\\.\\d*)|(\\d*\\.\\d+)|(\\d+))(?:[eE][+-]?\\d+)?$");
     private static final Pattern INTEGER_PATTERN = Pattern.compile("^[+-]?\\d+$");

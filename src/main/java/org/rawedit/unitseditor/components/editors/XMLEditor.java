@@ -229,6 +229,11 @@ public class XMLEditor extends AnchorPane implements Editor {
         this.getChildren().addAll(vBar, hBar);
     }
 
+    public void saveLastCursorPosition() {
+        initialColumn = codeArea.getCaretColumn();
+        initialLine = codeArea.getCurrentParagraph();
+    }
+
     private void handleMouseClick(MouseEvent event) {
         int caretPosition = codeArea.getCaretPosition();
         if (event.isControlDown() && event.getButton() == MouseButton.PRIMARY) {
@@ -269,7 +274,8 @@ public class XMLEditor extends AnchorPane implements Editor {
                             items.add(item);
                         }
                         // show popup at mouse location
-                        popup.set(FXUtil.showSelectionPopup(this, event.getScreenX(), event.getScreenY(), items, 300, 26));
+                        popup.set(FXUtil.showSelectionPopup(this, event.getScreenX(), event.getScreenY(), items, 300,
+                                26));
                     }
                 } else {
                     // no identifier found, display tooltip with message
@@ -315,7 +321,7 @@ public class XMLEditor extends AnchorPane implements Editor {
     // ----------------
 
     private void showDocumentation(MouseEvent e) {
-        if (!isVisible()) return;
+        if (!codeArea.isHover()) return;
         try {
             int index = codeArea.hit(e.getX(), e.getY()).getInsertionIndex();
             if (index < 0 || index == lastDocPos || docPopup != null) return;
@@ -606,9 +612,8 @@ public class XMLEditor extends AnchorPane implements Editor {
     // -------------------
 
     /**
-     * Compute ranges to highlight for a caret position and apply merged styles.
-     * Highlights either attribute name+equals, attribute value (with quotes) or
-     * the tag that contains the caret plus its matching counterpart.
+     * Compute ranges to highlight for a caret position and apply merged styles. Highlights either attribute
+     * name+equals, attribute value (with quotes) or the tag that contains the caret plus its matching counterpart.
      */
     private void applyCaretHighlight(int caretPos) {
         if (currentHighlighting == null) return;
@@ -685,8 +690,8 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Compute absolute ranges to highlight for caret position.
-     * Returns array of [ [start,end), ... ] or empty array if none.
+     * Compute absolute ranges to highlight for caret position. Returns array of [ [start,end), ... ] or empty array if
+     * none.
      */
     private int[][] computeCaretHighlightRanges(String text, int caretPos) {
         int len = text.length();
@@ -772,8 +777,8 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Find bounds [start,end) of the tag markup that surrounds or is left of caret.
-     * returns null if no tag markup is found around caret.
+     * Find bounds [start,end) of the tag markup that surrounds or is left of caret. returns null if no tag markup is
+     * found around caret.
      */
     private int[] findTagBoundsAround(String text, int caretPos) {
         int len = text.length();
@@ -815,8 +820,8 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Find matching closing tag (naive stack) for an opening tag starting at searchFrom
-     * returns [start,end) of matching closing tag or null.
+     * Find matching closing tag (naive stack) for an opening tag starting at searchFrom returns [start,end) of matching
+     * closing tag or null.
      */
     private int[] findMatchingClosingTag(String text, int searchFrom, String tagName) {
         int len = text.length();
@@ -889,8 +894,8 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Find matching opening tag (naive stack) for a closing tag at searchFrom (search backward).
-     * returns [start,end) of matching opening tag or null.
+     * Find matching opening tag (naive stack) for a closing tag at searchFrom (search backward). returns [start,end) of
+     * matching opening tag or null.
      */
     private int[] findMatchingOpeningTag(String text, int searchTo, String tagName) {
         int pos = searchTo - 1;
@@ -1000,6 +1005,7 @@ public class XMLEditor extends AnchorPane implements Editor {
             log.error(e);
         }
         this.file = file;
+        codeArea.clear();
         codeArea.replaceText(content);
         new Thread(() -> {
             try {

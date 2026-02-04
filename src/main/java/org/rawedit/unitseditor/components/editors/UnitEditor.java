@@ -43,7 +43,6 @@ import org.rawedit.unitseditor.hardpoints.HardpointParser;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
-import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
@@ -55,6 +54,7 @@ import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitParser;
+import org.rawedit.unitseditor.unit.UnitType;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Element;
@@ -97,6 +97,8 @@ public class UnitEditor extends HBox implements Editor {
     // General
     @FXML
     private VBox pageGeneral;
+    @FXML
+    private ComboBox<String> inputUnitTag;
     @FXML
     private TextField inputName;
     @FXML
@@ -178,6 +180,7 @@ public class UnitEditor extends HBox implements Editor {
     // Attributes --
     // -------------
 
+    private final ArrayList<Consumer<Boolean>> changedCallback = new ArrayList<>();
     private final ArrayList<String> projectileUsage = new ArrayList<>();
     private final HashMap<String, String> damagePerProjectile = new HashMap<>();
 
@@ -244,8 +247,14 @@ public class UnitEditor extends HBox implements Editor {
         // Initialize basic components
         xmlEditor = new XMLEditor();
         tabXML.setContent(xmlEditor);
+        tabXML.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue) {
+                reloadXMLFromFile();
+            }
+        });
         tabGUI.selectedProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue) {
+                reloadUnitFromFile();
                 updateGUI();
                 if (currentSubPageIndex >= 0 && currentUnitIndex >= 0) {
                     selectUnitAndPage(units.get(currentUnitIndex), currentSubPageIndex);
@@ -280,6 +289,18 @@ public class UnitEditor extends HBox implements Editor {
         // ---------------
         // General Page --
         // ---------------
+        // Unit Type
+        inputUnitTag.getItems().clear();
+        inputUnitTag.getItems().addAll(UnitType.UNIT_TYPES);
+        inputUnitTag.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                if (unit != null) {
+                    unit.setType(newVal);
+                }
+            }
+        });
+
         // name
         inputName.textProperty().addListener((obs, oldVal, newVal) -> {
             if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
@@ -424,13 +445,6 @@ public class UnitEditor extends HBox implements Editor {
         });
     }
 
-    private void updateUI() {
-        // XML
-        xmlEditor.loadFile(file);
-        // GUI
-        updateGUI();
-    }
-
     private void updateGUI() {
         Element rootElement = UnitParser.getRoot(file);
         if (rootElement != null) {
@@ -535,6 +549,14 @@ public class UnitEditor extends HBox implements Editor {
     // ---------------
 
     private void loadGeneralPage(Unit unit) {
+        // unit type selection
+        for (String category : UnitType.UNIT_TYPES) {
+            if (category.equalsIgnoreCase(unit.getType())) {
+                inputUnitTag.getSelectionModel().select(category);
+                break;
+            }
+        }
+
         inputName.setText(unit.getName());
 
         // unit class selection
@@ -656,17 +678,21 @@ public class UnitEditor extends HBox implements Editor {
 
     private void loadStatsPage(Unit unit) {
         if (!inputTacticalHealth.isDisable()) {
-            inputTacticalHealth.getValueFactory().setValue(unit.getTag(Tags.TACTICAL_HEALTH, Number.class).doubleValue());
+            inputTacticalHealth.getValueFactory()
+                    .setValue(unit.getTag(Tags.TACTICAL_HEALTH, Number.class).doubleValue());
         }
-        inputAutoResolveHealth.getValueFactory().setValue(unit.getTag(Tags.AUTORESOLVE_HEALTH, Number.class).doubleValue());
+        inputAutoResolveHealth.getValueFactory()
+                .setValue(unit.getTag(Tags.AUTORESOLVE_HEALTH, Number.class).doubleValue());
         inputArmorType.getSelectionModel().select(unit.getTag(Tags.ARMOR_TYPE, String.class));
 
         inputShieldPoints.getValueFactory().setValue(unit.getTag(Tags.SHIELD_POINTS, Number.class).doubleValue());
-        inputShieldRefreshRate.getValueFactory().setValue(unit.getTag(Tags.SHIELD_REFRESH_RATE, Number.class).doubleValue());
+        inputShieldRefreshRate.getValueFactory()
+                .setValue(unit.getTag(Tags.SHIELD_REFRESH_RATE, Number.class).doubleValue());
         inputShieldType.getSelectionModel().select(unit.getTag(Tags.SHIELD_ARMOR_TYPE, String.class));
 
         inputEnergyCapacity.getValueFactory().setValue(unit.getTag(Tags.ENERGY_CAPACITY, Number.class).doubleValue());
-        inputEnergyRefreshRate.getValueFactory().setValue(unit.getTag(Tags.ENERGY_REFRESH_RATE, Number.class).doubleValue());
+        inputEnergyRefreshRate.getValueFactory()
+                .setValue(unit.getTag(Tags.ENERGY_REFRESH_RATE, Number.class).doubleValue());
     }
 
     private void loadHardpointsPage(Unit unit) {
@@ -797,7 +823,8 @@ public class UnitEditor extends HBox implements Editor {
                                 }
                             }
                         } else {
-                            log.message("Projectile of Hardpoint " + hardpoint.getName() + " is null, did you select the correct Projetiles files?");
+                            log.message(
+                                    "Projectile of Hardpoint " + hardpoint.getName() + " is null, did you select the correct Projetiles files?");
                         }
                     }
                     current++;
@@ -894,6 +921,47 @@ public class UnitEditor extends HBox implements Editor {
         inputTacticalHealth.getValueFactory().setValue(health);
         inputTacticalHealth.setEditable(true);
         inputTacticalHealth.setDisable(health > 0);
+    }
+
+    private void reloadXMLFromFile() {
+        xmlEditor.saveLastCursorPosition();
+        xmlEditor.loadFile(file);
+    }
+
+    private void reloadUnitFromFile() {
+        if (units != null) {
+            for (Unit unit : units) {
+                unit.dispose();
+            }
+        }
+        String notificationID = UUID.randomUUID().toString();
+        ProgressNotification notification = ProgressNotificationManager.getInstance()
+                .createNotification(notificationID, "Parsing Units...");
+        // Parse units
+        this.units = UnitParser.parseUnits(file, (current, count) -> Platform.runLater(() -> {
+            notification.setMessage("Parsing Unit %d od %d".formatted(current, count));
+            notification.setProgress((double) current / count);
+        }));
+        for (Consumer<Boolean> listener : changedCallback) {
+            for (Unit unit : units) {
+                unit.addChangedCallback(listener);
+            }
+        }
+        // Parse the Hardpoints of each unit
+        this.hardpoints = new HashMap<>();
+        for (Unit unit : units) {
+            List<Hardpoint> hardpoints = HardpointParser.parseUnitHardpoints(unit,
+                    (msg, progress) -> Platform.runLater(() -> {
+                        notification.setMessage(msg);
+                        notification.setProgress(progress);
+                    }));
+            this.hardpoints.put(unit, hardpoints);
+        }
+        notification.setCompleted(true);
+        ProgressNotificationManager.getInstance().removeNotification(notificationID);
+
+        setCurrentUnitIndex(0);
+        this.currentSubPageIndex = 0;
     }
 
     // ---------
@@ -1043,32 +1111,8 @@ public class UnitEditor extends HBox implements Editor {
 
     @Override
     public void loadFile(File file) {
-        String notificationID = UUID.randomUUID().toString();
-        ProgressNotification notification = ProgressNotificationManager.getInstance()
-                .createNotification(notificationID, "Parsing Units...");
-        // Parse units
-        this.units = UnitParser.parseUnits(file, (current, count) -> Platform.runLater(() -> {
-            notification.setMessage("Parsing Unit %d od %d".formatted(current, count));
-            notification.setProgress((double) current / count);
-        }));
-        // Parse the Hardpoints of each unit
-        this.hardpoints = new HashMap<>();
-        for (Unit unit : units) {
-            List<Hardpoint> hardpoints = HardpointParser.parseUnitHardpoints(unit,
-                    (msg, progress) -> Platform.runLater(() -> {
-                        notification.setMessage(msg);
-                        notification.setProgress(progress);
-                    }));
-            this.hardpoints.put(unit, hardpoints);
-        }
-        notification.setCompleted(true);
-        ProgressNotificationManager.getInstance().removeNotification(notificationID);
-
         this.file = file;
-        setCurrentUnitIndex(0);
-        this.currentSubPageIndex = 0;
-
-        updateUI();
+        reloadXMLFromFile();
     }
 
     @Override
@@ -1076,12 +1120,22 @@ public class UnitEditor extends HBox implements Editor {
         if (tabXML.isSelected()) {
             xmlEditor.save();
         }
+        if (tabGUI.isSelected()) {
+            for (Unit unit : units) {
+                unit.updateFile(file, null);
+            }
+        }
     }
 
     @Override
     public void saveAs(File file) {
         if (tabXML.isSelected()) {
             xmlEditor.saveAs(file);
+        }
+        if (tabGUI.isSelected()) {
+            for (Unit unit : units) {
+                unit.updateFile(file, null);
+            }
         }
         this.file = file;
     }
@@ -1093,7 +1147,8 @@ public class UnitEditor extends HBox implements Editor {
 
     @Override
     public boolean hasUnsavedChanges() {
-        return (tabXML.isSelected() && xmlEditor.hasUnsavedChanges());
+        return (tabXML.isSelected() && xmlEditor.hasUnsavedChanges())
+                || (tabGUI.isSelected() && units.stream().anyMatch(Unit::hasChanges));
     }
 
     @Override
@@ -1118,5 +1173,6 @@ public class UnitEditor extends HBox implements Editor {
     @Override
     public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
         xmlEditor.addOnUnsavedChangesListener(listener);
+        changedCallback.add(listener);
     }
 }

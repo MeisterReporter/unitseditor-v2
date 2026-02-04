@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-public class LanguageCharset {
+public final class LanguageCharset {
 	
 	private static final Map<String, Charset> charsetMap = new HashMap<>();
 	private static final Logger log = Logger.getClientInstance();

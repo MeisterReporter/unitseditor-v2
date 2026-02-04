@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components;
 
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;

@@ -76,6 +76,7 @@ public class Tags {
 	public static final String SPACE_FULL_STOP_COMMAND = "SPACE_FULL_STOP_COMMAND";
 	public static final String IS_VISIBLE_ON_RADAR = "IS_VISIBLE_ON_RADAR";
 	public static final String UNIT_ABILITIES_DATA = "UNIT_ABILITIES_DATA";
+	public static final String UNIT_ABILITY = "UNIT_ABILITY";
 	public static final String ABILITIES = "ABILITIES";
 	public static final String HARDPOINTS = "HARDPOINTS";
 	public static final String HARDPOINTS_VARIANT_1 = "HARDPOINTS";
@@ -174,6 +175,11 @@ public class Tags {
 	public static final String RECHARGE_SECONDS = "RECHARGE_SECONDS";
 	public static final String EXPIRATION_SECONDS = "EXPIRATION_SECONDS";
 	public static final String GUI_ACTIVATED_ABILITY_NAME = "GUI_ACTIVATED_ABILITY_NAME";
+	public static final String ALTERNATE_NAME_TEXT = "ALTERNATE_NAME_TEXT";
+	public static final String ALTERNATE_DESCRIPTION_TEXT = "ALTERNATE_DESCRIPTION_TEXT";
+	public static final String ALTERNATE_ICON_NAME = "ALTERNATE_ICON_NAME";
+	public static final String SFXEVENT_GUI_UNIT_ABILITY_ACTIVATED = "SFXEVENT_GUI_UNIT_ABILITY_ACTIVATED";
+	public static final String SFXEVENT_SPECIAL_ABILITY_LOOP = "SFXEVENT_SPECIAL_ABILITY_LOOP";
 
 	// Abilities
 	public static final String DAMAGE_PER_FRAME = "DAMAGE_PER_FRAME";

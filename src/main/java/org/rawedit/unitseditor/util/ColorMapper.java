@@ -4,7 +4,7 @@ import java.awt.Color;
 import java.awt.image.LookupTable;
 import java.util.Arrays;
 
-public class ColorMapper extends LookupTable {
+public final class ColorMapper extends LookupTable {
 
 	private final int[] from;
 	private final int[] to;

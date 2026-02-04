@@ -99,7 +99,7 @@ public final class HardpointParser {
         if (callback != null) callback.accept("Done.", 1d);
 
         long requiredTime = System.currentTimeMillis() - startTime;
-        log.message("Parsed %d hardpoints for unit '%s' in %d ms"
+        log.debug("Parsed %d hardpoints for unit '%s' in %d ms"
                 .formatted(result.size(), unit.getName(), requiredTime));
 
         return result;

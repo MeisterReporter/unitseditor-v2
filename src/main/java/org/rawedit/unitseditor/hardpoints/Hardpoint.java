@@ -3,6 +3,7 @@ package org.rawedit.unitseditor.hardpoints;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.data.EaWBoolean;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.global.UnitCategory;
@@ -408,57 +409,69 @@ public class Hardpoint implements TagContainer, Problems {
     }
 
     public boolean isTargetable() {
-        Boolean value = getTag(Tags.IS_TARGETABLE, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.IS_TARGETABLE, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setTargetable(boolean isTargetable) {
-        setTag(Tags.IS_TARGETABLE, isTargetable);
+        EaWBoolean value = getTag(Tags.IS_TARGETABLE, EaWBoolean.class);
+        value.set(isTargetable);
+        setTag(Tags.IS_TARGETABLE, value);
     }
 
     public boolean isDestroyable() {
-        Boolean value = getTag(Tags.IS_DESTROYABLE, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.IS_DESTROYABLE, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setDestroyable(boolean isDestroyable) {
-        setTag(Tags.IS_DESTROYABLE, isDestroyable);
+        EaWBoolean value = getTag(Tags.IS_DESTROYABLE, EaWBoolean.class);
+        value.set(isDestroyable);
+        setTag(Tags.IS_DESTROYABLE, value);
     }
 
     public boolean isTurret() {
-        Boolean value = getTag(Tags.IS_TURRET, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.IS_TURRET, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setTurret(boolean isTurret) {
-        setTag(Tags.IS_TURRET, isTurret);
+        EaWBoolean value = getTag(Tags.IS_TURRET, EaWBoolean.class);
+        value.set(isTurret);
+        setTag(Tags.IS_TURRET, value);
     }
 
     public boolean isRandomizeFireBones() {
-        Boolean value = getTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setRandomizeFireBones(boolean randomizeFireBones) {
-        setTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, randomizeFireBones);
+        EaWBoolean value = getTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, EaWBoolean.class);
+        value.set(randomizeFireBones);
+        setTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, value);
     }
 
     public boolean isOpportunityTargeting() {
-        Boolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setOpportunityTargeting(boolean opportunityTargeting) {
-        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, opportunityTargeting);
+        EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, EaWBoolean.class);
+        value.set(opportunityTargeting);
+        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, value);
     }
 
     public boolean isOpportunityIdle() {
-        Boolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, Boolean.class);
-        return value != null && value;
+        EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, EaWBoolean.class);
+        return value != null && value.get();
     }
 
     public void setOpportunityIdle(boolean opportunityIdle) {
-        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, opportunityIdle);
+        EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, EaWBoolean.class);
+        value.set(opportunityIdle);
+        setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, value);
     }
 
     public float getHealth() {

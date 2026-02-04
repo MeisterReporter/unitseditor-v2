@@ -3,6 +3,7 @@ package org.rawedit.unitseditor.unit.abilities;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
 import org.rawedit.unitseditor.interfaces.TagContainer;
+import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -19,11 +20,6 @@ public class Ability implements TagContainer {
 
     private static final Logger log = Logger.getClientInstance();
 
-    private static final char COMMA_CHAR = ',';
-    private static final char PIPE_CHAR = '|';
-    private static final String COMMA_DELIMITER = ",";
-    private static final String PIPE_DELIMITER = "\\|";
-
     private final HashMap<String, Object> properties;
 
     private String type = "";
@@ -32,6 +28,21 @@ public class Ability implements TagContainer {
     public Ability() {
         properties = new HashMap<>();
     }
+
+    public Element toXml(Document owner) {
+        Element ability = owner.createElement(type);
+        ability.setAttribute("Name", name);
+        for (String tag : properties.keySet()) {
+            Element tagElement = owner.createElement(tag);
+            Object value = properties.get(tag);
+            exportValue(tagElement, value);
+        }
+        return ability;
+    }
+
+    // ----------
+    // Parsing --
+    // ----------
 
     public void parse(Element abilityNode) {
         type = abilityNode.getTagName().toUpperCase();
