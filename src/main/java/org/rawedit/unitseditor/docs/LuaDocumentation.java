@@ -29,7 +29,7 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
     @Override
     public void indexProjectFiles() {
         index.init();
-        File scriptsDir = new File(Instance.project.workspace(), "Scripts");
+        File scriptsDir = FileUtil.findSubFile(Instance.project.data(), "Scripts");
         if (!scriptsDir.exists()) return;
         List<File> luaFiles = FileUtil.listFilesRecursively(scriptsDir, "lua");
         indexFiles(luaFiles);

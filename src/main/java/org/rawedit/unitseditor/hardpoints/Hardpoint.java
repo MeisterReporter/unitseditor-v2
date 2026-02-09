@@ -2,55 +2,199 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
+import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.data.EaWBoolean;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
+import org.rawedit.unitseditor.error.problems.MissingBonesProblem;
+import org.rawedit.unitseditor.error.problems.ModelDoesNotExistProblem;
+import org.rawedit.unitseditor.error.problems.ProjectileNotFoundProblem;
+import org.rawedit.unitseditor.error.problems.WrongAlamoFormatProblem;
 import org.rawedit.unitseditor.global.Tags;
-import org.rawedit.unitseditor.global.UnitCategory;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.interfaces.Problems;
 import org.rawedit.unitseditor.interfaces.TagContainer;
+import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.unit.Unit;
+import org.rawedit.unitseditor.unit.UnitCategory;
+import org.rawedit.unitseditor.util.StringUtil;
+import org.rawedit.unitseditor.util.file.FileUtil;
+import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class Hardpoint implements TagContainer, Problems {
 
     public static final int EMPTY = Globals.EMPTY;
+    public static final String PHASE_PARSE = "parse";
+    public static final String PHASE_VALIDATION = "validation";
+    public static final List<String> TAG_DUPLICATE_EXCEPTIONS = List.of(
+            Tags.FIRE_INACCURACY_DISTANCE
+    );
 
     private static final Logger log = Logger.getClientInstance();
 
     private final ArrayList<DisplayableProblem> problems;
     private final HashMap<String, Object> properties;
+    public final ArrayList<String> changes;
+    private final ArrayList<Consumer<Boolean>> changedCallbacks;
     private final ProjectSettings settings;
 
+    private final Unit parent;
     private long parseTime = 0;
+    private String importName = "";
     private String name = "";
 
-    public Hardpoint() {
+    private String phase = "";
+
+    public Hardpoint(Unit parent) {
+        this.parent = parent;
         this.problems = new ArrayList<>();
         this.properties = new HashMap<>();
+        this.changes = new ArrayList<>();
+        this.changedCallbacks = new ArrayList<>();
 
         SettingsManager manager = SettingsManager.getInstance();
         this.settings = manager.getProject(ProjectSettings.class);
     }
 
+    // ------------
+    // Exporting --
+    // ------------
+
+    public void updateFile(File file, BiConsumer<Long, Long> callback) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setIgnoringComments(false);
+            factory.setIgnoringElementContentWhitespace(false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(file);
+
+            boolean updated = false;
+            Element root = doc.getDocumentElement();
+            NodeList units = root.getChildNodes();
+
+            for (int i = 0; i < units.getLength(); i++) {
+                // Find element node
+                Node node = units.item(i);
+                if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+
+                // Find correct unit by Name attribute
+                Element hardpointElement = (Element) node;
+                if (!hardpointElement.hasAttribute("Name")) continue;
+                String unitName = hardpointElement.getAttribute("Name");
+                if (!unitName.equals(this.importName)) continue;
+
+                // Did the name change?
+                if (!this.importName.equals(name)) {
+                    hardpointElement.setAttribute("Name", name);
+                }
+
+                for (int x = 0; x < changes.size(); x++) {
+                    String changedTag = changes.get(x);
+                    Object value = properties.get(changedTag);
+                    if (value == null) continue;
+
+                    Element tagElement = null;
+                    ArrayList<Element> tagElements = new ArrayList<>();
+                    NodeList children = hardpointElement.getChildNodes();
+
+                    for (int j = 0; j < children.getLength(); j++) {
+                        Node child = children.item(j);
+                        if (child.getNodeType() == Node.ELEMENT_NODE &&
+                                child.getNodeName().equalsIgnoreCase(changedTag)) {
+                            if (tagElement == null) tagElement = (Element) child;
+                            tagElements.add((Element) child);
+                        }
+                    }
+
+                    String actualTagName = tagElement != null ? tagElement.getNodeName() :
+                            StringUtil.formatTagSnakeCase(changedTag);
+
+                    if (tagElement == null) {
+                        tagElement = doc.createElement(actualTagName);
+                        hardpointElement.appendChild(tagElement);
+                    }
+
+                    while (tagElement.hasChildNodes()) {
+                        tagElement.removeChild(tagElement.getFirstChild());
+                    }
+
+                    if (requiresObjectParsing(changedTag)) {
+                        exportObject(tagElements, value);
+                    } else {
+                        exportValue(tagElement, value);
+                    }
+                    // Progress Update Callback
+                    if (callback != null) callback.accept(x + 1L, (long) changes.size());
+                }
+
+                updated = true;
+                break;
+            }
+
+            if (updated) {
+                TransformerFactory transformerFactory = TransformerFactory.newInstance();
+                Transformer transformer = transformerFactory.newTransformer();
+                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+                try (FileOutputStream fos = new FileOutputStream(file);
+                     OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+                    // Force write correct XML declaration
+                    writer.write("<?xml version=\"1.0\"?>\n");
+                    // Write Xml to file
+                    transformer.transform(new DOMSource(doc), new StreamResult(writer));
+                }
+            }
+
+            clearChanges();
+            notifyListeners(false);
+        } catch (Exception e) {
+            log.error("Failed to update file: " + file.getAbsolutePath());
+            log.error(e);
+        }
+    }
+
+    // ----------
+    // Parsing --
+    // ----------
+
     public void parse(Element element) {
         long startTime = System.currentTimeMillis();
+        clearParsingProblems();
+        this.phase = PHASE_PARSE;
         if (!element.getTagName().equalsIgnoreCase(Tags.HARDPOINT)) {
             throw new RuntimeException("Element is not a Hardpoint tag");
         }
         if (element.getAttributes().getNamedItem("Name") == null) {
             throw new RuntimeException("Hardpoint is missing 'Name' attribute");
         }
-        this.name = element.getAttributes().getNamedItem("Name").getTextContent();
+        this.name = importName = element.getAttributes().getNamedItem("Name").getTextContent();
 
         NodeList children = element.getChildNodes();
         for (int i = 0; i < children.getLength(); i++) {
@@ -58,13 +202,13 @@ public class Hardpoint implements TagContainer, Problems {
             if (node.getNodeType() == Node.ELEMENT_NODE) {
                 Element child = (Element) node;
                 String tagName = child.getTagName().toUpperCase();
-                if (properties.containsKey(tagName)) {
+                if (properties.containsKey(tagName) && !TAG_DUPLICATE_EXCEPTIONS.contains(tagName.toUpperCase())) {
                     // Check for duplicate tags and add them to a list of errors/warnings
                     DisplayableProblem problem = new DisplayableProblem(
                             DisplayableProblem.Type.INFO,
-                            ("Duplicate tag found in '%s', the value will be overwritten. " +
-                                    "Value was '%s' is now '%s'").formatted(name, properties.get(tagName).toString(),
-                                    child.getTextContent()),
+                            ("Duplicate tag '%s' found in '%s', the value will be overwritten. " +
+                                    "Value was '%s' is now '%s'").formatted(tagName, name,
+                                    properties.get(tagName).toString(), child.getTextContent()),
                             tagName);
                     addProblem(problem);
                 }
@@ -85,6 +229,13 @@ public class Hardpoint implements TagContainer, Problems {
             recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
         }
         this.parseTime = System.currentTimeMillis() - startTime;
+    }
+
+    public final void validate(Consumer<Boolean> doneCallback) {
+        new Thread(() -> {
+            validateInt();
+            if (doneCallback != null) doneCallback.accept(!problems.isEmpty());
+        }).start();
     }
 
     // ------------------------
@@ -167,6 +318,59 @@ public class Hardpoint implements TagContainer, Problems {
         return Instance.getProjectileData().loadProjectileByName(projectileName, getProblems());
     }
 
+    protected void exportObject(List<Element> elements, Object value) {
+        Element first = elements.getFirst();
+        switch (first.getTagName().toUpperCase()) {
+            case Tags.FIRE_CATEGORY_RESTRICTIONS -> {
+                @SuppressWarnings("unchecked")
+                List<UnitCategory> categories = (List<UnitCategory>) value;
+                first.appendChild(first.getOwnerDocument().createTextNode(
+                        String.join(", ", categories.stream().map(Object::toString).toList())
+                ));
+            }
+            case Tags.FIRE_INACCURACY_DISTANCE -> {
+                @SuppressWarnings("unchecked")
+                List<Inaccuracy> inaccuracies = (List<Inaccuracy>) value;
+                // Fill or remove elements
+                int difference = inaccuracies.size() - elements.size();
+                Element parent = (Element) first.getParentNode();
+                for (int i = 0; i < Math.abs(difference); i++) {
+                    if (difference > 0) {
+                        Element element = first.getOwnerDocument().createElement(
+                                StringUtil.formatTagSnakeCase(Tags.FIRE_INACCURACY_DISTANCE)
+                        );
+                        parent.appendChild(element);
+                        elements.add(element);
+                    } else if (difference < 0) {
+                        Element element = elements.removeLast();
+                        parent.removeChild(element);
+                    }
+                }
+                // Update elements
+                for (int i = 0; i < inaccuracies.size(); i++) {
+                    Element element = elements.get(i);
+                    Inaccuracy inaccuracy = inaccuracies.get(i);
+                    element.appendChild(element.getOwnerDocument().createTextNode(
+                            "%s, %f".formatted(inaccuracy.getCategory(), inaccuracy.getInaccuracy())
+                    ));
+                }
+            }
+            case Tags.TURRET_REST_ANGLE,
+                 Tags.TURRET_ROTATION_OFFSET -> {
+                Rotator rotator = (Rotator) value;
+                first.appendChild(first.getOwnerDocument().createTextNode(
+                        rotator.toString()
+                ));
+            }
+            case Tags.FIRE_PROJECTILE_TYPE -> {
+                Projectile projectile = (Projectile) value;
+                first.appendChild(first.getOwnerDocument().createTextNode(
+                        projectile != null ? projectile.getName() : getProjectile()
+                ));
+            }
+        }
+    }
+
     // ---------------------
     // Damage Calculation --
     // ---------------------
@@ -188,6 +392,124 @@ public class Hardpoint implements TagContainer, Problems {
         } else {
             log.info("With 0 seconds the damage will always be 0!");
         }
+    }
+
+    private void checkTagChanged(String tagName, Object value) {
+        // Remove tag from changes first to avoid duplicates
+        this.changes.remove(tagName);
+        // Check if the tag exists in properties and if the value is different
+        if (this.properties.containsKey(tagName) && !equalObjects(this.properties.get(tagName), value)) {
+            this.changes.add(tagName);
+            notifyListeners(true);
+        }
+    }
+
+    private void notifyListeners(boolean v) {
+        for (Consumer<Boolean> callback : changedCallbacks) {
+            callback.accept(v);
+        }
+    }
+
+    // -------------
+    // Validation --
+    // -------------
+
+    protected void validateInt() {
+        clearValidationProblems();
+        this.phase = PHASE_VALIDATION;
+        // Check if Model_To_Attach exists and is a valid model
+        boolean validAttachmentModel = false;
+        String modelToAttach = getModelToAttach();
+        if (modelToAttach != null && !modelToAttach.isEmpty()) {
+            File modelFile = FileUtil.findSubFile(Instance.project.data(),
+                    "Art/Models/%s".formatted(modelToAttach).split("/"));
+            if (modelFile.exists() && modelFile.isFile()) {
+                // Exists
+                try {
+                    String header = AlamoParser.getHeader(modelFile);
+                    if (List.of(AlamoParser.SKELETON, AlamoParser.MESH, AlamoParser.LIGHTS,
+                            AlamoParser.OBJECTS_AND_PROXIES).contains(header)) {
+                        validAttachmentModel = true;
+                    } else {
+                        addProblem(new WrongAlamoFormatProblem(modelToAttach, "Particle", "Model"));
+                    }
+                } catch (IOException e) {
+                    log.error(e);
+                }
+            } else {
+                addProblem(new ModelDoesNotExistProblem("Hardpoint %s".formatted(getName()), modelToAttach));
+            }
+        }
+        // Check if Attachment_Bone exists in the model
+        if (getParent() != null) {
+            AlamoObjectFile alo = getParent().getModel();
+            if (alo != null && alo.getBones().stream()
+                    .noneMatch(b -> b.getName().equalsIgnoreCase(getAttachmentBone()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getAttachmentBone()));
+            }
+        }
+        // Check if Collision_Mesh exists in the model
+        if (getParent() != null && getCollisionBone() != null && !getCollisionBone().isEmpty()) {
+            AlamoObjectFile alo = getParent().getModel();
+            if (alo != null && alo.getBones().stream()
+                    .noneMatch(b -> b.getName().equalsIgnoreCase(getCollisionBone()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getCollisionBone()));
+            }
+        }
+        // Check if Damage_Decal exists in the model
+        if (getParent() != null && getDamageBone() != null && !getDamageBone().isEmpty()) {
+            AlamoObjectFile alo = getParent().getModel();
+            if (alo != null && alo.getBones().stream()
+                    .noneMatch(b -> b.getName().equalsIgnoreCase(getDamageBone()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getDamageBone()));
+            }
+        }
+        // Check if Damage_Particles exists in the model
+        if (getParent() != null && getParticlesBone() != null && !getParticlesBone().isEmpty()) {
+            AlamoObjectFile alo = getParent().getModel();
+            if (alo != null && alo.getBones().stream()
+                    .noneMatch(b -> b.getName().equalsIgnoreCase(getParticlesBone()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getParticlesBone()));
+            }
+        }
+        // Check for Fire_Bones
+        if (validAttachmentModel) {
+            AlamoObjectFile alo = null;
+            if (isTurret()) {
+                // If it's a turret we need to check the fire bones in the attached model, not the parent model
+                AlamoParser parser = new AlamoParser();
+                try {
+                    alo = parser.parse(new FileInputStream(FileUtil.findSubFile(Instance.project.data(),
+                            "Art/Models/%s".formatted(modelToAttach).split("/"))));
+                } catch (FileNotFoundException e) {
+                    log.error(e);
+                }
+            } else if (getParent() != null) {
+                alo = getParent().getModel();
+            }
+            // Check if Fire_Bone_A exists in the model
+            if (alo != null && getFireBoneA() != null && !getFireBoneA().isEmpty()
+                    && alo.getBones().stream().noneMatch(b -> b.getName().equalsIgnoreCase(getFireBoneA()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getFireBoneA()));
+            }
+            // Check if Fire_Bone_B exists in the model
+            if (alo != null && getFireBoneB() != null && !getFireBoneB().isEmpty()
+                    && alo.getBones().stream().noneMatch(b -> b.getName().equalsIgnoreCase(getFireBoneB()))) {
+                addProblem(new MissingBonesProblem(getParent().getModelPath(), getFireBoneB()));
+            }
+        }
+        // Check if Fire_Projectile_Type exists as projectile
+        if (getProjectile() != null && !getProjectile().isEmpty()) {
+            List<File> lookup = Instance.lookupProjectileIdentifier(getProjectile());
+            if (lookup.isEmpty()) {
+                addProblem(new ProjectileNotFoundProblem(getName(), getProjectile()));
+            } else if (getFireProjectile() == null) {
+                addProblem(new DisplayableProblem(DisplayableProblem.Type.INFO,
+                        ("Fire Projectile for Hardpoint '%s' is null, this indicates it was not correctly parsed. " +
+                                "Damage statistics are not correct.").formatted(getName())));
+            }
+        }
+        // TODO: Check if Fire_SFXEvent exists and is a valid sound event
     }
 
     // ------------------
@@ -228,7 +550,14 @@ public class Hardpoint implements TagContainer, Problems {
     }
 
     public void setTag(String tagName, Object value) {
-        properties.put(tagName.toUpperCase(), value);
+        if (value == null) {
+            log.warning("Null values wont be stored! Tag: " + tagName);
+            return;
+        }
+        Object before = this.properties.get(tagName.toUpperCase());
+        this.properties.put(tagName.toUpperCase(), value);
+        // Check if the current value is different from the previous value.
+        checkTagChanged(tagName.toUpperCase(), before);
     }
 
     /**
@@ -255,6 +584,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setName(String name) {
         this.name = name;
+        notifyListeners(true);
     }
 
     public String getType() {
@@ -611,11 +941,39 @@ public class Hardpoint implements TagContainer, Problems {
 
     @Override
     public void addProblem(DisplayableProblem problem) {
+        problem.setCause(this);
+        problem.setPhase(phase);
         this.problems.add(problem);
     }
 
     public long getParseTime() {
         return parseTime;
+    }
+
+    public Unit getParent() {
+        return parent;
+    }
+
+    public boolean hasChanges() {
+        return !changes.isEmpty() || !this.name.equals(importName);
+    }
+
+    public void clearChanges() {
+        this.changedCallbacks.clear();
+        this.changes.clear();
+        this.importName = this.name;
+    }
+
+    public void addChangedCallback(Consumer<Boolean> callback) {
+        this.changedCallbacks.add(callback);
+    }
+
+    private void clearParsingProblems() {
+        problems.removeAll(problems.stream().filter(p -> p.getPhase().equals(PHASE_PARSE)).toList());
+    }
+
+    private void clearValidationProblems() {
+        problems.removeAll(problems.stream().filter(p -> p.getPhase().equals(PHASE_VALIDATION)).toList());
     }
 
     @Override

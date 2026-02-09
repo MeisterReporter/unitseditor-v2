@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.editor;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.tika.Tika;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.editors.AlamoObjectViewer;
 import org.rawedit.unitseditor.components.editors.DATEditor;
 import org.rawedit.unitseditor.components.editors.LuaEditor;
@@ -17,7 +18,7 @@ import java.nio.file.Files;
 
 public final class EditorFactory {
 
-    public static final Tika tika = new Tika();
+    public static final Tika tika = Instance.tika;
 
     private final File file;
 
@@ -54,12 +55,17 @@ public final class EditorFactory {
             String type = Files.probeContentType(file.toPath());
             if (type == null) {
                 String mimeType = tika.detect(file);
-                return mimeType == null || !mimeType.startsWith("text");
+                return mimeType == null || !isTextMimeType(mimeType);
             } else {
-                return !type.startsWith("text");
+                return !isTextMimeType(type);
             }
         } catch (IOException e) {
             return true;
         }
+    }
+
+    private boolean isTextMimeType(String mimeType) {
+        return mimeType.startsWith("text") || mimeType.endsWith("xml")
+                || mimeType.endsWith("plain");
     }
 }

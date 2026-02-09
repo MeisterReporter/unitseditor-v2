@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.rawedit.unitseditor.components.*?>
+
+<VBox spacing="8" style="-fx-background-color: -color-base-dark;" stylesheets="@../assets/css/islands-dark.css"
+      xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="%hardpoint_cell.label.name"/>
+        <TextField fx:id="inputName" HBox.hgrow="ALWAYS"/>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="%hardpoint_cell.label.type"/>
+        <ComboBox fx:id="inputType"/>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="%hardpoint_cell.label.tooltip_text"/>
+        <AutocompletionTextField fx:id="inputTooltipText"/>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <CheckBox fx:id="inputIsDestroyable" selected="true" text="%hardpoint_cell.label.is_destroyable"/>
+        <CheckBox fx:id="inputIsTargetable" selected="true" text="%hardpoint_cell.label.is_targetable"/>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Label text="%hardpoint_cell.label.health"/>
+        <Spinner fx:id="inputHealth" editable="true"/>
+    </HBox>
+    <Accordion>
+        <panes>
+            <TitledPane fx:id="paneBoneConfig" text="%hardpoint_cell.bone_config">
+                <VBox spacing="8">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.attachment_bone"/>
+                        <AutocompletionTextField fx:id="inputAttachmentBone"/>
+                    </HBox>
+                    <Separator orientation="HORIZONTAL"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.collision_bone"/>
+                        <AutocompletionTextField fx:id="inputCollisionBone"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.damage_bone"/>
+                        <AutocompletionTextField fx:id="inputDamageBone"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.particle_bone"/>
+                        <AutocompletionTextField fx:id="inputParticleBone"/>
+                    </HBox>
+                    <Separator orientation="HORIZONTAL"/>
+                    <HBox fx:id="paneFireBones" alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.fire_bone_a"/>
+                        <AutocompletionTextField fx:id="inputFireBoneA"/>
+                        <Label text="%hardpoint_cell.label.fire_bone_b"/>
+                        <AutocompletionTextField fx:id="inputFireBoneB"/>
+                    </HBox>
+                </VBox>
+            </TitledPane>
+            <TitledPane fx:id="paneWeaponConfig" text="%hardpoint_cell.weapon_config" styleClass="last-titled-pane">
+                <VBox spacing="8">
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.fire_projectile"/>
+                        <AutocompletionTextField fx:id="inputFireProjectile"/>
+                    </HBox>
+                    <Separator orientation="HORIZONTAL"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.min_recharge"/>
+                        <Spinner fx:id="inputMinRecharge" prefWidth="75" editable="true"/>
+                        <Label text="%hardpoint_cell.label.max_recharge"/>
+                        <Spinner fx:id="inputMaxRecharge" prefWidth="75" editable="true"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.fire_count"/>
+                        <Spinner fx:id="inputFireCount" prefWidth="75" editable="true"/>
+                        <Label text="%hardpoint_cell.label.fire_delay"/>
+                        <Spinner fx:id="inputFireDelay" prefWidth="75" editable="true"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.fire_range"/>
+                        <Spinner fx:id="inputFireRange" editable="true"/>
+                    </HBox>
+                    <Separator orientation="HORIZONTAL"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                        <Label text="%hardpoint_cell.label.fire_sfx_event"/>
+                        <AutocompletionTextField fx:id="inputFireSFXEvent"/>
+                    </HBox>
+                </VBox>
+            </TitledPane>
+        </panes>
+    </Accordion>
+    <padding>
+        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0"/>
+    </padding>
+</VBox>

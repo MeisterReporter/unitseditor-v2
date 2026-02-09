@@ -20,6 +20,7 @@ public class EditorArea extends TabPane {
 
     public EditorArea() {
         setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
+        setTabDragPolicy(TabDragPolicy.REORDER);
         getStyleClass().add("no-padding");
         setOnKeyPressed(this::handleKeyPressed);
     }
@@ -77,8 +78,9 @@ public class EditorArea extends TabPane {
 
     public void addEditor(Editor editor) {
         if (editor.getCurrentFile() == null) {
-            throw new IllegalStateException("If an editor gets added manually it must have a file associated with it. " +
-                    "Call Editor#load before adding it to the editor area.");
+            throw new IllegalStateException(
+                    "If an editor gets added manually it must have a file associated with it. " +
+                            "Call Editor#load before adding it to the editor area.");
         }
         EditorTab tab = new EditorTab(editor.getCurrentFile(), editor);
         tab.setOnClosed(event -> {

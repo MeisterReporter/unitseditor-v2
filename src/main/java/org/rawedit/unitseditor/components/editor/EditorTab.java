@@ -39,7 +39,7 @@ public class EditorTab extends Tab {
         if (editor.hasUnsavedChanges()) {
             boolean canClose = false;
             Alert alert = new DialogBuilder()
-                    .setAlertType(Alert.AlertType.INFORMATION)
+                    .setAlertType(Alert.AlertType.WARNING)
                     .setTitle(bundle.getString("editor_area.unsaved_changes.title"))
                     .setHeaderText(bundle.getString("editor_area.unsaved_changes.header"))
                     .setContentText(bundle.getString("editor_area.unsaved_changes.content"))

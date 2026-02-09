@@ -1,6 +1,5 @@
 package org.rawedit.unitseditor.components;
 
-import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -20,6 +19,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.rawedit.unitseditor.settings.Language;
+import org.rawedit.unitseditor.util.WindowSnapHelper;
 
 import java.io.IOException;
 import java.util.ResourceBundle;
@@ -282,6 +282,8 @@ public class IslandsTitleBar extends VBox {
                 if (stage.isMaximized() && maximizeButton.isVisible()) stage.setMaximized(false);
                 stage.setX(event.getScreenX() - dragStartX);
                 stage.setY(event.getScreenY() - dragStartY);
+
+                // WindowSnapHelper.enableSnapping(stage);
             }
         }
     }

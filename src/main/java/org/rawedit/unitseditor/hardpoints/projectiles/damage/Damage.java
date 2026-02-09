@@ -1,7 +1,6 @@
 package org.rawedit.unitseditor.hardpoints.projectiles.damage;
 
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.global.OldSettings;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DTAMod;
 import org.rawedit.unitseditor.settings.ProjectSettings;

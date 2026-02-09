@@ -3,12 +3,10 @@ package org.rawedit.unitseditor.interfaces;
 import org.rawedit.unitseditor.data.EaWBoolean;
 import org.rawedit.unitseditor.data.SeparatedList;
 import org.rawedit.unitseditor.util.ArrayUtil;
-import org.rawedit.unitseditor.util.EaWUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import java.util.Arrays;
-import java.util.Collections;
 
 public interface TagContainer {
 
@@ -100,5 +98,32 @@ public interface TagContainer {
                     "Tried to read Numeric tag as %s, this is not the way! Use Number.class instead.".formatted(
                             clazz.getSimpleName()));
         }
+    }
+
+    default boolean equalObjects(Object v1, Object v2) {
+        // Early returns
+        if (v1 == null || v2 == null) {
+            return false;
+        }
+        boolean areNumbers = Number.class.isAssignableFrom(v1.getClass()) && Number.class.isAssignableFrom(v2.getClass());
+        if (!v1.getClass().equals(v2.getClass()) && !areNumbers) {
+            return false;
+        }
+        // Compare based on type
+        // List types
+        if (v1 instanceof SeparatedList<?> l1 && v2 instanceof SeparatedList<?> l2) {
+            return l1.equals(l2);
+        }
+        // Boolean Values
+        if (v1 instanceof EaWBoolean b1 && v2 instanceof EaWBoolean b2) {
+            return b1.equals(b2);
+        }
+        // Numeric Values
+        if (areNumbers) {
+            return ((Number) v1).doubleValue() == ((Number) v2).doubleValue();
+        }
+
+        // String values
+        return v1.toString().equals(v2.toString());
     }
 }

@@ -2,7 +2,6 @@ package org.rawedit.unitseditor.global;
 
 import org.apache.commons.io.FileUtils;
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.Globals;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,7 +11,6 @@ import java.util.Date;
 
 public class Backup {
 
-	private static boolean debug = Globals.DEBUG;
 	private static final Logger log = Logger.getClientInstance();
 	
 	public static void backupFiles(File backup, int maxBackups, File... files) {

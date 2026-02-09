@@ -78,10 +78,10 @@ public class Instance {
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new HashMap<>();
 
     private static volatile Map<File, Map<String, List<IdentifierEntry>>> identifierEntries = new HashMap<>();
-    private static volatile Map<String, List<File>> unitIdentifierEntries = new HashMap<>();
-    private static volatile Map<String, List<File>> hardpointIdentifierEntries = new HashMap<>();
-    private static volatile Map<String, List<File>> projectileIdentifierEntries = new HashMap<>();
-    private static volatile Map<String, List<File>> factionIdentifierEntries = new HashMap<>();
+    private static final Map<String, List<File>> unitIdentifierEntries = new HashMap<>();
+    private static final Map<String, List<File>> hardpointIdentifierEntries = new HashMap<>();
+    private static final Map<String, List<File>> projectileIdentifierEntries = new HashMap<>();
+    private static final Map<String, List<File>> factionIdentifierEntries = new HashMap<>();
 
     public static final Tika tika = new Tika();
 
@@ -207,7 +207,7 @@ public class Instance {
 
     public static List<IdentifierEntry> listIdentifiers(String identifier, String outerTag, boolean queryAllFiles) {
         List<File> files = new ArrayList<>();
-        File xml = new File(project.workspace(), "XML");
+        File xml = FileUtil.findSubFile(project.data(), "XML");
         if (queryAllFiles) {
             files.addAll(FileUtil.listFilesRecursively(xml, "xml"));
         } else {
@@ -215,15 +215,15 @@ public class Instance {
             ProjectSettings settings = manager.getProject(ProjectSettings.class);
             files.addAll(gameObjectFiles.getGameObjectFiles());
             for (String path : hardpointData.getHardPointFileNames()) {
-                files.add(new File(xml, path));
+                files.add(FileUtil.findSubFile(xml, path.split("/")));
             }
             List<String> projectileFiles = settings.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class);
             for (String path : projectileFiles) {
-                files.add(new File(xml, path));
+                files.add(FileUtil.findSubFile(xml, path.split("/")));
             }
             // Add more known XML files as needed, e.g.: sfx events
             // Lua Scripts
-            files.addAll(FileUtil.listFilesRecursively(new File(project.workspace(), "Scripts"), "lua"));
+            files.addAll(FileUtil.listFilesRecursively(FileUtil.findSubFile(project.data(), "Scripts"), "lua"));
         }
         return listIdentifiers(identifier, outerTag, files);
     }
@@ -241,7 +241,7 @@ public class Instance {
                      Tags.GROUND_MODEL_NAME,
                      Tags.MODEL_TO_ATTACH -> {
                     results.addAll(lookUpIdentifier(
-                            identifier, new File(project.workspace(), "Art/Models/%s.alo".formatted(identifier))
+                            identifier, FileUtil.findSubFile(project.data(), "Art", "Models", identifier)
                     ));
                 }
                 case Tags.TEXT_ID,
@@ -250,14 +250,14 @@ public class Instance {
                      Tags.ENCYCLOPEDIA_TEXT -> {
                     for (String lang : datLanguageCollection.getLanguages()) {
                         String fileName = "mastertextfile_%s.dat".formatted(lang.toLowerCase());
-                        File datFile = new File(project.workspace(), "Text/" + fileName);
+                        File datFile = FileUtil.findSubFile(project.data(), "Text", fileName);
                         results.addAll(lookUpIdentifier(identifier, datFile));
                     }
                 }
                 case Tags.ICON_NAME,
                      Tags.RADAR_ICON_NAME -> {
                     results.addAll(lookUpIdentifier(
-                            identifier, new File(project.workspace(), "Art/Textures/Mt_commandbar.mtd")
+                            identifier, FileUtil.findSubFile(project.data(), "Art", "Textures", "Mt_commandbar.mtd")
                     ));
                 }
             }
@@ -429,15 +429,16 @@ public class Instance {
     private static ArrayList<IdentifierEntry> loadIdentifierEntries(BiConsumer<Integer, Integer> callback) {
         ArrayList<File> filesToIndex = new ArrayList<>();
         // XML
-        filesToIndex.addAll(FileUtil.listFilesRecursively(new File(project.workspace(), "XML"), "xml"));
+        filesToIndex.addAll(FileUtil.listFilesRecursively(FileUtil.findSubFile(project.data(), "XML"), "xml"));
         // Models
-        filesToIndex.addAll(FileUtil.listFilesRecursively(new File(project.workspace(), "Art/Models"), "alo"));
+        filesToIndex.addAll(FileUtil.listFilesRecursively(FileUtil.findSubFile(project.data(), "Art", "Models"),
+                "alo"));
         // Mega Texture Directory
-        filesToIndex.add(new File(project.workspace(), "Art/Textures/Mt_commandbar.mtd"));
+        filesToIndex.add(FileUtil.findSubFile(project.data(), "Art", "Textures", "Mt_commandbar.mtd"));
         // Language Files
-        filesToIndex.addAll(FileUtil.listFilesRecursively(new File(project.workspace(), "Text"), "dat"));
+        filesToIndex.addAll(FileUtil.listFilesRecursively(FileUtil.findSubFile(project.data(), "Text"), "dat"));
         // LUA Scripts
-        filesToIndex.addAll(FileUtil.listFilesRecursively(new File(project.workspace(), "Scripts"), "lua"));
+        filesToIndex.addAll(FileUtil.listFilesRecursively(FileUtil.findSubFile(project.data(), "Scripts"), "lua"));
 
         return loadIdentifierEntries(filesToIndex, callback);
     }

@@ -1,7 +1,7 @@
 package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.global.UnitCategory;
+import org.rawedit.unitseditor.unit.UnitCategory;
 
 public class Inaccuracy {
 

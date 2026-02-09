@@ -310,7 +310,6 @@ public class ProjectExplorer extends VBox {
 
         menu.getItems().addAll(openItem, revealItem);
         return menu;
-
     }
 
     private void rebuildFilterMenu() {

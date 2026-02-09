@@ -3,7 +3,13 @@ package org.rawedit.unitseditor.util;
 public final class ErrorUtil {
 
     private ErrorUtil() {
-        throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
+        throwUtilityClass(this);
+    }
+
+    public static void throwUtilityClass(Object caller) {
+        throw new UnsupportedOperationException("%s is a utility class and cannot be instantiated"
+                .formatted(caller.getClass())
+        );
     }
 
     public static String getErrorStack(Exception e) {

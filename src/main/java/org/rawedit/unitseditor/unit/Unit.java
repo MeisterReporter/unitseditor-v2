@@ -5,6 +5,7 @@ import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.interfaces.Problems;
 import org.rawedit.unitseditor.interfaces.TagContainer;
+import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
 import org.rawedit.unitseditor.unit.abilities.Ability;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.DOMUtil;
@@ -34,12 +35,14 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Required features: - Parsing any tag from XML File into a HashMap where the key is the TAG name and the content is
- * the VALUE - Special Tags which itself contain objects should be handled in special cases, e.g.: The unit root tag,
- * abilities etc. - Keep track of changed properties - Only update the changed properties (That should probably be done
- * in the editor itself) - Improve speed and error detection - Use a Unit index (hash map) to quickly find the fiel
- * where a unit is located to find variant of existing types. => This should make the file more readable and speed up
- * the process, it may consume more memory though
+ * Data Model of a Unit of Empire at War. It stores all the XML Tags and keeps track of changes.
+ * <p>
+ * Parsing is handled by this class.
+ * <p>
+ * Saving/Updating is Handled by this class. If updating only changed Properties will be replaced.
+ *
+ * @author Meister Reporter
+ * @version 2.0
  */
 public class Unit implements TagContainer, Problems {
 
@@ -52,12 +55,14 @@ public class Unit implements TagContainer, Problems {
 
     private boolean typeDirty = false;
     private String importName;
+    private String importRoot;
 
+    protected String root;
     protected String name;
     protected String type;
+    protected AlamoObjectFile model;
 
     protected long parseTime = 0;
-    protected boolean isTrueFormat = false;
 
     public Unit() {
         this.properties = new HashMap<>();
@@ -83,10 +88,13 @@ public class Unit implements TagContainer, Problems {
             DocumentBuilder builder = factory.newDocumentBuilder();
             Document doc = builder.parse(file);
 
-            Element root = doc.getDocumentElement();
-            NodeList units = root.getChildNodes();
-
             boolean updated = false;
+            Element root = doc.getDocumentElement();
+            if (!this.root.equalsIgnoreCase(importRoot)) {
+                root = DOMUtil.renameElement(doc, root, this.root);
+                updated = true;
+            }
+            NodeList units = root.getChildNodes();
 
             for (int i = 0; i < units.getLength(); i++) {
                 // Find element node
@@ -105,10 +113,11 @@ public class Unit implements TagContainer, Problems {
                 }
                 // Did the type change?
                 if (!this.type.equalsIgnoreCase(unitElement.getTagName())) {
-                    DOMUtil.renameElement(doc, unitElement, StringUtil.formatTagSnakeCase(this.type));
+                    unitElement = DOMUtil.renameElement(doc, unitElement, this.type);
                 }
 
-                for (String changedTag : changes) {
+                for (int x = 0; x < changes.size(); x++) {
+                    String changedTag = changes.get(x);
                     Object value = properties.get(changedTag);
                     if (value == null) continue;
 
@@ -141,6 +150,8 @@ public class Unit implements TagContainer, Problems {
                     } else {
                         exportValue(tagElement, value);
                     }
+                    // Progress Update Callback
+                    if (callback != null) callback.accept(x + 1L, (long) changes.size());
                 }
 
                 updated = true;
@@ -174,6 +185,7 @@ public class Unit implements TagContainer, Problems {
 
     public void parse(Element element) {
         long startTime = System.currentTimeMillis();
+        root = importRoot = element.getOwnerDocument().getDocumentElement().getTagName();
         type = element.getTagName().toUpperCase();
         if (element.hasAttributes()) {
             if (element.getAttributes().getNamedItem("Name") != null) {
@@ -195,7 +207,16 @@ public class Unit implements TagContainer, Problems {
             if (node.getNodeType() == Node.ELEMENT_NODE) {
                 Element child = (Element) node;
                 String tagName = child.getTagName().toUpperCase();
-                // TODO: Check for duplicate tags and add them to a list of errors/warnings
+                // Check for duplicate tags and add them to a list of errors/warnings
+                if (properties.containsKey(tagName)) {
+                    DisplayableProblem problem = new DisplayableProblem(
+                            DisplayableProblem.Type.INFO,
+                            ("Duplicate tag '%s' found in '%s', the value will be overwritten. " +
+                                    "Value was '%s' is now '%s'").formatted(tagName, name,
+                                    properties.get(tagName).toString(), child.getTextContent()),
+                            tagName);
+                    addProblem(problem);
+                }
                 if (requiresObjectParsing(tagName)) {
                     Object result = parseToObject(tagName, child);
                     if (result != null) properties.put(tagName, result);
@@ -218,7 +239,9 @@ public class Unit implements TagContainer, Problems {
     public final void validate(Consumer<Boolean> doneCallback) {
         new Thread(() -> {
             validateInt();
-            if (doneCallback != null) doneCallback.accept(isTrueFormat);
+            if (doneCallback != null) doneCallback.accept(problems.stream()
+                    .noneMatch(p -> List.of(DisplayableProblem.Type.PROBLEM,
+                            DisplayableProblem.Type.CRITICAL).contains(p.getType())));
         }).start();
     }
 
@@ -370,7 +393,6 @@ public class Unit implements TagContainer, Problems {
 
     protected void validateInt() {
         // TODO: Implement Validation for BasicUnits
-        isTrueFormat = true;
     }
 
     @Override
@@ -380,12 +402,12 @@ public class Unit implements TagContainer, Problems {
     }
 
     private void checkTagChanged(String tagName, Object value) {
-        if (this.changes.contains(tagName)) {
-            return;
-        }
-        if (this.properties.containsKey(tagName) && !this.properties.get(tagName).equals(value)) {
-            notifyListeners(true);
+        // Remove tag from changes first to avoid duplicates
+        this.changes.remove(tagName);
+        // Check if the tag exists in properties and if the value is different
+        if (this.properties.containsKey(tagName) && !equalObjects(this.properties.get(tagName), value)) {
             this.changes.add(tagName);
+            notifyListeners(true);
         }
     }
 
@@ -413,6 +435,7 @@ public class Unit implements TagContainer, Problems {
 
     public <T> T getTag(String tagName, Class<T> type) {
         throwExplicitNumberClasses(type);
+        if (properties.get(tagName.toUpperCase()) == null) return null;
         if (type.isAssignableFrom(properties.get(tagName.toUpperCase()).getClass()))
             return type.cast(properties.get(tagName.toUpperCase()));
         return null;
@@ -426,10 +449,6 @@ public class Unit implements TagContainer, Problems {
         return parseTime;
     }
 
-    public boolean isTrueFormat() {
-        return isTrueFormat;
-    }
-
     public boolean hasVariantOfExistingType() {
         return properties.containsKey(Tags.VARIANT_OF_EXISTING_TYPE);
     }
@@ -439,6 +458,7 @@ public class Unit implements TagContainer, Problems {
     }
 
     public boolean isSpace() {
+        if (hasTag(Tags.SHIP_CLASS)) return true;
         String movementClass = getTag(Tags.MOVEMENTCLASS, String.class);
         return movementClass != null && movementClass.equalsIgnoreCase("Space");
     }
@@ -478,16 +498,25 @@ public class Unit implements TagContainer, Problems {
         // Special cases for type and name changes, as they are not stored in the changes list but tracked separately
         if (typeDirty) result.add(">Unit Type<");
         if (!name.equals(importName)) result.add(">Unit Name<");
+        if (!root.equals(importRoot)) result.add(">Root<");
         return result;
     }
 
     public boolean hasChanges() {
-        return !changes.isEmpty() || typeDirty || !name.equals(importName);
+        return !changes.isEmpty() || typeDirty || !name.equals(importName) || !root.equals(importRoot);
     }
 
     @Override
     public ArrayList<DisplayableProblem> getProblems() {
         return this.problems;
+    }
+
+    public AlamoObjectFile getModel() {
+        return model;
+    }
+
+    public String getRoot() {
+        return root;
     }
 
     // ---------
@@ -514,8 +543,10 @@ public class Unit implements TagContainer, Problems {
             log.warning("Null values wont be stored! Tag: " + tagName);
             return;
         }
-        checkTagChanged(tagName, value);
+        Object before = this.properties.get(tagName.toUpperCase());
         this.properties.put(tagName.toUpperCase(), value);
+        // Check if the current value is different from the previous value.
+        checkTagChanged(tagName.toUpperCase(), before);
     }
 
     public void setUnitCategory(String category) {
@@ -535,9 +566,11 @@ public class Unit implements TagContainer, Problems {
     }
 
     public void clearChanges() {
+        this.changedCallbacks.clear();
         this.changes.clear();
         this.typeDirty = false;
         this.importName = this.name;
+        this.importRoot = this.root;
     }
 
     public void addChangedCallback(Consumer<Boolean> callback) {
@@ -551,5 +584,16 @@ public class Unit implements TagContainer, Problems {
     @Override
     public void addProblem(DisplayableProblem problem) {
         this.problems.add(problem);
+    }
+
+    public void setModel(AlamoObjectFile model) {
+        this.model = model;
+    }
+
+    public void setRoot(String root) {
+        if (!this.root.equalsIgnoreCase(root)) {
+            this.root = root;
+            notifyListeners(true);
+        }
     }
 }

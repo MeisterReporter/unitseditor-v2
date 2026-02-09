@@ -9,7 +9,6 @@ import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.util.StringUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;

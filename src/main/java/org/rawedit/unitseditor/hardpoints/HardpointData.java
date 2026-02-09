@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -75,8 +76,8 @@ public class HardpointData {
 
     public void getData() {
         File workspaceDir = new File(workspace);
-        File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
-        File dataFile = new File(xmlDir.getAbsolutePath() + "/" + HARDPOINT_CONFIG + ".xml");
+        File xmlDir = FileUtil.findSubFile(workspaceDir, "XML");
+        File dataFile = FileUtil.findSubFile(xmlDir, HARDPOINT_CONFIG + ".xml");
         if (dataFile.exists()) {
             try {
                 DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
@@ -139,18 +140,19 @@ public class HardpointData {
 
     private void loadHardpointDocuments() {
         File workspaceDir = new File(workspace);
-        File xmlDir = new File(workspaceDir.getAbsolutePath() + "/xml/");
+        File xmlDir = FileUtil.findSubFile(workspaceDir, "XML");
         if (!xmlDir.exists()) {
             log.debug(xmlDir.getAbsolutePath() + " does not exist");
             return;
         }
         for (String name : hardPointFileNames) {
             // Scan XML Directory
-            File file = new File(xmlDir.getAbsolutePath() + "/" + name);
+            File file = FileUtil.findSubFile(xmlDir, name.split("/"));
             try {
                 DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
                 hardPointFiles.add(documentBuilder.parse(file));
             } catch (Exception e) {
+                log.error("Error loading hardpoint file: " + name);
                 log.error(e);
             }
         }

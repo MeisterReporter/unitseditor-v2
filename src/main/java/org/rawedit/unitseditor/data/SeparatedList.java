@@ -4,6 +4,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Iterator;
 
 public class SeparatedList<E> extends ArrayList<E> {
 
@@ -25,5 +26,27 @@ public class SeparatedList<E> extends ArrayList<E> {
 
     public String getDelimiter() {
         return delimiter;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return super.equals(o);
+    }
+
+    @Override
+    public String toString() {
+        Iterator<E> it = iterator();
+        if (!it.hasNext())
+            return "[]";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        for (E e : this) {
+            sb.append(e == this ? "(this Collection)" : e);
+            sb.append(this.delimiter).append(' ');
+        }
+        sb.append(']');
+
+        return sb.toString();
     }
 }

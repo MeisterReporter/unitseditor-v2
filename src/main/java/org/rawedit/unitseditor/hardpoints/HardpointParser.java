@@ -2,6 +2,8 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.error.problems.DisplayableProblem;
+import org.rawedit.unitseditor.error.problems.HardpointNotFoundProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.unit.Unit;
 import org.w3c.dom.Document;
@@ -49,6 +51,7 @@ public final class HardpointParser {
                 }
                 if (lookup.isEmpty()) {
                     log.warning("Hardpoint %s could not be found.".formatted(hardpointName));
+                    unit.getProblems().add(new HardpointNotFoundProblem(unit, hardpointName));
                     continue;
                 }
                 if (!files.contains(lookup.getFirst()))
@@ -77,7 +80,7 @@ public final class HardpointParser {
                                 String name = hardpointNode.getAttribute("Name");
                                 // See if this hardpoint is one of the requested ones
                                 if (hardpoints.contains(name)) {
-                                    Hardpoint hardpoint = new Hardpoint();
+                                    Hardpoint hardpoint = new Hardpoint(unit);
                                     hardpoint.parse(hardpointNode);
                                     result.add(hardpoint);
 

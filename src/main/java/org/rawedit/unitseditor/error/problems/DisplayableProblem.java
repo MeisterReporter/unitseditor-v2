@@ -1,118 +1,109 @@
 package org.rawedit.unitseditor.error.problems;
 
-import javax.swing.UIManager;
-import java.awt.Color;
+import java.util.Arrays;
 
 public class DisplayableProblem {
 
-	public enum Type {
-		INFO,
-		WARNING,
-		PROBLEM,
-		CRITICAL
-	}
+    public enum Type {
+        INFO,
+        WARNING,
+        PROBLEM,
+        CRITICAL
+    }
 
-	private String type = "";
-	private String message = "";
-	private String tag = "$none$";
-	private Color fontColor = UIManager.getColor("Panel.foreground");
+    private Type type = null;
+    private String message = "";
+    private String tag = "$none$";
+    private String phase = "";
+    private Object cause = null;
 
-	public DisplayableProblem() {}
+    public DisplayableProblem() {
+    }
 
-	public DisplayableProblem(String type, String message) {
-		this.setType(type);
-		this.setMessage(message);
-	}
+    public DisplayableProblem(String type, String message) {
+        this.setType(type);
+        this.setMessage(message);
+    }
 
-	public DisplayableProblem(Type type, String message) {
-		this.setType(type);
-		this.setMessage(message);
-	}
-	
-	public DisplayableProblem(String type, String message, String tag) {
-		this.setType(type);
-		this.setMessage(message);
-		this.setTag(tag);
-	}
+    public DisplayableProblem(Type type, String message) {
+        this.setType(type);
+        this.setMessage(message);
+    }
 
-	public DisplayableProblem(Type type, String message, String tag) {
-		this.setType(type);
-		this.setMessage(message);
-		this.setTag(tag);
-	}
+    public DisplayableProblem(String type, String message, String tag) {
+        this.setType(type);
+        this.setMessage(message);
+        this.setTag(tag);
+    }
 
-	public void setMessage(String message) {
-		this.message = message;
-	}
+    public DisplayableProblem(Type type, String message, String tag) {
+        this.setType(type);
+        this.setMessage(message);
+        this.setTag(tag);
+    }
 
-	public void setType(String type) {
-		this.type = type.toUpperCase();
-		if(type.equalsIgnoreCase("info")) {
-			this.fontColor = UIManager.getColor("Panel.foreground");
-		}else if (type.equalsIgnoreCase("warning")) {
-			this.fontColor = Color.yellow;
-		}else if (type.equalsIgnoreCase("problem")) {
-			this.fontColor = Color.orange;
-		}else if (type.equalsIgnoreCase("critical")) {
-			this.fontColor = Color.red;
-		}
-	}
+    public void setMessage(String message) {
+        this.message = message;
+    }
 
-	public void setType(Type type) {
-		switch(type) {
-			case INFO:
-				this.type = "INFO";
-				this.fontColor = UIManager.getColor("Panel.foreground");
-				break;
-			case WARNING:
-				this.type = "WARNING";
-				this.fontColor = Color.yellow;
-				break;
-			case PROBLEM:
-				this.type = "PROBLEM";
-				this.fontColor = Color.orange;
-				break;
-			case CRITICAL:
-				this.type = "CRITICAL";
-				this.fontColor = Color.red;
-				break;
-		}
-	}
+    public void setType(String type) {
+        this.type = Arrays.stream(Type.values()).filter(t -> t.name().equalsIgnoreCase(type)).findFirst().orElse(null);
+    }
 
-	public void setFontColor(Color color) {
-		this.fontColor = color;
-	}
+    public void setType(Type type) {
+        this.type = type;
+    }
 
-	public Color getFontColor() {
-		return this.fontColor;
-	}
+    public String getText() {
+        return this.message;
+    }
 
-	public String getText() {
-		return this.type + ": " + this.message;
-	}
+    public String getTag() {
+        return tag;
+    }
 
-	public String getTag() {
-		return tag;
-	}
+    public void setTag(String tag) {
+        this.tag = tag;
+    }
 
-	public void setTag(String tag) {
-		this.tag = tag;
-	}
+    public Type getType() {
+        return type;
+    }
 
-	public String getType() {
-		return type;
-	}
+    public String getPhase() {
+        return phase;
+    }
 
-	/**
-	 * Equals compares the tag of the DisplayableProblem
-	 */
-	@Override
-	public boolean equals(Object obj) {
-		if (obj instanceof DisplayableProblem pb) {
+    public void setPhase(String phase) {
+        this.phase = phase;
+    }
+
+    public Object getCause() {
+        return cause;
+    }
+
+    public void setCause(Object cause) {
+        this.cause = cause;
+    }
+
+    /**
+     * Equals compares the tag of the DisplayableProblem
+     */
+    @Override
+    public boolean equals(Object obj) {
+        if (obj instanceof DisplayableProblem pb) {
             return this.tag.equals(pb.getTag());
-		}else {
-			return false;
-		}
-	}
-	
+        } else {
+            return false;
+        }
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder builder = new StringBuilder();
+        builder.append(getClass().getSimpleName()).append(":").append("\n");
+        if (type != null) builder.append("A Problem of type %s occurred".formatted(type)).append("\n");
+        builder.append(message);
+        return builder.toString();
+    }
 }

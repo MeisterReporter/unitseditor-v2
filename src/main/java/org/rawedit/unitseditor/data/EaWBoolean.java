@@ -2,6 +2,8 @@ package org.rawedit.unitseditor.data;
 
 import org.rawedit.unitseditor.util.EaWUtils;
 
+import java.util.Objects;
+
 public class EaWBoolean {
 
     public enum Variant {
@@ -43,5 +45,16 @@ public class EaWBoolean {
             case YES_NO -> EaWUtils.booleanToYesNo(value);
             case TRUE_FALSE -> EaWUtils.booleanToTrueFalse(value);
         };
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof EaWBoolean that)) return false;
+        return value == that.value && variant == that.variant;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(variant, value);
     }
 }

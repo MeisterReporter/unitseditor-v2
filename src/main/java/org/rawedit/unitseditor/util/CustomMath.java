@@ -5,100 +5,137 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.vertice.Vertice;
 
 public final class CustomMath {
 
-	/////////////////
-	// Matrix Math //
-	/////////////////
+    /////////////////
+    // Matrix Math //
 
-	public static double[][] multiplyMatrices(double[][] firstMatrix, double[][] secondMatrix) {
-		double[][] result = new double[firstMatrix.length][secondMatrix[0].length];
+    /// //////////////
 
-		for (int row = 0; row < result.length; row++) {
-			for (int col = 0; col < result[row].length; col++) {
-				result[row][col] = multiplyMatricesCell(firstMatrix, secondMatrix, row, col);
-			}
-		}
+    public static double[][] multiplyMatrices(double[][] firstMatrix, double[][] secondMatrix) {
+        double[][] result = new double[firstMatrix.length][secondMatrix[0].length];
 
-		return result;
-	}
+        for (int row = 0; row < result.length; row++) {
+            for (int col = 0; col < result[row].length; col++) {
+                result[row][col] = multiplyMatricesCell(firstMatrix, secondMatrix, row, col);
+            }
+        }
 
-	public static double multiplyMatricesCell(double[][] firstMatrix, double[][] secondMatrix, int row, int col) {
-		double cell = 0;
-		for (int i = 0; i < secondMatrix.length; i++) {
-			cell += firstMatrix[row][i] * secondMatrix[i][col];
-		}
-		return cell;
-	}
+        return result;
+    }
 
-	public static Quaternion matrixToQuaternion(double[][] r) {
-		final double m00 = r[0][0];
-		final double m10 = r[1][0];
-		final double m20 = r[2][0];
-		final double m01 = r[0][1];
-		final double m11 = r[1][1];
-		final double m21 = r[2][1];
-		final double m02 = r[0][2];
-		final double m12 = r[1][2];
-		final double m22 = r[2][2];
+    public static double multiplyMatricesCell(double[][] firstMatrix, double[][] secondMatrix, int row, int col) {
+        double cell = 0;
+        for (int i = 0; i < secondMatrix.length; i++) {
+            cell += firstMatrix[row][i] * secondMatrix[i][col];
+        }
+        return cell;
+    }
 
-		double tr = m00 + m11 + m22;
+    public static Quaternion matrixToQuaternion(double[][] r) {
+        final double m00 = r[0][0];
+        final double m10 = r[1][0];
+        final double m20 = r[2][0];
+        final double m01 = r[0][1];
+        final double m11 = r[1][1];
+        final double m21 = r[2][1];
+        final double m02 = r[0][2];
+        final double m12 = r[1][2];
+        final double m22 = r[2][2];
 
-		Quaternion q = null;
+        double tr = m00 + m11 + m22;
 
-		if (tr > 0) {
-			double S = Math.sqrt(tr + 1.0) * 2;
-			q = new Quaternion(0.25f * S, new double[] { (m21 - m12) / S, (m02 - m20) / S, (m10 - m01) / S });
-		} else if ((m00 > m11) & (m00 > m22)) {
-			double S = Math.sqrt(1.0 + m00 - m11 - m22) * 2;
-			q = new Quaternion((m21 - m12) / S, new double[] { 0.25f * S, (m01 + m10) / S, (m02 + m20) / S });
-		} else if (m11 > m22) {
-			double S = Math.sqrt(1.0 + m11 - m00 - m22) * 2; //
-			q = new Quaternion((m02 - m20) / S, new double[] { (m01 + m10) / S, 0.25f * S, (m12 + m21) / S });
-		} else {
-			double S = Math.sqrt(1.0 + m22 - m00 - m11) * 2; //
-			q = new Quaternion((m10 - m01) / S, new double[] { (m02 + m20) / S, (m12 + m21) / S, 0.25f * S });
-		}
+        Quaternion q = null;
 
-		return q;
-	}
+        if (tr > 0) {
+            double S = Math.sqrt(tr + 1.0) * 2;
+            q = new Quaternion(0.25f * S, new double[]{(m21 - m12) / S, (m02 - m20) / S, (m10 - m01) / S});
+        } else if ((m00 > m11) & (m00 > m22)) {
+            double S = Math.sqrt(1.0 + m00 - m11 - m22) * 2;
+            q = new Quaternion((m21 - m12) / S, new double[]{0.25f * S, (m01 + m10) / S, (m02 + m20) / S});
+        } else if (m11 > m22) {
+            double S = Math.sqrt(1.0 + m11 - m00 - m22) * 2; //
+            q = new Quaternion((m02 - m20) / S, new double[]{(m01 + m10) / S, 0.25f * S, (m12 + m21) / S});
+        } else {
+            double S = Math.sqrt(1.0 + m22 - m00 - m11) * 2; //
+            q = new Quaternion((m10 - m01) / S, new double[]{(m02 + m20) / S, (m12 + m21) / S, 0.25f * S});
+        }
 
-	public static Vertice multiplyMatrixByVector(double[][] matrix, Vertice v) {
-		Vertice nV = new Vertice();
-		nV.setX(matrix[0][0] * v.getX() + matrix[1][0] * v.getY() + matrix[2][0] * v.getZ());
-		nV.setY(matrix[0][1] * v.getX() + matrix[1][1] * v.getY() + matrix[2][1] * v.getZ());
-		nV.setZ(matrix[0][2] * v.getX() + matrix[1][2] * v.getY() + matrix[2][2] * v.getZ());
-		return nV;
-	}
-	
-	/////////////////////
-	// Quaternion Math //
-	/////////////////////
+        return q;
+    }
 
-	public static double[] quaternionToEuler(Quaternion q1) {
-		double sqw = q1.getQ0() * q1.getQ0();
-		double sqx = q1.getQ1() * q1.getQ1();
-		double sqy = q1.getQ2() * q1.getQ2();
-		double sqz = q1.getQ3() * q1.getQ3();
+    public static Vertice multiplyMatrixByVector(double[][] matrix, Vertice v) {
+        Vertice nV = new Vertice();
+        nV.setX(matrix[0][0] * v.getX() + matrix[1][0] * v.getY() + matrix[2][0] * v.getZ());
+        nV.setY(matrix[0][1] * v.getX() + matrix[1][1] * v.getY() + matrix[2][1] * v.getZ());
+        nV.setZ(matrix[0][2] * v.getX() + matrix[1][2] * v.getY() + matrix[2][2] * v.getZ());
+        return nV;
+    }
 
-		double[] euler = new double[3];
-		euler[1] = Math.atan2(2.0 * (q1.getQ1() * q1.getQ2() + q1.getQ3() * q1.getQ0()), (sqx - sqy - sqz + sqw));
-		euler[0] = Math.atan2(2.0 * (q1.getQ2() * q1.getQ3() + q1.getQ1() * q1.getQ0()), (-sqx - sqy + sqz + sqw));
-		euler[2] = Math.asin(-2.0 * (q1.getQ1() * q1.getQ3() - q1.getQ2() * q1.getQ0()) / (sqx + sqy + sqz + sqw));
+    /////////////////////
+    // Quaternion Math //
 
-		return euler;
-	}
+    /// //////////////////
 
-	public static float ClampRange(float in, float max, float min) {
-		if (in > max)  {
-			return in - max;
-		}else if (in < min) {
-			return in - min;
-		}else {
-			return in;
-		}
-	}
-	
-	public static double Clamp (double min, double val, double max) {
-		return Math.max(min, Math.min(max, val));
-	}
-	
+    public static double[] quaternionToEuler(Quaternion q1) {
+        double sqw = q1.getQ0() * q1.getQ0();
+        double sqx = q1.getQ1() * q1.getQ1();
+        double sqy = q1.getQ2() * q1.getQ2();
+        double sqz = q1.getQ3() * q1.getQ3();
+
+        double[] euler = new double[3];
+        euler[1] = Math.atan2(2.0 * (q1.getQ1() * q1.getQ2() + q1.getQ3() * q1.getQ0()), (sqx - sqy - sqz + sqw));
+        euler[0] = Math.atan2(2.0 * (q1.getQ2() * q1.getQ3() + q1.getQ1() * q1.getQ0()), (-sqx - sqy + sqz + sqw));
+        euler[2] = Math.asin(-2.0 * (q1.getQ1() * q1.getQ3() - q1.getQ2() * q1.getQ0()) / (sqx + sqy + sqz + sqw));
+
+        return euler;
+    }
+
+    /**
+     * Wraps a value to a range. The returning values will always between the defined boundaries and wraps around when
+     * the value is outside the range.
+     *
+     * @param in  The value to wrap.
+     * @param min The minimum value of the range (inclusive).
+     * @param max The maximum value of the range (exclusive).
+     *
+     * @return The wrapped value from [min, max).
+     */
+    public static int wrap(int in, int min, int max) {
+        if (in < min) {
+            return in + max;
+        }
+        return in % max;
+    }
+
+    /**
+     * Wraps a value to a range. The returning values will always between the defined boundaries and wraps around when
+     * the value is outside the range.
+     *
+     * @param in  The value to wrap.
+     * @param min The minimum value of the range (inclusive).
+     * @param max The maximum value of the range (exclusive).
+     *
+     * @return The wrapped value from [min, max).
+     */
+    public static double wrap(double in, double min, double max) {
+        if (in < min) {
+            return in + max;
+        }
+        return in % max;
+    }
+
+    @Deprecated
+    public static float ClampRange(float in, float max, float min) {
+        if (in > max) {
+            return in - max;
+        } else if (in < min) {
+            return in - min;
+        } else {
+            return in;
+        }
+    }
+
+    public static double Clamp(double min, double val, double max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
 }

@@ -7,40 +7,78 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.control.cell.TextFieldTreeCell;
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.ColorInput;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.FileChooser;
+import javafx.util.converter.DefaultStringConverter;
 import net.npe.tga.TGAFile;
+import org.rawedit.javafx.DialogBuilder;
+import org.rawedit.javafx.renderer.layered.LayerAnimation;
+import org.rawedit.javafx.renderer.layered.LayerAnimationBuilder;
+import org.rawedit.javafx.renderer.layered.LayerRenderer;
+import org.rawedit.javafx.renderer.layered.RenderLayer;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.AssetChooser;
 import org.rawedit.unitseditor.components.AutocompletionTextField;
+import org.rawedit.unitseditor.components.SvgImageView;
+import org.rawedit.unitseditor.components.cells.ProblemListCell;
+import org.rawedit.unitseditor.components.model.NoSelectionModel;
+import org.rawedit.unitseditor.data.EaWBoolean;
+import org.rawedit.unitseditor.data.OneOf;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.SidebarItem;
+import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.GameConstants;
 import org.rawedit.unitseditor.global.Tags;
-import org.rawedit.unitseditor.global.UnitCategory;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointParser;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
+import org.rawedit.unitseditor.components.cells.HardpointCell;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
@@ -53,9 +91,13 @@ import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.unit.Unit;
+import org.rawedit.unitseditor.unit.UnitCategory;
 import org.rawedit.unitseditor.unit.UnitParser;
 import org.rawedit.unitseditor.unit.UnitType;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
+import org.rawedit.unitseditor.util.CustomMath;
+import org.rawedit.unitseditor.util.ImageUtil;
+import org.rawedit.unitseditor.util.StringUtil;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Element;
 
@@ -66,12 +108,15 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class UnitEditor extends HBox implements Editor {
@@ -83,9 +128,31 @@ public class UnitEditor extends HBox implements Editor {
 
     private ResourceBundle bundle;
 
+    // -------------
+    // Components --
+    // -------------
+
+    private final List<SidebarItem> items = new ArrayList<>();
+    private final List<TreeItem<String>> editableItems = new ArrayList<>();
+
+    private LayerRenderer rendererSpeed;
+    private RenderLayer layerSpaceSpeed;
+    private RenderLayer layerFlightPath;
+    private RenderLayer layerIsdTop;
+    private LayerRenderer rendererBank;
+    private RenderLayer layerSpaceBank;
+    private RenderLayer layerIsdBack;
+
+    private ListView<String> changedPropertiesListView;
+    private ListView<OneOf<DisplayableProblem, String>> problemsListView;
+    private Label problemsNumberLabel;
+
     // ------------------
     // FXML Components --
     // ------------------
+
+    @FXML
+    private TabPane tabPane;
 
     @FXML
     private Tab tabXML;
@@ -162,9 +229,40 @@ public class UnitEditor extends HBox implements Editor {
     private Spinner<Double> inputEnergyCapacity;
     @FXML
     private Spinner<Double> inputEnergyRefreshRate;
+    @FXML
+    private Spinner<Double> inputMaxSpeed;
+    @FXML
+    private Spinner<Double> inputMaxTurnRate;
+    @FXML
+    private ImageView displaySpeedAndTurn;
+    @FXML
+    private CheckBox inputHyperspace;
+    @FXML
+    private Spinner<Double> inputHyperspaceSpeed;
+    @FXML
+    private Spinner<Double> inputBankTurnAngle;
+    @FXML
+    private Spinner<Double> inputMaxRollRate;
+    @FXML
+    private ImageView displayBankRoll;
+    @FXML
+    private ComboBox<String> inputSpaceLayer;
+    @FXML
+    private Spinner<Double> inputLayerZAdjust;
     // Hardpoints
     @FXML
     private VBox pageHardpoints;
+    @FXML
+    private ListView<Hardpoint> displayHardpoints;
+    @FXML
+    private TextField searchInHardpoint;
+    @FXML
+    private Button previousSearchButton;
+    @FXML
+    private Button nextSearchButton;
+    @FXML
+    private Label displaySearchResult;
+    // Sounds
     @FXML
     private VBox pageSounds;
     @FXML
@@ -183,6 +281,7 @@ public class UnitEditor extends HBox implements Editor {
     private final ArrayList<Consumer<Boolean>> changedCallback = new ArrayList<>();
     private final ArrayList<String> projectileUsage = new ArrayList<>();
     private final HashMap<String, String> damagePerProjectile = new HashMap<>();
+    private final List<Hardpoint> foundHardpoints = new ArrayList<>();
 
     private ProjectSettings settings;
 
@@ -191,15 +290,12 @@ public class UnitEditor extends HBox implements Editor {
     private List<? extends Unit> units;
     private Map<Unit, List<Hardpoint>> hardpoints;
 
-    private AlamoObjectFile currentModel;
-    private Task<AlamoObjectFile> modelLoadingTask;
-    private String modelLoadingNotificationID;
-
     private Task<Void> damageCalculationTask;
     private String damageCalculationNotificationID;
 
     private int currentUnitIndex = -1;
     private int currentSubPageIndex = -1;
+    private int searchIndex = 0;
 
     private final IntegerProperty hardpointCountProperty = new SimpleIntegerProperty(null, "hardpointCount", -1);
     private final DoubleProperty totalHealthProperty = new SimpleDoubleProperty(null, "totalHealth", -1);
@@ -212,7 +308,7 @@ public class UnitEditor extends HBox implements Editor {
     private boolean calculateAbilityDamage = true;
     private float shootTime = 1f;
 
-    private boolean mtdDirty = false;
+    private boolean doNotParse = false;
 
     public UnitEditor() {
         loadFXML();
@@ -239,29 +335,115 @@ public class UnitEditor extends HBox implements Editor {
         }
     }
 
+    @SuppressWarnings("unchecked")
     private void initialize() {
         // Load default Settings
         settings = SettingsManager.getInstance().getProject(ProjectSettings.class);
         shootTime = settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME);
         useEnergyDamage = settings.getBool(ProjectSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE);
+        // Init Renderer
+        rendererSpeed = new LayerRenderer(100, 100);
+        rendererSpeed.setOnFrameCallback(() -> displaySpeedAndTurn.setImage(rendererSpeed.snapshot()));
+        Image space = new Image("org/rawedit/unitseditor/assets/space.png");
+        layerSpaceSpeed = new RenderLayer(space);
+        layerSpaceSpeed.setLooping(true);
+        layerSpaceSpeed.getTransform().setScale(2);
+        layerFlightPath = new RenderLayer();
+        layerFlightPath.setVisible(false);
+        layerIsdTop = new RenderLayer(new Image("org/rawedit/unitseditor/assets/isd_top.png"));
+        layerIsdTop.getTransform().setScale(0.5);
+        layerIsdTop.getTransform().setPosition(0, 0);
+        rendererSpeed.addLayer(layerSpaceSpeed);
+        rendererSpeed.addLayer(layerFlightPath);
+        rendererSpeed.addLayer(layerIsdTop);
+        rendererBank = new LayerRenderer(100, 100);
+        rendererBank.setOnFrameCallback(() -> displayBankRoll.setImage(rendererBank.snapshot()));
+        layerSpaceBank = new RenderLayer(space);
+        layerSpaceBank.setLooping(true);
+        layerIsdBack = new RenderLayer(new Image("org/rawedit/unitseditor/assets/isd_back.png"));
+        layerIsdBack.getTransform().setPivotCenter();
+        rendererBank.addLayer(layerSpaceBank);
+        rendererBank.addLayer(layerIsdBack);
         // Initialize basic components
         xmlEditor = new XMLEditor();
         tabXML.setContent(xmlEditor);
         tabXML.selectedProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue) {
-                reloadXMLFromFile();
+                if (hasUnsavedChangesInUnits()) {
+                    boolean returnEarly = shouldSaveChangedUnits();
+                    if (returnEarly) return;
+                }
+                if (!doNotParse) {
+                    reloadXMLFromFile();
+                } else {
+                    doNotParse = false;
+                }
             }
         });
         tabGUI.selectedProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue) {
-                reloadUnitFromFile();
-                updateGUI();
-                if (currentSubPageIndex >= 0 && currentUnitIndex >= 0) {
-                    selectUnitAndPage(units.get(currentUnitIndex), currentSubPageIndex);
+                if (xmlEditor.hasUnsavedChanges()) {
+                    boolean returnEarly = shouldSaveChangedXML();
+                    if (returnEarly) return;
+                }
+                if (!doNotParse) {
+                    reloadUnitFromFile();
+                    updateGUI();
+                    if (currentSubPageIndex >= 0 && currentUnitIndex >= 0) {
+                        selectUnitAndPage(units.get(currentUnitIndex), currentSubPageIndex);
+                    }
+                } else {
+                    doNotParse = false;
                 }
             }
         });
+        fileLayout.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         fileLayout.setOnMouseClicked(this::onGUIUnitSelected);
+        fileLayout.addEventFilter(MouseEvent.ANY, event -> {
+            if (event.isPopupTrigger()) {
+                TreeCell<String> pickResult = null;
+                if (event.getPickResult().getIntersectedNode() instanceof TreeCell) {
+                    pickResult = (TreeCell<String>) event.getPickResult().getIntersectedNode();
+                } else {
+                    Node n = event.getPickResult().getIntersectedNode();
+                    while (n != null) {
+                        if (n instanceof TreeCell<?> cell) {
+                            pickResult = (TreeCell<String>) cell;
+                            break;
+                        }
+                        n = n.getParent();
+                    }
+                }
+                if (pickResult != null) {
+                    fileLayout.getSelectionModel().select(pickResult.getTreeItem());
+                    fileLayout.setContextMenu(createContextMenu());
+                }
+            }
+        });
+        fileLayout.setEditable(true);
+        fileLayout.setCellFactory(tv -> new TextFieldTreeCell<>(new DefaultStringConverter()) {
+            @Override
+            public void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setEditable(editableItems.contains(getTreeItem()));
+            }
+        });
+        fileLayout.setOnEditCommit(event -> {
+            TreeItem<String> editedItem = event.getTreeItem();
+            String value = event.getNewValue();
+            int idx = editableItems.indexOf(editedItem);
+            int hardpointIdx = idx - 1;
+            if (hardpointIdx >= 0) {
+                Unit unit = units.get(currentUnitIndex);
+                Hardpoint hp = hardpoints.get(unit).get(hardpointIdx);
+                hp.setName(value);
+            } else {
+                for (Unit unit : this.units) {
+                    unit.setRoot(value);
+                }
+            }
+            editedItem.setValue(value);
+        });
         // Bind Properties
         totalHealthProperty.addListener((obs, oldVal, newVal) -> {
             totalHealth.setText(bundle.getString("uniteditor.label.total_health").formatted(newVal));
@@ -281,8 +463,10 @@ public class UnitEditor extends HBox implements Editor {
         averageDamageProperty.addListener((obs, oldVal, newVal) -> {
             averageDamage.setText(bundle.getString("uniteditor.label.average_damage").formatted(newVal));
         });
+        displayHardpoints.setSelectionModel(new NoSelectionModel<>());
         // Initialize main GUI
         initGUI();
+        initSidebarItems();
     }
 
     private void initGUI() {
@@ -291,12 +475,13 @@ public class UnitEditor extends HBox implements Editor {
         // ---------------
         // Unit Type
         inputUnitTag.getItems().clear();
-        inputUnitTag.getItems().addAll(UnitType.UNIT_TYPES);
+        inputUnitTag.getItems().addAll(UnitType.unitTypes);
         inputUnitTag.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
                 Unit unit = units.get(currentUnitIndex);
                 if (unit != null) {
                     unit.setType(newVal);
+                    updateGUIForCurrentUnit();
                 }
             }
         });
@@ -443,6 +628,202 @@ public class UnitEditor extends HBox implements Editor {
         inputEnergyRefreshRate.valueProperty().addListener((obs, oldVal, newVal) -> {
             setTagInCurrentUnit(Tags.ENERGY_REFRESH_RATE, newVal);
         });
+
+        inputMaxSpeed.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
+        inputMaxSpeed.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.MAX_SPEED, newVal);
+            updateSpeedRenderer();
+        });
+        inputMaxTurnRate.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 0.1, 0.01));
+        inputMaxTurnRate.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.MAX_RATE_OF_TURN, newVal);
+            updateSpeedRenderer();
+        });
+        inputHyperspace.selectedProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.HYPERSPACE, new EaWBoolean(newVal, EaWBoolean.Variant.YES_NO));
+        });
+        inputHyperspaceSpeed.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
+        inputHyperspaceSpeed.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.HYPERSPACE_SPEED, newVal);
+        });
+
+        inputBankTurnAngle.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 5, 0.1));
+        inputBankTurnAngle.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.BANK_TURN_ANGLE, newVal);
+            updateBankRenderer();
+        });
+        inputMaxRollRate.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 0.1, 0.01));
+        inputMaxRollRate.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.MAX_RATE_OF_ROLL, newVal);
+            updateBankRenderer();
+        });
+
+        inputSpaceLayer.getItems().clear();
+        inputSpaceLayer.getItems().addAll(UnitCategory.categories);
+        inputSpaceLayer.getSelectionModel().select(0);
+        inputSpaceLayer.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.SPACE_LAYER, newVal);
+        });
+        inputLayerZAdjust.setValueFactory(
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 0.1, 0.01));
+        inputLayerZAdjust.valueProperty().addListener((obs, oldVal, newVal) -> {
+            setTagInCurrentUnit(Tags.LAYER_Z_ADJUST, newVal);
+        });
+        // -------------
+        // Hardpoints --
+        // -------------
+        displayHardpoints.setCellFactory(view -> new HardpointCell());
+
+        searchInHardpoint.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal == null || newVal.isEmpty()) {
+                foundHardpoints.clear();
+                displaySearchResult.setText("");
+                nextSearchButton.setDisable(false);
+                previousSearchButton.setDisable(false);
+                return;
+            }
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                List<Hardpoint> hps = hardpoints.get(unit);
+                foundHardpoints.clear();
+                foundHardpoints.addAll(hps.stream().filter(h -> h.getName().contains(newVal)).toList());
+                nextSearchButton.setDisable(foundHardpoints.isEmpty());
+                previousSearchButton.setDisable(foundHardpoints.isEmpty());
+                searchIndex = 0;
+                if (foundHardpoints.isEmpty()) {
+                    displaySearchResult.setText("No Hardpoints Matching '%s'".formatted(newVal));
+                } else {
+                    updateFoundHardpointsDisplay();
+                    Hardpoint first = foundHardpoints.get(searchIndex);
+                    displayHardpoints.scrollTo(first);
+                }
+            }
+        });
+    }
+
+    private void initSidebarItems() {
+        ToggleButton infoButton = new ToggleButton();
+        infoButton.getStyleClass().add("icon-button");
+        infoButton.setStyle("-fx-padding: 4;");
+        SvgImageView svgInfo = new SvgImageView();
+        svgInfo.setFitWidth(16);
+        svgInfo.setFitHeight(16);
+        svgInfo.setPath("/org/rawedit/unitseditor/assets/icons/track_changes.svg");
+        infoButton.setGraphic(svgInfo);
+        infoButton.setTooltip(new Tooltip("Property Changes"));
+
+        VBox boxInfo = new VBox();
+        boxInfo.setPadding(new Insets(8));
+        boxInfo.setSpacing(8);
+        Label titleInfo = new Label("Changed Properties");
+        titleInfo.getStyleClass().add("section-header");
+        boxInfo.getChildren().add(titleInfo);
+        changedPropertiesListView = new ListView<>();
+        boxInfo.getChildren().add(changedPropertiesListView);
+
+        SidebarItem infoItem = new SidebarItem(infoButton, boxInfo, SidebarItem.RIGHT);
+        this.items.add(infoItem);
+
+        ToggleButton problemsButton = new ToggleButton();
+        problemsButton.getStyleClass().add("icon-button");
+        problemsButton.setStyle("-fx-padding: 4;");
+        AnchorPane graphic = new AnchorPane();
+        SvgImageView svgProblems = new SvgImageView();
+        svgProblems.setFitWidth(16);
+        svgProblems.setFitHeight(16);
+        svgProblems.setPath("/org/rawedit/unitseditor/assets/icons/alert.svg");
+        AnchorPane.setTopAnchor(svgProblems, 0.0);
+        AnchorPane.setLeftAnchor(svgProblems, 0.0);
+        AnchorPane.setRightAnchor(svgProblems, 0.0);
+        AnchorPane.setBottomAnchor(svgProblems, 0.0);
+        graphic.getChildren().add(svgProblems);
+        problemsNumberLabel = new Label();
+        problemsNumberLabel.getStyleClass().add("badge");
+        problemsNumberLabel.setVisible(false);
+        problemsNumberLabel.setText("");
+        problemsNumberLabel.setTextAlignment(TextAlignment.CENTER);
+        problemsNumberLabel.setAlignment(Pos.CENTER);
+        AnchorPane.setTopAnchor(problemsNumberLabel, -5.0);
+        AnchorPane.setRightAnchor(problemsNumberLabel, -5.0);
+        graphic.getChildren().add(problemsNumberLabel);
+        problemsButton.setGraphic(graphic);
+        problemsButton.setTooltip(new Tooltip("Problems"));
+
+        VBox boxProblems = new VBox();
+        boxProblems.setPadding(new Insets(8));
+        boxProblems.setSpacing(8);
+        Label titleProblems = new Label("Problems");
+        titleProblems.getStyleClass().add("section-header");
+        boxProblems.getChildren().add(titleProblems);
+        problemsListView = new ListView<>();
+        problemsListView.setCellFactory(view -> new ProblemListCell());
+        problemsListView.setOnMouseClicked(evt -> {
+            OneOf<DisplayableProblem, String> item = problemsListView.getSelectionModel().getSelectedItem();
+            if (item != null && item.hasA()) {
+                inspectProblem(item.getA());
+            }
+        });
+        VBox.setVgrow(problemsListView, Priority.ALWAYS);
+        boxProblems.getChildren().add(problemsListView);
+
+        SidebarItem problemsItem = new SidebarItem(problemsButton, boxProblems, SidebarItem.RIGHT);
+        this.items.add(problemsItem);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ContextMenu createContextMenu() {
+        TreeItem<String> selectedItem = fileLayout.getSelectionModel().getSelectedItem();
+        if (editableItems.contains(selectedItem)) {
+            ContextMenu menu = new ContextMenu();
+
+            MenuItem renameItem = new MenuItem("Rename");
+            renameItem.setOnAction(evt -> {
+                fileLayout.edit(selectedItem);
+            });
+            menu.getItems().add(renameItem);
+
+            // If is hardpoint item add specific options
+            if (selectedItem.getParent() != null
+                    && selectedItem.getParent().getValue().equalsIgnoreCase("Hardpoints")) {
+                // ---------
+                // Remove --
+                // ---------
+                MenuItem deleteItem = new MenuItem("Remove");
+                deleteItem.setOnAction(evt -> {
+                    List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
+                    if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                        Unit unit = units.get(currentUnitIndex);
+                        List<String> hardpoints = (List<String>) unit.getTag(Tags.HARDPOINTS, List.class);
+                        List<Hardpoint> hps = this.hardpoints.get(unit);
+                        // Delete Operation
+                        for (TreeItem<String> item : selected) {
+                            String content = item.getValue();
+                            hardpoints.remove(content);
+                            for (Hardpoint hp : hps) {
+                                if (hp.getName().equals(content)) {
+                                    hps.remove(hp);
+                                    break;
+                                }
+                            }
+                        }
+                        unit.setTag(Tags.HARDPOINTS, hardpoints);
+                        // Update
+                        updateGUI();
+                        loadHardpointsPage(unit);
+                    }
+                });
+                MenuItem insertItem = new MenuItem("Insert After");
+                MenuItem replaceTag = new MenuItem("Replace Tag");
+                MenuItem copyTag = new MenuItem("Copy Tag");
+                menu.getItems().addAll(deleteItem, insertItem, replaceTag, copyTag);
+            }
+            return menu;
+        }
+        return null;
     }
 
     private void updateGUI() {
@@ -450,6 +831,8 @@ public class UnitEditor extends HBox implements Editor {
         if (rootElement != null) {
             TreeItem<String> root = new TreeItem<>(rootElement.getTagName());
             fileLayout.setRoot(root);
+            editableItems.clear();
+            editableItems.add(root);
             for (int i = 0; i < units.size(); i++) {
                 Unit u = this.units.get(i);
                 TreeItem<String> unitItem = new TreeItem<>(u.getName());
@@ -460,32 +843,95 @@ public class UnitEditor extends HBox implements Editor {
                 unitItem.getChildren().add(new TreeItem<>(bundle.getString("uniteditor.abilities")));
                 unitItem.getChildren().add(new TreeItem<>(bundle.getString("uniteditor.costs")));
                 unitItem.getChildren().add(new TreeItem<>(bundle.getString("uniteditor.death_clone")));
-                if (i == currentUnitIndex) unitItem.setExpanded(true);
+                if (i == currentUnitIndex) {
+                    unitItem.setExpanded(true);
+                    // Hardpoint page selected
+                    if (currentSubPageIndex == 2) {
+                        TreeItem<String> hardpoints = unitItem.getChildren().get(2);
+                        hardpoints.setExpanded(true);
+                        for (Hardpoint hp : this.hardpoints.get(this.units.get(currentUnitIndex))) {
+                            TreeItem<String> item = new TreeItem<>(hp.getName());
+                            hardpoints.getChildren().add(item);
+                            editableItems.add(item);
+                        }
+                    }
+                }
                 root.getChildren().add(unitItem);
             }
             root.setExpanded(true);
         }
+        updateGUIForCurrentUnit();
+    }
+
+    /**
+     * Updated UI Elements that depend on the current unit's properties. It should be called whenever a depending
+     * property changed.
+     */
+    private void updateGUIForCurrentUnit() {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            inputSpaceLayer.setVisible(unit.isSpace());
+            inputSpaceLayer.setManaged(unit.isSpace());
+            updateSidebarForCurrentUnit();
+        }
+    }
+
+    private void updateSidebarForCurrentUnit() {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            changedPropertiesListView.getItems().clear();
+            for (String property : unit.getChanges()) {
+                String text = "";
+                if (property.equalsIgnoreCase(">Unit Name<")) {
+                    text = "Name -> %s".formatted(unit.getName());
+                } else if (property.equalsIgnoreCase(">Unit Type<")) {
+                    text = "Unit Type -> %s".formatted(unit.getType());
+                } else if (property.equalsIgnoreCase(">Root<")) {
+                    text = "File Root -> %s".formatted(unit.getRoot());
+                } else {
+                    text = "%s -> %s".formatted(StringUtil.formatTagSnakeCase(property),
+                            unit.getTag(property).toString());
+                }
+                changedPropertiesListView.getItems().add(text);
+            }
+        }
     }
 
     private void onGUIUnitSelected(MouseEvent mouseEvent) {
-        TreeItem<String> selectedItem = fileLayout.getSelectionModel().getSelectedItem();
-        if (selectedItem != null && selectedItem.getParent() != null) {
-            TreeItem<String> unitItem = selectedItem.getParent();
-            if (unitItem.getParent() != null) {
-                int unitIndex = -1;
-                for (int i = 0; i < units.size(); i++) {
-                    Unit u = this.units.get(i);
-                    if (u.getName().equals(unitItem.getValue())) {
-                        unitIndex = i;
-                        break;
+        if (mouseEvent.getButton() == MouseButton.PRIMARY && mouseEvent.getClickCount() == 1) {
+            TreeItem<String> selectedItem = fileLayout.getSelectionModel().getSelectedItem();
+            if (selectedItem != null && selectedItem.getParent() != null) {
+                TreeItem<String> unitItem = selectedItem.getParent();
+                // Hardpoint Handling
+                if (unitItem.getValue().equalsIgnoreCase("Hardpoints")) {
+                    if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                        Unit unit = units.get(currentUnitIndex);
+                        hardpoints.get(unit).stream()
+                                .filter(h -> h.getName().equals(selectedItem.getValue()))
+                                .findFirst()
+                                .ifPresent(hp -> displayHardpoints.scrollTo(hp));
+                    }
+                } else if (unitItem.getParent() != null) {
+                    // Unit Handling
+                    int unitIndex = -1;
+                    for (int i = 0; i < units.size(); i++) {
+                        Unit u = this.units.get(i);
+                        if (u.getName().equals(unitItem.getValue())) {
+                            unitIndex = i;
+                            break;
+                        }
+                    }
+                    if (unitIndex >= 0) {
+                        int subGroupIndex = unitItem.getChildren().indexOf(selectedItem);
+                        setCurrentUnitIndex(unitIndex);
+                        selectUnitAndPage(units.get(unitIndex), subGroupIndex);
+                        updateGUI();
                     }
                 }
-                if (unitIndex >= 0) {
-                    int subGroupIndex = unitItem.getChildren().indexOf(selectedItem);
-                    setCurrentUnitIndex(unitIndex);
-                    selectUnitAndPage(units.get(unitIndex), subGroupIndex);
-                }
             }
+        } else if (mouseEvent.getButton() == MouseButton.PRIMARY && mouseEvent.getClickCount() == 2) {
+            TreeItem<String> selectedItem = fileLayout.getSelectionModel().getSelectedItem();
+            fileLayout.edit(selectedItem);
         }
     }
 
@@ -550,7 +996,7 @@ public class UnitEditor extends HBox implements Editor {
 
     private void loadGeneralPage(Unit unit) {
         // unit type selection
-        for (String category : UnitType.UNIT_TYPES) {
+        for (String category : UnitType.unitTypes) {
             if (category.equalsIgnoreCase(unit.getType())) {
                 inputUnitTag.getSelectionModel().select(category);
                 break;
@@ -693,10 +1139,93 @@ public class UnitEditor extends HBox implements Editor {
         inputEnergyCapacity.getValueFactory().setValue(unit.getTag(Tags.ENERGY_CAPACITY, Number.class).doubleValue());
         inputEnergyRefreshRate.getValueFactory()
                 .setValue(unit.getTag(Tags.ENERGY_REFRESH_RATE, Number.class).doubleValue());
+
+        inputMaxSpeed.getValueFactory().setValue(unit.getTag(Tags.MAX_SPEED, Number.class).doubleValue());
+        inputMaxTurnRate.getValueFactory().setValue(unit.getTag(Tags.MAX_RATE_OF_TURN, Number.class).doubleValue());
+        inputHyperspace.setSelected(unit.getTag(Tags.HYPERSPACE, EaWBoolean.class).get());
+        inputHyperspaceSpeed.getValueFactory().setValue(unit.getTag(Tags.HYPERSPACE_SPEED, Number.class).doubleValue());
+
+        inputBankTurnAngle.getValueFactory().setValue(unit.getTag(Tags.BANK_TURN_ANGLE, Number.class).doubleValue());
+        inputMaxRollRate.getValueFactory().setValue(unit.getTag(Tags.MAX_RATE_OF_ROLL, Number.class).doubleValue());
+
+        for (String category : UnitType.unitTypes) {
+            if (category.equalsIgnoreCase(unit.getTag(Tags.SPACE_LAYER, String.class))) {
+                inputSpaceLayer.getSelectionModel().select(category);
+                break;
+            }
+        }
+        inputSpaceLayer.getParent().setVisible(unit.isSpace());
+        inputSpaceLayer.getParent().setManaged(unit.isSpace());
+        inputLayerZAdjust.getValueFactory().setValue(unit.getTag(Tags.LAYER_Z_ADJUST, Number.class).doubleValue());
+
+        updateSpeedRenderer();
+        updateBankRenderer();
     }
 
-    private void loadHardpointsPage(Unit unit) {
+    private void updateSpeedRenderer() {
+        rendererSpeed.stop();
+        Image path = ImageUtil.generateFlightPathImage(
+                100, 100,
+                inputMaxSpeed.getValue(), inputMaxTurnRate.getValue(),
+                0.5, 0.5,
+                3,
+                1,
+                Color.YELLOW
+        );
+        layerFlightPath.clearAnimations();
+        layerFlightPath.setImage(path);
+        layerFlightPath.setVisible(true);
+        layerSpaceSpeed.clearAnimations();
+        LayerAnimation move = LayerAnimationBuilder
+                .animate(LayerAnimation.Property.Y)
+                .from(0)
+                .to(100)
+                .delta(inputMaxSpeed.getValue() / 10.0)
+                .loop()
+                .build();
+        layerSpaceSpeed.addAnimation(move);
+        /*LayerAnimation wobble = LayerAnimationBuilder
+                .animate(LayerAnimation.Property.X)
+                .from(-1.5)
+                .to(1.5)
+                .duration(Duration.seconds(1))
+                .bounce()
+                .build();
+        layerIsdTop.addAnimation(wobble);*/
+        rendererSpeed.start();
+    }
 
+    private void updateBankRenderer() {
+        rendererBank.stop();
+        layerIsdBack.clearAnimations();
+        LayerAnimation bank = LayerAnimationBuilder
+                .animate(LayerAnimation.Property.ROTATION)
+                .from(-inputBankTurnAngle.getValue())
+                .to(inputBankTurnAngle.getValue())
+                .delta(inputMaxRollRate.getValue())
+                .bounce()
+                .build();
+        layerIsdBack.addAnimation(bank);
+        rendererBank.start();
+    }
+
+    // ------------------
+    // Hardpoints Page --
+    // ------------------
+
+    private void loadHardpointsPage(Unit unit) {
+        displayHardpoints.getItems().clear();
+        displayHardpoints.getItems().addAll(hardpoints.get(unit));
+
+        nextSearchButton.setDisable(foundHardpoints.isEmpty());
+        previousSearchButton.setDisable(foundHardpoints.isEmpty());
+
+        updateDamageValues();
+    }
+
+    private void updateFoundHardpointsDisplay() {
+        displaySearchResult.setText("Found %d Hardpoints (%d/%d)"
+                .formatted(foundHardpoints.size(), searchIndex + 1, foundHardpoints.size()));
     }
 
     private void loadSoundsPage(Unit unit) {
@@ -738,52 +1267,46 @@ public class UnitEditor extends HBox implements Editor {
     // Update Datamodels --
     // --------------------
 
-    private void updateUnitModel() {
-        if (currentUnitIndex >= 0) {
-            Unit unit = units.get(currentUnitIndex);
-            if (unit != null) {
-                // Stop previous loading task
-                if (modelLoadingTask != null && modelLoadingTask.isRunning()) {
-                    modelLoadingTask.cancel(true);
-                }
-                if (modelLoadingNotificationID != null) {
-                    ProgressNotificationManager.getInstance().removeNotification(modelLoadingNotificationID);
-                }
-                // Start new loading task
-                modelLoadingNotificationID = UUID.randomUUID().toString();
-                ProgressNotification notification = ProgressNotificationManager.getInstance()
-                        .createNotification(modelLoadingNotificationID, "Loading %s".formatted(unit.getModelPath()));
-                notification.setIndeterminate(false);
-                modelLoadingTask = new Task<>() {
-                    @Override
-                    protected AlamoObjectFile call() throws Exception {
-                        AlamoObjectFile result = null;
-                        File models = FileUtil.findSubFile(Instance.project.data(), "Art", "Models");
-                        // TODO: Is the model path really case sensitive?
-                        // => Probably not because windows paths are not case sensitive
-                        File modelFile = FileUtil.findSubFile(models, unit.getModelPath());
-                        if (modelFile.exists()) {
-                            AlamoParser parser = new AlamoParser();
-                            parser.setProgressListener((current, max) -> Platform.runLater(() -> {
-                                notification.setProgress((double) current / max);
-                                notification.setMessage("%d / %d Bytes".formatted(current, max));
-                            }));
-                            result = parser.parse(new FileInputStream(modelFile));
-                        }
-                        Platform.runLater(() -> ProgressNotificationManager.getInstance()
-                                .removeNotification(modelLoadingNotificationID));
-                        return result;
+    private void updateUnitModel(Unit unit) {
+        if (unit != null) {
+            // Start new loading task
+            String notificationID = UUID.randomUUID().toString();
+            ProgressNotification notification = ProgressNotificationManager.getInstance()
+                    .createNotification(notificationID, "Loading %s".formatted(unit.getModelPath()));
+            notification.setIndeterminate(false);
+            Task<AlamoObjectFile> modelLoadingTask = new Task<>() {
+                @Override
+                protected AlamoObjectFile call() throws Exception {
+                    AlamoObjectFile result = null;
+                    File models = FileUtil.findSubFile(Instance.project.data(), "Art", "Models");
+                    // TODO: Is the model path really case sensitive?
+                    // => Probably not because windows paths are not case sensitive
+                    File modelFile = FileUtil.findSubFile(models, unit.getModelPath());
+                    if (modelFile.exists()) {
+                        AlamoParser parser = new AlamoParser();
+                        parser.setProgressListener((current, max) -> Platform.runLater(() -> {
+                            notification.setProgress((double) current / max);
+                            notification.setMessage("%d / %d Bytes".formatted(current, max));
+                        }));
+                        result = parser.parse(new FileInputStream(modelFile));
                     }
-                };
-                modelLoadingTask.setOnSucceeded(event -> currentModel = modelLoadingTask.getValue());
-                modelLoadingTask.setOnFailed(event -> {
-                    log.error("Failed to load model for unit %s".formatted(unit.getName()));
-                    log.error(new RuntimeException(modelLoadingTask.getException()));
                     Platform.runLater(() -> ProgressNotificationManager.getInstance()
-                            .removeNotification(modelLoadingNotificationID));
-                });
-                new Thread(modelLoadingTask, "Model Loading Thread").start();
-            }
+                            .removeNotification(notificationID));
+                    return result;
+                }
+            };
+            modelLoadingTask.setOnSucceeded(event -> {
+                unit.setModel(modelLoadingTask.getValue());
+                // Validate Unit & Hardpoints after model is loaded
+                validate();
+            });
+            modelLoadingTask.setOnFailed(event -> {
+                log.error("Failed to load model for unit %s".formatted(unit.getName()));
+                log.error(new RuntimeException(modelLoadingTask.getException()));
+                Platform.runLater(() -> ProgressNotificationManager.getInstance()
+                        .removeNotification(notificationID));
+            });
+            new Thread(modelLoadingTask, "Model Loading Thread").start();
         }
     }
 
@@ -942,11 +1465,17 @@ public class UnitEditor extends HBox implements Editor {
             notification.setMessage("Parsing Unit %d od %d".formatted(current, count));
             notification.setProgress((double) current / count);
         }));
-        for (Consumer<Boolean> listener : changedCallback) {
-            for (Unit unit : units) {
-                unit.addChangedCallback(listener);
-            }
+        for (Unit unit : units) {
+            unit.addChangedCallback((changed) -> {
+                for (Consumer<Boolean> listener : changedCallback) {
+                    listener.accept(hasUnsavedChanges());
+                }
+                int idx = this.units.indexOf(unit);
+                if (idx == currentUnitIndex) updateSidebarForCurrentUnit();
+            });
+            updateUnitModel(unit);
         }
+
         // Parse the Hardpoints of each unit
         this.hardpoints = new HashMap<>();
         for (Unit unit : units) {
@@ -955,6 +1484,11 @@ public class UnitEditor extends HBox implements Editor {
                         notification.setMessage(msg);
                         notification.setProgress(progress);
                     }));
+            hardpoints.forEach(h -> h.addChangedCallback(b -> {
+                for (Consumer<Boolean> listener : changedCallback) {
+                    listener.accept(hasUnsavedChanges());
+                }
+            }));
             this.hardpoints.put(unit, hardpoints);
         }
         notification.setCompleted(true);
@@ -962,6 +1496,185 @@ public class UnitEditor extends HBox implements Editor {
 
         setCurrentUnitIndex(0);
         this.currentSubPageIndex = 0;
+    }
+
+    private void validate() {
+        CountDownLatch latch = new CountDownLatch(2);
+        validateUnit(latch);
+        validateHardpoints(latch);
+        new Thread(() -> {
+            try {
+                latch.await();
+            } catch (InterruptedException e) {
+                log.error(e);
+            }
+            Platform.runLater(this::displayProblems);
+        }).start();
+    }
+
+    private void validateUnit(CountDownLatch countDown) {
+        String notificationID = UUID.randomUUID().toString();
+        ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
+                notificationID, "Validating Unit..."
+        );
+        notification.setIndeterminate(true);
+        new Thread(() -> {
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                CountDownLatch latch = new CountDownLatch(1);
+                unit.validate(b -> latch.countDown());
+                try {
+                    latch.await();
+                } catch (InterruptedException e) {
+                    log.error("Failed to wait for unit validation:");
+                    log.error(e);
+                }
+                if (countDown != null) countDown.countDown();
+                Platform.runLater(() -> {
+                    notification.setCompleted(true);
+                    ProgressNotificationManager.getInstance().removeNotification(notificationID);
+                });
+            }
+        }).start();
+    }
+
+    private void validateHardpoints(CountDownLatch countDown) {
+        String notificationID = UUID.randomUUID().toString();
+        ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
+                notificationID, "Validating Hardpoints..."
+        );
+        new Thread(() -> {
+            if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                List<Hardpoint> hardpoints = this.hardpoints.get(unit);
+                CountDownLatch latch = new CountDownLatch(hardpoints.size());
+                for (Hardpoint hp : hardpoints) {
+                    hp.validate(b -> {
+                        latch.countDown();
+                        Platform.runLater(() ->
+                                notification.setProgress((double) (hardpoints.indexOf(hp) + 1) / hardpoints.size()));
+                    });
+                }
+                try {
+                    latch.await();
+                } catch (InterruptedException e) {
+                    log.error("Failed to wait for hardpoint validation:");
+                    log.error(e);
+                }
+                if (countDown != null) countDown.countDown();
+                Platform.runLater(() -> {
+                    notification.setCompleted(true);
+                    ProgressNotificationManager.getInstance().removeNotification(notificationID);
+                });
+            }
+        }).start();
+    }
+
+    private void displayProblems() {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            problemsListView.getItems().clear();
+            Unit unit = units.get(currentUnitIndex);
+            AtomicInteger sub = new AtomicInteger(0);
+            if (!unit.getProblems().isEmpty()) {
+                problemsListView.getItems().add(OneOf.b("Unit: " + unit.getName()));
+                problemsListView.getItems().addAll(
+                        unit.getProblems().stream()
+                                .sorted(Collections.reverseOrder(Comparator.comparing(DisplayableProblem::getType)))
+                                .map(OneOf::<DisplayableProblem, String>a)
+                                .toList()
+                );
+                sub.incrementAndGet();
+            }
+            hardpoints.get(unit).forEach(hp -> {
+                if (!hp.getProblems().isEmpty()) {
+                    problemsListView.getItems().add(OneOf.b("Hardpoint: " + hp.getName()));
+                    problemsListView.getItems().addAll(
+                            hp.getProblems().stream()
+                                    .sorted(Collections.reverseOrder(Comparator.comparing(DisplayableProblem::getType)))
+                                    .map(OneOf::<DisplayableProblem, String>a)
+                                    .toList()
+                    );
+                    sub.incrementAndGet();
+                }
+            });
+            if (!problemsListView.getItems().isEmpty()) {
+                /*int count = problemsListView.getItems().size() - sub.get();
+                problemsNumberLabel.setText(String.valueOf(count));*/
+                DisplayableProblem highestProblem = problemsListView.getItems().stream()
+                        .filter(OneOf::hasA)
+                        .map(OneOf::getA)
+                        .max(Comparator.comparing(DisplayableProblem::getType))
+                        .orElse(null);
+                if (highestProblem != null) {
+                    switch (highestProblem.getType()) {
+                        case CRITICAL ->
+                                problemsNumberLabel.setStyle("-fx-background-color: violet; -fx-text-fill: white;");
+                        case PROBLEM ->
+                                problemsNumberLabel.setStyle("-fx-background-color: red; -fx-text-fill: white;");
+                        case WARNING ->
+                                problemsNumberLabel.setStyle("-fx-background-color: orange; -fx-text-fill: white;");
+                        case INFO -> problemsNumberLabel.setStyle("-fx-background-color: white; -fx-text-fill: black;");
+                    }
+                }
+                problemsNumberLabel.setVisible(true);
+            } else {
+                problemsNumberLabel.setVisible(false);
+            }
+        }
+    }
+
+    private void inspectProblem(DisplayableProblem item) {
+        VBox content = new VBox();
+        final double maxWidth = 500;
+        content.setPrefWidth(maxWidth);
+        content.setMaxWidth(maxWidth);
+        content.setSpacing(8);
+        content.setPadding(new Insets(8));
+
+        final double iconSize = 48;
+        SvgImageView icon = new SvgImageView();
+        icon.setFitWidth(iconSize);
+        icon.setFitHeight(iconSize);
+        icon.setPath("/org/rawedit/unitseditor/assets/icons/error_filled.svg");
+        SvgImageView clip = new SvgImageView();
+        clip.setFitWidth(iconSize);
+        clip.setFitHeight(iconSize);
+        clip.setPath("/org/rawedit/unitseditor/assets/icons/error_filled.svg");
+        icon.setClip(clip);
+        Color color = switch (item.getType()) {
+            case DisplayableProblem.Type.INFO -> Color.WHITE;
+            case DisplayableProblem.Type.WARNING -> Color.ORANGE;
+            case DisplayableProblem.Type.PROBLEM -> Color.RED;
+            case DisplayableProblem.Type.CRITICAL -> Color.VIOLET;
+        };
+        Blend effect = new Blend(
+                BlendMode.MULTIPLY,
+                new ColorAdjust(),
+                new ColorInput(
+                        0, 0,
+                        icon.getFitWidth(), icon.getFitHeight(),
+                        color
+                )
+        );
+        icon.setEffect(effect);
+
+        Label message = new Label(item.getText());
+        message.setWrapText(true);
+        message.getStyleClass().add("bold");
+        Label subMessage = new Label("Cause: %s, Tag: %s".formatted(
+                item.getCause() != null ? item.getCause().getClass().getName() : "n/a",
+                item.getTag()
+        ));
+        subMessage.setOpacity(0.5);
+        content.getChildren().addAll(icon, message, subMessage);
+        subMessage.setWrapText(true);
+        Alert alert = new DialogBuilder()
+                .setAlertType(Alert.AlertType.NONE)
+                .setTitle("Problem Details")
+                .setContent(content)
+                .build();
+        alert.getButtonTypes().add(ButtonType.OK);
+        alert.showAndWait();
     }
 
     // ---------
@@ -977,7 +1690,6 @@ public class UnitEditor extends HBox implements Editor {
             currentUnitIndex = index;
             updateHardpoints();
             updateDamageValues();
-            updateUnitModel();
         }
     }
 
@@ -1105,6 +1817,106 @@ public class UnitEditor extends HBox implements Editor {
         }, "Save MTD Thread").start();
     }
 
+    @FXML
+    private void createHardpoint() {
+
+    }
+
+    @FXML
+    private void previousSearch(ActionEvent event) {
+        searchIndex = CustomMath.wrap(searchIndex - 1, 0, foundHardpoints.size());
+        displayHardpoints.scrollTo(foundHardpoints.get(searchIndex));
+        updateFoundHardpointsDisplay();
+    }
+
+    @FXML
+    private void nextSearch(ActionEvent event) {
+        searchIndex = CustomMath.wrap(searchIndex + 1, 0, foundHardpoints.size());
+        displayHardpoints.scrollTo(foundHardpoints.get(searchIndex));
+        updateFoundHardpointsDisplay();
+    }
+
+    private boolean shouldSaveChangedUnits() {
+        if (units != null) {
+            // Which units got changed?
+            List<String> changedUnits = new ArrayList<>(
+                    units.stream().filter(Unit::hasChanges).map(Unit::getName).toList()
+            );
+            for (Unit unit : units) {
+                List<Hardpoint> hps = hardpoints.get(unit);
+                for (Hardpoint hp : hps) {
+                    if (hp.hasChanges() && !changedUnits.contains(unit.getName())) {
+                        changedUnits.add(unit.getName());
+                        break;
+                    }
+                }
+            }
+            // Create Alert Dialog
+            Alert alert = new DialogBuilder()
+                    .setAlertType(Alert.AlertType.WARNING)
+                    .setTitle("Unsaved Changes")
+                    .setHeaderText("Units  \"%s\" where changed".formatted(String.join(", ", changedUnits)))
+                    .setContentText("Do you want to save the changes before switching the view?")
+                    .build();
+            alert.setWidth(400);
+            alert.getButtonTypes().clear();
+            alert.getButtonTypes().add(ButtonType.YES);
+            alert.getButtonTypes().add(ButtonType.NO);
+            alert.getButtonTypes().add(ButtonType.CANCEL);
+            // Show and parse result
+            Optional<ButtonType> result = alert.showAndWait();
+            if (result.isPresent() && result.get() == ButtonType.YES) {
+                saveGUI();
+                Platform.runLater(() -> changedCallback.forEach(c -> c.accept(false)));
+            } else if (result.isPresent() && result.get() == ButtonType.NO) {
+                for (Unit unit : units) {
+                    unit.clearChanges();
+                    for (Hardpoint hp : hardpoints.get(unit)) {
+                        hp.clearChanges();
+                    }
+                }
+                Platform.runLater(() -> changedCallback.forEach(c -> c.accept(false)));
+            } else if (result.isPresent() && result.get() == ButtonType.CANCEL) {
+                // Go back to GUI Tab
+                doNotParse = true;
+                tabPane.getSelectionModel().select(tabGUI);
+                Platform.runLater(() -> changedCallback.forEach(c -> c.accept(true)));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean shouldSaveChangedXML() {
+        // Create Alert Dialog
+        Alert alert = new DialogBuilder()
+                .setAlertType(Alert.AlertType.WARNING)
+                .setTitle("Unsaved Changes")
+                .setHeaderText("XML of File \"%s\" was changed".formatted(file.getName()))
+                .setContentText("Do you want to save the changes before switching the view?")
+                .build();
+        alert.setWidth(400);
+        alert.getButtonTypes().clear();
+        alert.getButtonTypes().add(ButtonType.YES);
+        alert.getButtonTypes().add(ButtonType.NO);
+        alert.getButtonTypes().add(ButtonType.CANCEL);
+        // Show and parse result
+        Optional<ButtonType> result = alert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.YES) {
+            saveXML();
+            Platform.runLater(() -> changedCallback.forEach(c -> c.accept(false)));
+        } else if (result.isPresent() && result.get() == ButtonType.NO) {
+            reloadXMLFromFile();
+            Platform.runLater(() -> changedCallback.forEach(c -> c.accept(false)));
+        } else if (result.isPresent() && result.get() == ButtonType.CANCEL) {
+            doNotParse = true;
+            tabPane.getSelectionModel().select(tabXML);
+            Platform.runLater(() -> changedCallback.forEach(c -> c.accept(true)));
+            return false;
+        }
+        return true;
+    }
+
     // ---------
     // Editor --
     // ---------
@@ -1118,11 +1930,39 @@ public class UnitEditor extends HBox implements Editor {
     @Override
     public void save() {
         if (tabXML.isSelected()) {
-            xmlEditor.save();
+            saveXML();
         }
         if (tabGUI.isSelected()) {
-            for (Unit unit : units) {
-                unit.updateFile(file, null);
+            saveGUI();
+        }
+    }
+
+    private void saveXML() {
+        xmlEditor.save();
+    }
+
+    private void saveGUI() {
+        for (Unit unit : units) {
+            // Save Unit
+            unit.updateFile(file, null);
+            // Save Hardpoints
+            File lastFile = null;
+            ArrayList<Hardpoint> missedHPs = new ArrayList<>();
+            for (Hardpoint hp : hardpoints.get(unit)) {
+                List<File> hpFiles = Instance.lookupHardpointIdentifier(hp.getName());
+                if (hp.hasChanges() && !hpFiles.isEmpty()) {
+                    hp.updateFile(hpFiles.getFirst(), null);
+                    lastFile = hpFiles.getFirst();
+                } else if (hp.hasChanges()) {
+                    missedHPs.add(hp);
+                }
+            }
+            if (lastFile != null) {
+                for (Hardpoint hp : missedHPs) {
+                    hp.updateFile(lastFile, null);
+                }
+            } else if (!missedHPs.isEmpty()) {
+                log.error("Failed to save %d hardpoints, no file to save to.".formatted(missedHPs.size()));
             }
         }
     }
@@ -1148,7 +1988,12 @@ public class UnitEditor extends HBox implements Editor {
     @Override
     public boolean hasUnsavedChanges() {
         return (tabXML.isSelected() && xmlEditor.hasUnsavedChanges())
-                || (tabGUI.isSelected() && units.stream().anyMatch(Unit::hasChanges));
+                || (tabGUI.isSelected() && hasUnsavedChangesInUnits());
+    }
+
+    private boolean hasUnsavedChangesInUnits() {
+        return units.stream().anyMatch(Unit::hasChanges) || hardpoints.values().stream()
+                .anyMatch(l -> l.stream().anyMatch(Hardpoint::hasChanges));
     }
 
     @Override
@@ -1174,5 +2019,10 @@ public class UnitEditor extends HBox implements Editor {
     public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
         xmlEditor.addOnUnsavedChangesListener(listener);
         changedCallback.add(listener);
+    }
+
+    @Override
+    public SidebarItem[] sidebarItems() {
+        return this.items.toArray(SidebarItem[]::new);
     }
 }

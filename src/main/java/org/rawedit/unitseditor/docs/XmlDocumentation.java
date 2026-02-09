@@ -41,7 +41,7 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
     @Override
     public void indexProjectFiles() {
         index.init();
-        File xmlDir = new File(Instance.project.workspace(), "XML");
+        File xmlDir = FileUtil.findSubFile(Instance.project.data(), "XML");
         if (!xmlDir.exists()) return;
         List<File> xmlFiles = FileUtil.listFilesRecursively(xmlDir, "xml");
         indexFiles(xmlFiles);

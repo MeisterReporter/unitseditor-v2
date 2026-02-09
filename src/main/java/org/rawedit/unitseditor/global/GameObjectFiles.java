@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.global;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -12,46 +13,46 @@ import java.util.ArrayList;
 
 public class GameObjectFiles {
 
-	private static final Logger log = Logger.getClientInstance();
+    private static final Logger log = Logger.getClientInstance();
 
-	private static final String GAME_OBJECT_CONFIG = "GameObjectFiles";
+    private static final String GAME_OBJECT_CONFIG = "GameObjectFiles";
 
-	private final ArrayList<File> gameObjectFiles = new ArrayList<>();
-	private final ArrayList<String> gameObjectNames = new ArrayList<>();
+    private final ArrayList<File> gameObjectFiles = new ArrayList<>();
+    private final ArrayList<String> gameObjectNames = new ArrayList<>();
 
-	private Document gameObjectDataFile;
+    private Document gameObjectDataFile;
 
-	public GameObjectFiles(String workspace) {
-		File workspaceDir = new File(workspace);
-		File xmlDir = new File(workspaceDir, "xml");
-		File dataFile = new File(xmlDir, GAME_OBJECT_CONFIG + ".xml");
-		if (dataFile.exists()) {
-			try {
-				DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-				gameObjectDataFile = documentBuilder.parse(dataFile);
-				NodeList files = gameObjectDataFile.getElementsByTagName("File");
-				gameObjectNames.clear();
-				for (int i = 0; i < files.getLength(); i++) {
-					Node file = files.item(i);
-					gameObjectNames.add(file.getTextContent());
-					gameObjectFiles.add(new File(xmlDir.getAbsoluteFile(), file.getTextContent()));
-				}
-			} catch (Exception e) {
-				log.error(e);
-			}
-		}
-	}
+    public GameObjectFiles(String workspace) {
+        File workspaceDir = new File(workspace);
+        File xmlDir = FileUtil.findSubFile(workspaceDir, "XML");
+        File dataFile = FileUtil.findSubFile(xmlDir, GAME_OBJECT_CONFIG + ".xml");
+        if (dataFile.exists()) {
+            try {
+                DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+                gameObjectDataFile = documentBuilder.parse(dataFile);
+                NodeList files = gameObjectDataFile.getElementsByTagName("File");
+                gameObjectNames.clear();
+                for (int i = 0; i < files.getLength(); i++) {
+                    Node file = files.item(i);
+                    gameObjectNames.add(file.getTextContent());
+                    gameObjectFiles.add(FileUtil.findSubFile(xmlDir, file.getTextContent().trim().split("/")));
+                }
+            } catch (Exception e) {
+                log.error(e);
+            }
+        }
+    }
 
-	public ArrayList<File> getGameObjectFiles() {
-		return gameObjectFiles;
-	}
+    public ArrayList<File> getGameObjectFiles() {
+        return gameObjectFiles;
+    }
 
-	public ArrayList<String> getGameObjectNames() {
-		return gameObjectNames;
-	}
+    public ArrayList<String> getGameObjectNames() {
+        return gameObjectNames;
+    }
 
-	public Document getGameObjectDataFile() {
-		return gameObjectDataFile;
-	}
+    public Document getGameObjectDataFile() {
+        return gameObjectDataFile;
+    }
 
 }

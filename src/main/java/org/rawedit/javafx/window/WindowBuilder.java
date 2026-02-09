@@ -251,6 +251,11 @@ public class WindowBuilder {
         stage.setScene(scene);
         stage.setMinHeight(minHeight);
         stage.setMinWidth(minWidth);
+        try {
+            stage.getIcons().add(new Image(ICON_PATH));
+        } catch (Exception e) {
+            Logger.getClientInstance().warning(e);
+        }
         return new Pair<>(scene, stage);
     }
 

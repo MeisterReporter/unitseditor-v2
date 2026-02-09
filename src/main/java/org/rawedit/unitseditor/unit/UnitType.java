@@ -2,7 +2,7 @@ package org.rawedit.unitseditor.unit;
 
 public class UnitType {
 
-    public static final String[] UNIT_TYPES = {
+    public static final String[] unitTypes = {
             "SpaceUnit",
             "UniqueUnit",
             "GroundUnit",
@@ -104,5 +104,4 @@ public class UnitType {
             default -> false;
         };
     }
-
 }

@@ -5,23 +5,18 @@ import javafx.scene.control.Alert;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.data.IdentifierEntry;
 import org.rawedit.unitseditor.util.ErrorUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 public final class UnitParser {
 

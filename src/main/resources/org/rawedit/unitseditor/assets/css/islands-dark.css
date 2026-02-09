@@ -1451,6 +1451,11 @@
     -fx-background-radius: 6px;
 }
 
+.list-cell.no-selection:filled:hover,
+.list-cell.no-selection:filled:selected {
+    -fx-background-color: transparent;
+}
+
 .list-cell:focused {
     -fx-border-color: transparent; /* No visible focus border */
 }
@@ -1801,6 +1806,10 @@
 
 .accordion > .last-titled-pane {
     -fx-background-radius: 0 0 8px 8px;
+}
+
+.accordion > .first-titled-pane.last-titled-pane {
+    -fx-background-radius: 8px;
 }
 
 /* ================================================================================
@@ -2706,4 +2715,19 @@
     -fx-font-family: "Helvetica Neue";
     -fx-font-weight: 800;
     -fx-font-size: 12px;
+}
+
+.badge {
+    -fx-background-color: -color-text-primary;
+    -fx-background-radius: 12;
+
+    -fx-max-width: 12;
+    -fx-pref-width: 12;
+    -fx-max-height: 12;
+    -fx-pref-height: 12;
+    -fx-padding: 0;
+
+    -fx-text-fill: -color-pressed-dark;
+    -fx-font-size: 8px;
+    -fx-font-weight: bold;
 }

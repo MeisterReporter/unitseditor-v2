@@ -1,16 +1,13 @@
 package org.rawedit.unitseditor.components;
 
+import com.sun.management.OperatingSystemMXBean;
 import javafx.animation.AnimationTimer;
 import javafx.beans.value.ChangeListener;
-import javafx.geometry.Pos;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
-import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.VBox;
-import com.sun.management.OperatingSystemMXBean;
-import javafx.scene.text.TextAlignment;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.rawedit.unitseditor.settings.Language;
 

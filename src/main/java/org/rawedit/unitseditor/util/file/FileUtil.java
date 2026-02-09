@@ -31,14 +31,22 @@ public final class FileUtil {
     }
 
     /**
-     * 
-     * @param parent
-     * @param offsprings
-     * @return
+     * Searches a subfile of a given parent file, which should be a folder. The search is case-insensitive, because
+     * Empire at War is developed for Windows, which has a case-insensitive file system. To ensure easy compatibility
+     * with Unix systems, the method searches case-insensitive.
+     * <p>
+     * If the file is not found in the parent, the method will return a new File with the given path, which may or may
+     * not exist.
+     *
+     * @param parent     The parent file, which should be a folder. Must not be null and must exist.
+     * @param offsprings The path to the subfile, relative to the parent. Each element of the array represents a level
+     *                   in the path. Must not be null and must not contain path separators.
+     *
+     * @return The found subfile, or a new File with the given path if the file is not found in the parent.
      */
     public static File findSubFile(File parent, String... offsprings) {
         String name = findSubFileName(parent, offsprings);
-        if (name == null) return new File(parent, offsprings[0]);
+        if (name == null) return new File(parent, String.join("/", offsprings));
         return new File(parent, name);
     }
 
@@ -53,6 +61,10 @@ public final class FileUtil {
         StringBuilder path = new StringBuilder();
         for (int i = 0; i < offsprings.length; i++) {
             String offspring = offsprings[i];
+            if (offspring.contains("/") || offspring.contains("\\")) {
+                throw new IllegalArgumentException("Offsprings should not contain path separators: %s"
+                        .formatted(offspring));
+            }
             assert files != null : "FileUtil.findSubFileName: files is null, should never happen here. Method probably used incorrectly.";
             for (File f : files) {
                 if (f.getName().equalsIgnoreCase(offspring)) {

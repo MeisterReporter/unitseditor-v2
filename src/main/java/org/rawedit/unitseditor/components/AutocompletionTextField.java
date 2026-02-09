@@ -3,12 +3,10 @@ package org.rawedit.unitseditor.components;
 // Posted by Ruslan  Gabbazov, modified by community. See post 'Timeline' for change history
 // Retrieved 2026-01-30, License - CC BY-SA 3.0
 
-import com.sun.javafx.scene.control.ContextMenuContent;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.CustomMenuItem;
-import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import org.rawedit.unitseditor.util.FXUtil;
@@ -68,6 +66,7 @@ public class AutocompletionTextField extends TextField {
     }
 
     private void showPopup(String text) {
+        if (text == null) return;
         //filter all possible suggestions depends on "Text", case-insensitive
         List<String> filteredEntries = entries.stream()
                 .filter(e -> e.toLowerCase().contains(text.toLowerCase()))
