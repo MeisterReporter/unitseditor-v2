@@ -36,12 +36,12 @@ import java.util.ResourceBundle;
 import java.util.function.Consumer;
 
 /**
- * A comprehensive chat/copilot UI component that provides a complete messaging interface
- * for displaying chat history, messages, and file attachments.
+ * A comprehensive chat/copilot UI component that provides a complete messaging interface for displaying chat history,
+ * messages, and file attachments.
  *
  * <p>This component extends {@link BorderPane} and is designed to integrate seamlessly
- * with JavaFX applications. It supports both a chat view for active conversations and
- * a history view for browsing previous chat sessions.</p>
+ * with JavaFX applications. It supports both a chat view for active conversations and a history view for browsing
+ * previous chat sessions.</p>
  *
  * <p><strong>Features:</strong></p>
  * <ul>
@@ -77,35 +77,31 @@ public class Copilot extends StackPane {
     private static final String CUSTOM_CSS = "/org/rawedit/unitseditor/assets/css/message.css";
 
     /**
-     * Observable property for the current chat name. This property is displayed
-     * in the chat name label and can be bound to model properties.
+     * Observable property for the current chat name. This property is displayed in the chat name label and can be bound
+     * to model properties.
      */
     private final ObjectProperty<String> chatName = new SimpleObjectProperty<>(this, "chatName", "Chat");
 
     /**
-     * Callback handler invoked when the user requests to view chat history.
-     * The consumer receives null as parameter.
+     * Callback handler invoked when the user requests to view chat history. The consumer receives null as parameter.
      */
     private final ObjectProperty<Consumer<Void>> onShowChatHistory = new SimpleObjectProperty<>(this,
             "onShowChatHistory");
 
     /**
-     * Callback handler invoked when the user creates a new chat conversation.
-     * The consumer receives null as parameter.
+     * Callback handler invoked when the user creates a new chat conversation. The consumer receives null as parameter.
      */
     private final ObjectProperty<Consumer<Void>> onCreateNewChat = new SimpleObjectProperty<>(this,
             "onCreateNewChat");
 
     /**
-     * Callback handler invoked when the user sends a message.
-     * The consumer receives the message text as parameter.
+     * Callback handler invoked when the user sends a message. The consumer receives the message text as parameter.
      */
     private final ObjectProperty<Consumer<String>> onSendMessage = new SimpleObjectProperty<>(this,
             "onSendMessage");
 
     /**
-     * Callback handler invoked when the user attempts to attach a file.
-     * The consumer receives null as parameter.
+     * Callback handler invoked when the user attempts to attach a file. The consumer receives null as parameter.
      */
     private final ObjectProperty<Consumer<Void>> onAttachFile = new SimpleObjectProperty<>(this,
             "onAttachFile");
@@ -141,8 +137,7 @@ public class Copilot extends StackPane {
     private HBox intermediateMessageBox;
 
     /**
-     * Constructs a new Copilot component. Loads the FXML layout and initializes
-     * all UI components and event handlers.
+     * Constructs a new Copilot component. Loads the FXML layout and initializes all UI components and event handlers.
      */
     public Copilot() {
         loadFXML();
@@ -159,8 +154,8 @@ public class Copilot extends StackPane {
     // -------------------------
 
     /**
-     * Loads the Copilot FXML layout file and applies it to this BorderPane.
-     * The FXML is loaded with language-specific resource bundles.
+     * Loads the Copilot FXML layout file and applies it to this BorderPane. The FXML is loaded with language-specific
+     * resource bundles.
      *
      * @throws RuntimeException if the FXML file cannot be found or loaded
      */
@@ -183,8 +178,8 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * Initializes all UI components after FXML loading. Sets up property bindings,
-     * text wrapping, and auto-scroll behavior for the message view.
+     * Initializes all UI components after FXML loading. Sets up property bindings, text wrapping, and auto-scroll
+     * behavior for the message view.
      */
     private void initialize() {
         chatName.addListener((obs, oldVal, newVal) -> {
@@ -209,8 +204,7 @@ public class Copilot extends StackPane {
     // ---------------
 
     /**
-     * Switches the UI to display the chat history view and triggers the
-     * {@code onShowChatHistory} callback if set.
+     * Switches the UI to display the chat history view and triggers the {@code onShowChatHistory} callback if set.
      *
      * <p>This method hides the active chat view and makes the history view visible.</p>
      */
@@ -266,7 +260,8 @@ public class Copilot extends StackPane {
      * @param chat the Chat object representing the chat session to add
      */
     public void addChatHistoryItem(Chat chat) {
-        VBox chatItem = createChatHistoryItem(chat.name, chat.messages.isEmpty() ? "..." : chat.messages.getLast().message);
+        VBox chatItem = createChatHistoryItem(chat.name,
+                chat.messages.isEmpty() ? "..." : chat.messages.getLast().message);
         chatItem.setOnMouseClicked(evt -> Platform.runLater(() -> showChatView(chat)));
         chatHistoryContainer.getChildren().add(chatItem);
     }
@@ -291,6 +286,7 @@ public class Copilot extends StackPane {
      *
      * @param chatName    the name of the chat session
      * @param lastMessage preview text of the last message
+     *
      * @return a styled VBox component representing the chat history item
      */
     private VBox createChatHistoryItem(@NotNull String chatName, @NotNull String lastMessage) {
@@ -398,6 +394,7 @@ public class Copilot extends StackPane {
      * @param userName  the name of the message sender
      * @param message   the message content
      * @param timestamp when the message was received
+     *
      * @return a styled HBox component representing the received message
      */
     private HBox createReceivedMessageBox(@NotNull String userName, @NotNull String message,
@@ -444,6 +441,7 @@ public class Copilot extends StackPane {
      *
      * @param message   the message content
      * @param timestamp when the message was sent
+     *
      * @return a styled HBox component representing the sent message
      */
     private HBox createSentMessageBox(@NotNull String message, @NotNull String timestamp) {
@@ -490,6 +488,7 @@ public class Copilot extends StackPane {
      * @param fileSize  a human-readable file size string
      * @param timestamp when the message was sent
      * @param isSent    true if sent by user, false if received
+     *
      * @return a styled HBox component representing the message with attachment
      */
     private HBox createMessageWithAttachmentBox(@NotNull String userName, @NotNull String message,
@@ -582,6 +581,7 @@ public class Copilot extends StackPane {
      *
      * @param userName the name of the message sender
      * @param message  the message content
+     *
      * @return a styled HBox component representing the received message
      */
     private HBox createReceivedLoadingMessageBox(@NotNull String userName, @NotNull String message) {
@@ -619,8 +619,8 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * Scrolls the message container to the bottom to display the latest messages.
-     * Uses {@link Platform#runLater(Runnable)} to ensure the scroll happens after layout.
+     * Scrolls the message container to the bottom to display the latest messages. Uses
+     * {@link Platform#runLater(Runnable)} to ensure the scroll happens after layout.
      */
     private void scrollToBottom() {
         Platform.runLater(() -> messagesScrollPane.setVvalue(1.0));
@@ -641,8 +641,8 @@ public class Copilot extends StackPane {
     // ---------------
 
     /**
-     * FXML event handler invoked when the user clicks the "Create New Chat" button.
-     * Triggers the {@code onCreateNewChat} callback if set.
+     * FXML event handler invoked when the user clicks the "Create New Chat" button. Triggers the
+     * {@code onCreateNewChat} callback if set.
      */
     @FXML
     private void createNewChat() {
@@ -657,10 +657,9 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * FXML event handler invoked when the user sends a message.
-     * Retrieves the message text from the input area, trims whitespace,
-     * triggers the {@code onSendMessage} callback, and clears the input field.
-     * Messages containing only whitespace are not sent.
+     * FXML event handler invoked when the user sends a message. Retrieves the message text from the input area, trims
+     * whitespace, triggers the {@code onSendMessage} callback, and clears the input field. Messages containing only
+     * whitespace are not sent.
      */
     @FXML
     private void sendMessage() {
@@ -696,8 +695,8 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * FXML event handler invoked when the user clicks the "Attach File" button.
-     * Triggers the {@code onAttachFile} callback if set.
+     * FXML event handler invoked when the user clicks the "Attach File" button. Triggers the {@code onAttachFile}
+     * callback if set.
      */
     @FXML
     private void attachFile() {
@@ -731,8 +730,7 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * Gets the observable property for the chat name.
-     * Can be bound to other properties for reactive updates.
+     * Gets the observable property for the chat name. Can be bound to other properties for reactive updates.
      *
      * @return the chatName ObjectProperty
      */
@@ -847,8 +845,8 @@ public class Copilot extends StackPane {
     }
 
     /**
-     * Gets the chat search TextField component for direct access.
-     * Allows external listeners to be attached to the search field.
+     * Gets the chat search TextField component for direct access. Allows external listeners to be attached to the
+     * search field.
      *
      * @return the chatSearchField TextField
      */

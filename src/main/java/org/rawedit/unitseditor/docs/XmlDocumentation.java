@@ -17,9 +17,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Provider that indexes XML file comments as documentation entries.
- * Extracts comments before tags with name attributes, using the name attribute value as documentation key.
- * Uses parallel processing and regex-based parsing for improved performance.
+ * Provider that indexes XML file comments as documentation entries. Extracts comments before tags with name attributes,
+ * using the name attribute value as documentation key. Uses parallel processing and regex-based parsing for improved
+ * performance.
  */
 public class XmlDocumentation extends AbstractDocumentationProvider {
 
@@ -30,8 +30,8 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
     public static final String KEY_COMMENT = "comment";
 
     /**
-     * Regex to match: comment block followed by opening tag with name attribute.
-     * Captures: (1) comment text, (2) tag name, (3) name attribute value
+     * Regex to match: comment block followed by opening tag with name attribute. Captures: (1) comment text, (2) tag
+     * name, (3) name attribute value
      */
     private static final Pattern COMMENT_WITH_NAMED_TAG = Pattern.compile(
             "<!--\\s*(.+?)\\s*-->\\s*<([a-zA-Z_][a-zA-Z0-9_:-]*)(?:[^>]*?name\\s*=\\s*[\"']([^\"']+)[\"'][^>]*)?",

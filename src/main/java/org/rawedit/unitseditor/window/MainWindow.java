@@ -142,6 +142,10 @@ public class MainWindow extends BaseWindow {
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal instanceof EditorTab tab) {
                 addSidePanels(tab.getEditor());
+            } else {
+                editorSidebarItems.clear();
+                rightSidebar.getChildren().clear();
+                leftSidebar.getChildren().clear();
             }
         });
         setOnCloseEvent(event -> {

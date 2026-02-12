@@ -122,7 +122,8 @@ public class PolymorphicTypeAdapter implements JsonSerializer<Object>, JsonDeser
     // ===============
 
     @Override
-    public Object deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonSyntaxException {
+    public Object deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
+            throws JsonSyntaxException {
         if (!json.isJsonObject()) {
             return DEFAULT_GSON.fromJson(json, typeOfT);
         }

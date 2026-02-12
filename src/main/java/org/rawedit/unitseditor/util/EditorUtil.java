@@ -279,8 +279,8 @@ public final class EditorUtil {
     }
 
     /**
-     * Determine context at the given insertion index in the CodeArea.
-     * The algorithm is used to determine if the insertion point is inside a tag or attribute.
+     * Determine context at the given insertion index in the CodeArea. The algorithm is used to determine if the
+     * insertion point is inside a tag or attribute.
      * <p>
      * <b>The algorithm:</b>
      * <ol>
@@ -301,7 +301,9 @@ public final class EditorUtil {
      *
      * @param codeArea The CodeArea to analyze.
      * @param index    The insertion index.
-     * @return The detected XmlContext either {@link XmlContext#TEXT}, {@link XmlContext#ATTRIBUTE}, {@link XmlContext#TAG}.
+     *
+     * @return The detected XmlContext either {@link XmlContext#TEXT}, {@link XmlContext#ATTRIBUTE},
+     *         {@link XmlContext#TAG}.
      */
     public static XmlContext detectXMLContext(CodeArea codeArea, int index) {
         String text = codeArea.getText();

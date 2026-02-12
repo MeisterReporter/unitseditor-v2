@@ -8,9 +8,8 @@ import java.util.Map;
 
 /**
  * Manages shader programs used by the renderer.
- *
- * Loads shader source files from classpath resources on demand and caches
- * compiled ShaderProgram instances for reuse.
+ * <p>
+ * Loads shader source files from classpath resources on demand and caches compiled ShaderProgram instances for reuse.
  */
 public final class ShaderLibrary {
 
@@ -18,7 +17,7 @@ public final class ShaderLibrary {
 
     private static Map<String, ShaderProgram> shaders = new HashMap<>();
     private static ShaderProgram defaultShader;
-    
+
     /**
      * Initializes built-in shaders (loads default shader at minimum).
      */
@@ -26,30 +25,31 @@ public final class ShaderLibrary {
         // Default Shader (Standard Material)
         defaultShader = loadShader("alDefault.fx");
     }
-    
+
     /**
      * Loads a shader by name and registers it in the cache.
      */
     private static ShaderProgram loadShader(String name) throws Exception {
-        URL vertexShader = ShaderLibrary.class.getClassLoader().getResource("org/rawedit/unitseditor/assets/shader/vertex/v_%s.glsl"
-                .formatted(name.toLowerCase().replace(".fx", "")));
-        URL fragmentShader = ShaderLibrary.class.getClassLoader().getResource("org/rawedit/unitseditor/assets/shader/fragment/f_%s.glsl"
-                .formatted(name.toLowerCase().replace(".fx", "")));
+        URL vertexShader = ShaderLibrary.class.getClassLoader()
+                .getResource("org/rawedit/unitseditor/assets/shader/vertex/v_%s.glsl"
+                        .formatted(name.toLowerCase().replace(".fx", "")));
+        URL fragmentShader = ShaderLibrary.class.getClassLoader()
+                .getResource("org/rawedit/unitseditor/assets/shader/fragment/f_%s.glsl"
+                        .formatted(name.toLowerCase().replace(".fx", "")));
         ShaderProgram shader = new ShaderProgram(vertexShader, fragmentShader);
         shaders.put(name.toLowerCase(), shader);
         return shader;
     }
-    
+
     /**
-     * Returns a ShaderProgram for the given material shader name. If the
-     * shader is not loaded it attempts to load it; on failure the default
-     * shader is returned.
+     * Returns a ShaderProgram for the given material shader name. If the shader is not loaded it attempts to load it;
+     * on failure the default shader is returned.
      */
     public static ShaderProgram getShader(String shaderName) {
         if (shaderName == null || shaderName.isEmpty()) {
             return defaultShader;
         }
-        
+
         String key = shaderName.toLowerCase().replace(".fx", "");
 
         if (shaders.containsKey(key)) {
@@ -67,7 +67,7 @@ public final class ShaderLibrary {
         log.warning("Shader not found: " + shaderName + ", using default");
         return defaultShader;
     }
-    
+
     /**
      * Cleanup all loaded shader programs.
      */

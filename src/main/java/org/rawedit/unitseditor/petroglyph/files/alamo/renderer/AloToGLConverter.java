@@ -14,46 +14,46 @@ import java.util.List;
 
 /**
  * Converts Alamo (ALO) model data into OpenGL-compatible mesh data.
- *
- * This utility translates the raw ALO structures (mesh chunks, sub-meshes,
- * bones, UV coordinates, indices) into the internal GLMeshData representation
- * used by the renderer. The converter handles bone transforms (including
- * parent hierarchies), coordinate system adjustments and normal computation.
+ * <p>
+ * This utility translates the raw ALO structures (mesh chunks, sub-meshes, bones, UV coordinates, indices) into the
+ * internal GLMeshData representation used by the renderer. The converter handles bone transforms (including parent
+ * hierarchies), coordinate system adjustments and normal computation.
  */
 public class AloToGLConverter {
 
     /**
-     * Converts a full ALO model into a list of GLMeshData objects ready for
-     * GPU upload.
+     * Converts a full ALO model into a list of GLMeshData objects ready for GPU upload.
      *
      * @param aloFile parsed AlamoObjectFile instance
+     *
      * @return list of GLMeshData entries representing visible meshes
      */
     public static List<GLMeshData> convertModel(AlamoObjectFile aloFile) {
         List<GLMeshData> glMeshes = new ArrayList<>();
-        
+
         for (MeshChunk meshChunk : aloFile.getMeshChunks()) {
             if (!meshChunk.isVisible()) continue;
 
             int boneIndex = meshChunk.getConstraintBoneIndex();
             Matrix4f boneTransform = getBoneWorldTransform(aloFile, boneIndex);
-            
+
             for (SubMeshChunk subMesh : meshChunk.getMeshes()) {
                 GLMeshData glMesh = convertSubMesh(subMesh, boneTransform);
                 glMesh.setName(meshChunk.getName());
                 glMeshes.add(glMesh);
             }
         }
-        
+
         return glMeshes;
     }
 
     /**
-     * Computes the world transform matrix of a bone including parent chain.
-     * If the index is invalid an identity matrix is returned.
+     * Computes the world transform matrix of a bone including parent chain. If the index is invalid an identity matrix
+     * is returned.
      *
-     * @param aloFile source file containing bone definitions
+     * @param aloFile   source file containing bone definitions
      * @param boneIndex index of the bone to compute
+     *
      * @return world transform as a JOML Matrix4f
      */
     private static Matrix4f getBoneWorldTransform(AlamoObjectFile aloFile, int boneIndex) {
@@ -73,10 +73,11 @@ public class AloToGLConverter {
     }
 
     /**
-     * Converts a bone rotation/transform matrix from Direct3D (row-major)
-     * to OpenGL convention (column-major) by transposing the 4x4 matrix.
+     * Converts a bone rotation/transform matrix from Direct3D (row-major) to OpenGL convention (column-major) by
+     * transposing the 4x4 matrix.
      *
      * @param bone source bone containing a double[4][4] rotation matrix
+     *
      * @return converted Matrix4f in OpenGL column-major layout
      */
     public static Matrix4f convertBoneMatrix(Bone bone) {
@@ -91,38 +92,37 @@ public class AloToGLConverter {
         Matrix4f glMatrix = new Matrix4f();
 
         // Transpose: rows become columns
-        glMatrix.m00((float)d3dMatrix[0][0]);
-        glMatrix.m10((float)d3dMatrix[0][1]);
-        glMatrix.m20((float)d3dMatrix[0][2]);
-        glMatrix.m30((float)d3dMatrix[0][3]);
+        glMatrix.m00((float) d3dMatrix[0][0]);
+        glMatrix.m10((float) d3dMatrix[0][1]);
+        glMatrix.m20((float) d3dMatrix[0][2]);
+        glMatrix.m30((float) d3dMatrix[0][3]);
 
-        glMatrix.m01((float)d3dMatrix[1][0]);
-        glMatrix.m11((float)d3dMatrix[1][1]);
-        glMatrix.m21((float)d3dMatrix[1][2]);
-        glMatrix.m31((float)d3dMatrix[1][3]);
+        glMatrix.m01((float) d3dMatrix[1][0]);
+        glMatrix.m11((float) d3dMatrix[1][1]);
+        glMatrix.m21((float) d3dMatrix[1][2]);
+        glMatrix.m31((float) d3dMatrix[1][3]);
 
-        glMatrix.m02((float)d3dMatrix[2][0]);
-        glMatrix.m12((float)d3dMatrix[2][1]);
-        glMatrix.m22((float)d3dMatrix[2][2]);
-        glMatrix.m32((float)d3dMatrix[2][3]);
+        glMatrix.m02((float) d3dMatrix[2][0]);
+        glMatrix.m12((float) d3dMatrix[2][1]);
+        glMatrix.m22((float) d3dMatrix[2][2]);
+        glMatrix.m32((float) d3dMatrix[2][3]);
 
-        glMatrix.m03((float)d3dMatrix[3][0]);
-        glMatrix.m13((float)d3dMatrix[3][1]);
-        glMatrix.m23((float)d3dMatrix[3][2]);
-        glMatrix.m33((float)d3dMatrix[3][3]);
+        glMatrix.m03((float) d3dMatrix[3][0]);
+        glMatrix.m13((float) d3dMatrix[3][1]);
+        glMatrix.m23((float) d3dMatrix[3][2]);
+        glMatrix.m33((float) d3dMatrix[3][3]);
 
         return glMatrix;
     }
 
     /**
-     * Converts a single SubMeshChunk into GLMeshData. The method applies
-     * the provided bone transform to vertex positions and recomputes normals.
-     * The method also performs a coordinate system swap required by this
-     * project: converting from Epics' Z-up convention to the renderer's
-     * Y-up convention.
+     * Converts a single SubMeshChunk into GLMeshData. The method applies the provided bone transform to vertex
+     * positions and recomputes normals. The method also performs a coordinate system swap required by this project:
+     * converting from Epics' Z-up convention to the renderer's Y-up convention.
      *
-     * @param subMesh source sub-mesh data
+     * @param subMesh       source sub-mesh data
      * @param boneTransform world-space transform to apply to vertex positions
+     *
      * @return prepared GLMeshData instance
      */
     private static GLMeshData convertSubMesh(SubMeshChunk subMesh, Matrix4f boneTransform) {
@@ -186,18 +186,18 @@ public class AloToGLConverter {
     }
 
     /**
-     * Computes per-vertex normals from indexed triangle lists. The algorithm
-     * accumulates face normals for each vertex and then averages and normalizes
-     * the result. Bone/world transform is applied to vertex positions before
-     * normal computation and the same coordinate-system swap as for positions
-     * is used.
+     * Computes per-vertex normals from indexed triangle lists. The algorithm accumulates face normals for each vertex
+     * and then averages and normalizes the result. Bone/world transform is applied to vertex positions before normal
+     * computation and the same coordinate-system swap as for positions is used.
      *
-     * @param vertices source vertex list
-     * @param indices triangle indices (3 per triangle)
+     * @param vertices      source vertex list
+     * @param indices       triangle indices (3 per triangle)
      * @param boneTransform transform to apply to vertex positions
+     *
      * @return float array with normalized normals (3 floats per vertex)
      */
-    private static float[] computeNormals(ArrayList<Vertice> vertices, ArrayList<Integer> indices, Matrix4f boneTransform) {
+    private static float[] computeNormals(ArrayList<Vertice> vertices, ArrayList<Integer> indices,
+                                          Matrix4f boneTransform) {
         int vertexCount = vertices.size();
         float[] normals = new float[vertexCount * 3];
         int[] normalCounts = new int[vertexCount];
@@ -220,9 +220,9 @@ public class AloToGLConverter {
             Vertice vert2 = vertices.get(i2);
 
             // Transform vertices
-            v0.set((float)vert0.getX(), (float)vert0.getY(), (float)vert0.getZ());
-            v1.set((float)vert1.getX(), (float)vert1.getY(), (float)vert1.getZ());
-            v2.set((float)vert2.getX(), (float)vert2.getY(), (float)vert2.getZ());
+            v0.set((float) vert0.getX(), (float) vert0.getY(), (float) vert0.getZ());
+            v1.set((float) vert1.getX(), (float) vert1.getY(), (float) vert1.getZ());
+            v2.set((float) vert2.getX(), (float) vert2.getY(), (float) vert2.getZ());
 
             boneTransform.transformPosition(v0);
             boneTransform.transformPosition(v1);

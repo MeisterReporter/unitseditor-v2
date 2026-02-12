@@ -3,8 +3,8 @@ package org.rawedit.unitseditor.data;
 import java.io.File;
 
 /**
- * Data class representing an identifier occurrence in a file.
- * This class stores info relevant when searching from XML files.
+ * Data class representing an identifier occurrence in a file. This class stores info relevant when searching from XML
+ * files.
  * <p>
  * If you need to search inside source code files use {@link DefinitionLocation} instead.
  *

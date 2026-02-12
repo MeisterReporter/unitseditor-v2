@@ -121,8 +121,7 @@ public class MissingBonesException extends Exception {
      * IMPORTANT:
      * </br>
      * <b>missingBones</b> and <b>relatingHardpoints</b> should have the <b>same size</b>. If the sizes are different,
-     * it indicates an
-     * inconsistency in the data, and an error message will be generated.
+     * it indicates an inconsistency in the data, and an error message will be generated.
      * </br>
      * If <b>missingBones</b> has elements, error handling with bones will be performed. Each missing bone and
      * <b>its corresponding relating hardpoint</b> will be checked. The additional error message for each case

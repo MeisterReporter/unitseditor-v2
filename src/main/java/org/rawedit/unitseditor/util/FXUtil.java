@@ -2,9 +2,13 @@ package org.rawedit.unitseditor.util;
 
 import com.vdurmont.emoji.EmojiParser;
 import javafx.application.Platform;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -198,4 +202,33 @@ public final class FXUtil {
         return flow;
     }
 
+    public static Node getChildFromGridPane(GridPane gridPane, int col, int row) {
+        Node result = null;
+        ObservableList<Node> children = gridPane.getChildren();
+
+        for (Node node : children) {
+            if (GridPane.getRowIndex(node) == row && GridPane.getColumnIndex(node) == col) {
+                result = node;
+                break;
+            }
+        }
+
+        return result;
+    }
+
+    public static Spinner<Integer> createIntSpinner(int min, int max, int initial) {
+        Spinner<Integer> s = new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, initial));
+        s.setEditable(true);
+        s.setMaxWidth(Double.MAX_VALUE);
+        s.setMinWidth(0);
+        return s;
+    }
+
+    public static Spinner<Double> createDoubleSpinner(double min, double max, double initial, double step) {
+        Spinner<Double> s = new Spinner<>(new SpinnerValueFactory.DoubleSpinnerValueFactory(min, max, initial, step));
+        s.setEditable(true);
+        s.setMaxWidth(Double.MAX_VALUE);
+        s.setMinWidth(0);
+        return s;
+    }
 }

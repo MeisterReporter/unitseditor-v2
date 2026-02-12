@@ -120,6 +120,9 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.18.1")
     implementation("net.java.dev.jna:jna-platform:5.18.1")
 
+    // Dom4J
+    implementation("org.dom4j:dom4j:2.2.0")
+
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")

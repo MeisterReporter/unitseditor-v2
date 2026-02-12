@@ -724,16 +724,27 @@ public class Instance {
                 notification.setIndeterminate(true);
 
                 Thread loadThread = new Thread(() -> {
-                    // Update identifier entries
-                    updateIdentifierEntries(
-                            filesToUpdate,
-                            (current, total) -> Platform.runLater(() -> {
-                                notification.setMessage("Indexing File (%d/%d)".formatted(current, total));
-                                notification.setProgress((double) current / total);
-                            })
-                    );
-                    // Also update documentation
-                    updateDocumentationProviders(filesToUpdate);
+                    try {
+                        // Update identifier entries
+                        updateIdentifierEntries(
+                                filesToUpdate,
+                                (current, total) -> Platform.runLater(() -> {
+                                    notification.setMessage("Indexing File (%d/%d)".formatted(current, total));
+                                    notification.setProgress((double) current / total);
+                                })
+                        );
+                        // Also update documentation
+                        updateDocumentationProviders(filesToUpdate);
+                    } catch (Exception e) {
+                        log.error("Failed to update index. Trying again in 1s...");
+                        log.error(e);
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException ex) {
+                            log.error(ex);
+                        }
+                        updateIndexingData(filesToUpdate);
+                    }
 
                     Platform.runLater(() -> {
                         notification.setCompleted(true);

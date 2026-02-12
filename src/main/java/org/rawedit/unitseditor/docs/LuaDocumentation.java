@@ -171,9 +171,9 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
     }
 
     /**
-     * Resolves a variable name to its require() module name.
-     * If word is "myObj:functionCall" or "myObj.functionCall" and myObj is assigned
-     * from require("moduleName"), returns "moduleName:functionCall" or "moduleName.functionCall".
+     * Resolves a variable name to its require() module name. If word is "myObj:functionCall" or "myObj.functionCall"
+     * and myObj is assigned from require("moduleName"), returns "moduleName:functionCall" or
+     * "moduleName.functionCall".
      */
     private String resolveRequireVariable(String text, String word) {
         // Extract the first part (before : or .)
@@ -221,6 +221,7 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
      * @param text  the full text
      * @param start starting index of the word
      * @param end   ending index of the word
+     *
      * @return the word possibly prefixed with 'local'
      */
     private String checkForLocalKeyword(String text, int start, int end) {

@@ -5,18 +5,13 @@ import org.rawedit.unitseditor.parser.EaWLuaParser;
 /**
  * Empire at War LUA Type Inference System
  * <p>
- * Uses ANTLR4 to parse LUA code and infer types for variables,
- * enabling accurate documentation lookup for method calls.
+ * Uses ANTLR4 to parse LUA code and infer types for variables, enabling accurate documentation lookup for method
+ * calls.
  * <p>
- * Example:
- * obj = Find_First_Object("Archammer")
- * obj.Get_Bone_Position(bone)
+ * Example: obj = Find_First_Object("Archammer") obj.Get_Bone_Position(bone)
  * <p>
- * Inference:
- * Find_First_Object returns GameObject
- * → obj is GameObject
- * → obj.Get_Bone_Position is GameObject.Get_Bone_Position
- * → lookup documentation for "GameObject.Get_Bone_Position"
+ * Inference: Find_First_Object returns GameObject → obj is GameObject → obj.Get_Bone_Position is
+ * GameObject.Get_Bone_Position → lookup documentation for "GameObject.Get_Bone_Position"
  */
 public class LuaTypeInferenceExample {
 

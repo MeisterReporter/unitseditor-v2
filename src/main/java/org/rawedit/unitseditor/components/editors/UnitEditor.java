@@ -23,6 +23,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
@@ -31,6 +32,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
@@ -53,6 +55,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import javafx.util.converter.DefaultStringConverter;
 import net.npe.tga.TGAFile;
 import org.rawedit.javafx.DialogBuilder;
@@ -63,13 +66,19 @@ import org.rawedit.javafx.renderer.layered.RenderLayer;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.components.AssetChooser;
 import org.rawedit.unitseditor.components.AutocompletionTextField;
 import org.rawedit.unitseditor.components.SvgImageView;
+import org.rawedit.unitseditor.components.cells.HardpointListCell;
 import org.rawedit.unitseditor.components.cells.ProblemListCell;
+import org.rawedit.unitseditor.components.cells.PropertyChangeListCell;
+import org.rawedit.unitseditor.components.dialog.AssetChooser;
+import org.rawedit.unitseditor.components.dialog.MultiHardpointDialog;
+import org.rawedit.unitseditor.components.dialog.ReplaceInHardpointsDialog;
 import org.rawedit.unitseditor.components.model.NoSelectionModel;
 import org.rawedit.unitseditor.data.EaWBoolean;
 import org.rawedit.unitseditor.data.OneOf;
+import org.rawedit.unitseditor.data.PropertyChange;
+import org.rawedit.unitseditor.data.SeparatedList;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
@@ -78,9 +87,10 @@ import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointParser;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
-import org.rawedit.unitseditor.components.cells.HardpointCell;
+import org.rawedit.unitseditor.hardpoints.Inaccuracy;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
+import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
@@ -143,7 +153,7 @@ public class UnitEditor extends HBox implements Editor {
     private RenderLayer layerSpaceBank;
     private RenderLayer layerIsdBack;
 
-    private ListView<String> changedPropertiesListView;
+    private ListView<PropertyChange<String, String>> changedPropertiesListView;
     private ListView<OneOf<DisplayableProblem, String>> problemsListView;
     private Label problemsNumberLabel;
 
@@ -676,7 +686,7 @@ public class UnitEditor extends HBox implements Editor {
         // -------------
         // Hardpoints --
         // -------------
-        displayHardpoints.setCellFactory(view -> new HardpointCell());
+        displayHardpoints.setCellFactory(view -> new HardpointListCell());
 
         searchInHardpoint.textProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal == null || newVal.isEmpty()) {
@@ -723,6 +733,8 @@ public class UnitEditor extends HBox implements Editor {
         titleInfo.getStyleClass().add("section-header");
         boxInfo.getChildren().add(titleInfo);
         changedPropertiesListView = new ListView<>();
+        changedPropertiesListView.setCellFactory(view -> new PropertyChangeListCell<>());
+        VBox.setVgrow(changedPropertiesListView, Priority.ALWAYS);
         boxInfo.getChildren().add(changedPropertiesListView);
 
         SidebarItem infoItem = new SidebarItem(infoButton, boxInfo, SidebarItem.RIGHT);
@@ -817,8 +829,59 @@ public class UnitEditor extends HBox implements Editor {
                     }
                 });
                 MenuItem insertItem = new MenuItem("Insert After");
+                insertItem.setOnAction(evt -> {
+                    List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
+                    if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                        Unit unit = units.get(currentUnitIndex);
+                        int index = unit.getTag(Tags.HARDPOINTS, List.class).indexOf(selected.getLast().getValue());
+                        createHardpointDialog(index + 1);
+                        // Update performed by createHardpointDialog after creation
+                    }
+                });
                 MenuItem replaceTag = new MenuItem("Replace Tag");
+                replaceTag.setOnAction(evt -> {
+                    List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
+                    if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                        List<String> hardpointNames = selected.stream().map(TreeItem::getValue).toList();
+                        Unit unit = units.get(currentUnitIndex);
+                        List<Hardpoint> hardpoints = this.hardpoints.get(unit);
+                        List<Hardpoint> selectedHardpoints = hardpoints.stream()
+                                .filter(h -> hardpointNames.contains(h.getName()))
+                                .toList();
+                        ReplaceInHardpointsDialog dialog = new ReplaceInHardpointsDialog(
+                                unit.getModel().getBones(), selectedHardpoints
+                        );
+                        dialog.showAndWait().ifPresent(changes -> {
+                            // Replace
+                            for (ReplaceInHardpointsDialog.HardpointChange change : changes) {
+                                Hardpoint hardpoint = change.getHardpoint();
+                                if (change.getTag().equalsIgnoreCase("Name")) {
+                                    hardpoint.setName((String) change.getNewValue());
+                                } else if (change.getTag().equalsIgnoreCase(Tags.FIRE_INACCURACY_DISTANCE)) {
+                                    List<Inaccuracy> inaccuracies = (List<Inaccuracy>) change.getNewValue();
+                                    inaccuracies = inaccuracies.stream().filter(i -> i.getInaccuracy() > 0).toList();
+                                    hardpoint.setFireInaccuracies(inaccuracies);
+                                } else if (change.getTag().equalsIgnoreCase(Tags.FIRE_PROJECTILE_TYPE)) {
+                                    String projectileName = (String) change.getNewValue();
+                                    hardpoint.setProjectile(projectileName);
+                                    hardpoint.setFireProjectile(Instance.getProjectileData().loadProjectileByName(
+                                            projectileName, hardpoint.getProblems()
+                                    ));
+                                } else {
+                                    hardpoint.setTag(change.getTag(), change.getNewValue());
+                                }
+                                hardpoint.validate(null);
+                            }
+                            // Update
+                            updateGUI();
+                            loadHardpointsPage(unit);
+                        });
+                    }
+                });
                 MenuItem copyTag = new MenuItem("Copy Tag");
+                copyTag.setOnAction(evt -> {
+                    // TODO:
+                });
                 menu.getItems().addAll(deleteItem, insertItem, replaceTag, copyTag);
             }
             return menu;
@@ -872,27 +935,64 @@ public class UnitEditor extends HBox implements Editor {
             Unit unit = units.get(currentUnitIndex);
             inputSpaceLayer.setVisible(unit.isSpace());
             inputSpaceLayer.setManaged(unit.isSpace());
-            updateSidebarForCurrentUnit();
+            updateChangesForCurrentUnit();
+            updateProblemsForCurrentUnit();
         }
     }
 
-    private void updateSidebarForCurrentUnit() {
+    private void updateChangesForCurrentUnit() {
         if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
             Unit unit = units.get(currentUnitIndex);
+            List<Hardpoint> hardpoints = this.hardpoints.get(unit);
             changedPropertiesListView.getItems().clear();
-            for (String property : unit.getChanges()) {
-                String text = "";
-                if (property.equalsIgnoreCase(">Unit Name<")) {
-                    text = "Name -> %s".formatted(unit.getName());
-                } else if (property.equalsIgnoreCase(">Unit Type<")) {
-                    text = "Unit Type -> %s".formatted(unit.getType());
-                } else if (property.equalsIgnoreCase(">Root<")) {
-                    text = "File Root -> %s".formatted(unit.getRoot());
+            List<Object> objects = new ArrayList<>(hardpoints.size() + 1);
+            objects.add(unit);
+            objects.addAll(hardpoints);
+            for (Object obj : objects) {
+                List<String> changes = obj instanceof Unit u ? u.getChanges() : ((Hardpoint) obj).getChanges();
+                if (changes.isEmpty()) continue;
+                // Which object was changed
+                if (obj instanceof Unit u) {
+                    changedPropertiesListView.getItems().add(PropertyChange.of(
+                            "",
+                            "Unit: " + u.getName(),
+                            null
+                    ));
                 } else {
-                    text = "%s -> %s".formatted(StringUtil.formatTagSnakeCase(property),
-                            unit.getTag(property).toString());
+                    Hardpoint h = (Hardpoint) obj;
+                    changedPropertiesListView.getItems().add(PropertyChange.of(
+                            "/org/rawedit/unitseditor/assets/icons/hardpoint.png",
+                            h.getName(),
+                            null
+                    ));
                 }
-                changedPropertiesListView.getItems().add(text);
+                // Which properties were changed
+                for (String property : changes) {
+                    PropertyChange<String, String> change;
+                    if (property.equalsIgnoreCase(">Name<")) {
+                        change = PropertyChange.of(
+                                "Name",
+                                obj instanceof Unit u ? u.getName() : ((Hardpoint) obj).getName()
+                        );
+                    } else if (property.equalsIgnoreCase(">Unit Type<")) {
+                        change = PropertyChange.of(
+                                "Unit Type",
+                                unit.getType()
+                        );
+                    } else if (property.equalsIgnoreCase(">Root<")) {
+                        change = PropertyChange.of(
+                                "Root",
+                                unit.getRoot()
+                        );
+                    } else {
+                        Object tag = obj instanceof TagContainer tc ? tc.getTag(property) : null;
+                        change = PropertyChange.of(
+                                StringUtil.formatTagSnakeCase(property),
+                                tag != null ? tag.toString() : "n/a"
+                        );
+                    }
+                    changedPropertiesListView.getItems().add(change);
+                }
             }
         }
     }
@@ -1228,6 +1328,10 @@ public class UnitEditor extends HBox implements Editor {
                 .formatted(foundHardpoints.size(), searchIndex + 1, foundHardpoints.size()));
     }
 
+    // --------------
+    // Sounds Page --
+    // --------------
+
     private void loadSoundsPage(Unit unit) {
 
     }
@@ -1279,8 +1383,8 @@ public class UnitEditor extends HBox implements Editor {
                 protected AlamoObjectFile call() throws Exception {
                     AlamoObjectFile result = null;
                     File models = FileUtil.findSubFile(Instance.project.data(), "Art", "Models");
-                    // TODO: Is the model path really case sensitive?
-                    // => Probably not because windows paths are not case sensitive
+                    // Is the model path really case-sensitive?
+                    // => Probably not because windows paths are not case-sensitive
                     File modelFile = FileUtil.findSubFile(models, unit.getModelPath());
                     if (modelFile.exists()) {
                         AlamoParser parser = new AlamoParser();
@@ -1330,7 +1434,7 @@ public class UnitEditor extends HBox implements Editor {
                 // Damage by Hardpoints
                 int current = 0;
                 for (Hardpoint hardpoint : hardpoints.get(unit)) {
-                    if (!HardpointTypes.isNoWeapon(hardpoint.getType())) {
+                    if (hardpoint.getType() != null && !HardpointTypes.isNoWeapon(hardpoint.getType())) {
                         Projectile proj = hardpoint.getFireProjectile();
                         if (proj != null) {
                             if (!proj.isExcluded()) {
@@ -1471,7 +1575,7 @@ public class UnitEditor extends HBox implements Editor {
                     listener.accept(hasUnsavedChanges());
                 }
                 int idx = this.units.indexOf(unit);
-                if (idx == currentUnitIndex) updateSidebarForCurrentUnit();
+                if (idx == currentUnitIndex) updateChangesForCurrentUnit();
             });
             updateUnitModel(unit);
         }
@@ -1488,6 +1592,8 @@ public class UnitEditor extends HBox implements Editor {
                 for (Consumer<Boolean> listener : changedCallback) {
                     listener.accept(hasUnsavedChanges());
                 }
+                int idx = this.units.indexOf(h.getParent());
+                if (idx == currentUnitIndex) updateChangesForCurrentUnit();
             }));
             this.hardpoints.put(unit, hardpoints);
         }
@@ -1508,7 +1614,7 @@ public class UnitEditor extends HBox implements Editor {
             } catch (InterruptedException e) {
                 log.error(e);
             }
-            Platform.runLater(this::displayProblems);
+            Platform.runLater(this::updateProblemsForCurrentUnit);
         }).start();
     }
 
@@ -1570,7 +1676,7 @@ public class UnitEditor extends HBox implements Editor {
         }).start();
     }
 
-    private void displayProblems() {
+    private void updateProblemsForCurrentUnit() {
         if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
             problemsListView.getItems().clear();
             Unit unit = units.get(currentUnitIndex);
@@ -1662,7 +1768,7 @@ public class UnitEditor extends HBox implements Editor {
         message.setWrapText(true);
         message.getStyleClass().add("bold");
         Label subMessage = new Label("Cause: %s, Tag: %s".formatted(
-                item.getCause() != null ? item.getCause().getClass().getName() : "n/a",
+                item.getCause() != null ? item.getCause().toString() : "n/a",
                 item.getTag()
         ));
         subMessage.setOpacity(0.5);
@@ -1675,6 +1781,103 @@ public class UnitEditor extends HBox implements Editor {
                 .build();
         alert.getButtonTypes().add(ButtonType.OK);
         alert.showAndWait();
+    }
+
+    private void createHardpointDialog(int insertIndex) {
+        VBox box = new VBox();
+        box.setSpacing(8);
+        ToggleGroup group = new ToggleGroup();
+        RadioButton selection1 = new RadioButton("Single Hardpoint");
+        selection1.setToggleGroup(group);
+        selection1.setSelected(true);
+        box.getChildren().add(selection1);
+        RadioButton selection2 = new RadioButton("Multiple Hardpoints");
+        selection2.setToggleGroup(group);
+        box.getChildren().add(selection2);
+        Alert alert = new DialogBuilder()
+                .setTitle("Create Hardpoint")
+                .setHeaderText("How many hardpoints would you want to add")
+                .setContent(box)
+                .build();
+        alert.getButtonTypes().addAll(ButtonType.OK, ButtonType.CLOSE);
+        alert.showAndWait().ifPresent(bt -> {
+            if (bt == ButtonType.OK) {
+                if (group.getSelectedToggle() == selection1) {
+                    createSingleHardpoint(insertIndex);
+                } else if (group.getSelectedToggle() == selection2) {
+                    createMultiHardpoint(insertIndex);
+                }
+            }
+        });
+    }
+
+    private void createSingleHardpoint(int insertIndex) {
+        VBox box = new VBox();
+        box.setPadding(new Insets(8));
+        TextField field = new TextField();
+        field.setPromptText("Insert Name");
+        box.getChildren().add(field);
+        Alert alert = new DialogBuilder()
+                .setTitle("Name Hardpoint")
+                .setHeaderText("Enter a Name for the new Hardpoint")
+                .setContent(box)
+                .build();
+        alert.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        Stage stage = (Stage) alert.getDialogPane().getScene().getWindow();
+        stage.setAlwaysOnTop(true);
+        stage.toFront();
+        alert.showAndWait().ifPresent(bt -> {
+            // A name is required
+            if (field.getText() == null || field.getText().isEmpty()) {
+                createSingleHardpoint(insertIndex);
+                return;
+            }
+            // Create the hardpoint
+            if (bt == ButtonType.OK && currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                Unit unit = units.get(currentUnitIndex);
+                // Create
+                Hardpoint hardpoint = new Hardpoint(unit, field.getText());
+                // Add to Editor List
+                hardpoints.get(unit).add(insertIndex, hardpoint);
+                // Add to unit
+                @SuppressWarnings("unchecked")
+                List<String> hardpoints = new SeparatedList<String>(unit.getTag(Tags.HARDPOINTS, List.class), ",");
+                hardpoints.add(insertIndex, hardpoint.getName());
+                unit.setTag(Tags.HARDPOINTS, hardpoints);
+                // Update UI
+                updateGUI();
+                loadHardpointsPage(unit);
+                // Finally save the changes
+                saveGUI();
+            }
+        });
+    }
+
+    private void createMultiHardpoint(int insertIndex) {
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            Unit unit = units.get(currentUnitIndex);
+            MultiHardpointDialog dialog = new MultiHardpointDialog(unit.getModel().getBones());
+            dialog.showAndWait().ifPresent(list -> {
+                @SuppressWarnings("unchecked")
+                List<String> hardpoints = new SeparatedList<String>(unit.getTag(Tags.HARDPOINTS, List.class), ",");
+                // Create and add hardpoints to unit
+                for (int i = 0; i < list.size(); i++) {
+                    MultiHardpointDialog.HardpointTemplate template = list.get(i);
+                    Hardpoint hardpointToAdd = new Hardpoint(unit);
+                    template.apply(hardpointToAdd);
+                    // Add to Editor List
+                    this.hardpoints.get(unit).add(insertIndex + i, hardpointToAdd);
+                    // Add to unit
+                    hardpoints.add(insertIndex + i, hardpointToAdd.getName());
+                }
+                unit.setTag(Tags.HARDPOINTS, hardpoints);
+                // Update UI
+                updateGUI();
+                loadHardpointsPage(unit);
+                // Finally save the changes
+                saveGUI();
+            });
+        }
     }
 
     // ---------
@@ -1819,7 +2022,9 @@ public class UnitEditor extends HBox implements Editor {
 
     @FXML
     private void createHardpoint() {
-
+        if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+            createHardpointDialog(hardpoints.get(units.get(currentUnitIndex)).size());
+        }
     }
 
     @FXML
@@ -1943,18 +2148,38 @@ public class UnitEditor extends HBox implements Editor {
 
     private void saveGUI() {
         for (Unit unit : units) {
+            // Update references
+            for (Hardpoint hp : hardpoints.get(unit)) {
+                if (!hp.getName().equals(hp.getImportName())) {
+                    @SuppressWarnings("unchecked")
+                    List<String> hardpointNames = new SeparatedList<String>(unit.getTag(Tags.HARDPOINTS, List.class),
+                            ",");
+                    int idx = hardpointNames.indexOf(hp.getImportName());
+                    if (hp.getImportName() == null) idx = hardpointNames.indexOf(hp.getName());
+                    if (idx >= 0 && idx < hardpointNames.size()) {
+                        hardpointNames.set(idx, hp.getName());
+                    } else {
+                        hardpointNames.add(hp.getName());
+                    }
+                    unit.setTag(Tags.HARDPOINTS, hardpointNames);
+                }
+            }
             // Save Unit
             unit.updateFile(file, null);
             // Save Hardpoints
             File lastFile = null;
             ArrayList<Hardpoint> missedHPs = new ArrayList<>();
             for (Hardpoint hp : hardpoints.get(unit)) {
-                List<File> hpFiles = Instance.lookupHardpointIdentifier(hp.getName());
+                List<File> hpFiles = Instance.lookupHardpointIdentifier(hp.getImportName());
                 if (hp.hasChanges() && !hpFiles.isEmpty()) {
                     hp.updateFile(hpFiles.getFirst(), null);
                     lastFile = hpFiles.getFirst();
                 } else if (hp.hasChanges()) {
                     missedHPs.add(hp);
+                }
+                // Try to always find a file for new hardpoints, based on existing hardpoints
+                if (lastFile == null) {
+                    lastFile = hpFiles.isEmpty() ? null : hpFiles.getFirst();
                 }
             }
             if (lastFile != null) {
@@ -1962,7 +2187,8 @@ public class UnitEditor extends HBox implements Editor {
                     hp.updateFile(lastFile, null);
                 }
             } else if (!missedHPs.isEmpty()) {
-                log.error("Failed to save %d hardpoints, no file to save to.".formatted(missedHPs.size()));
+                log.error("Failed to save %d hardpoints, no file to save to. %s".formatted(missedHPs.size(),
+                        missedHPs));
             }
         }
     }

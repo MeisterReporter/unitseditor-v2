@@ -5,33 +5,33 @@ import org.rawedit.unitseditor.unit.UnitCategory;
 
 public class Inaccuracy {
 
-	private double inaccuracy = Globals.EMPTY;
+    private double inaccuracy = Globals.EMPTY;
 
-	private UnitCategory category;
+    private UnitCategory category;
 
-	public Inaccuracy(String category, double amount) {
-		this.inaccuracy = amount;
-		this.category = new UnitCategory(category);
-	}
+    public Inaccuracy(String category, double amount) {
+        this.inaccuracy = amount;
+        this.category = new UnitCategory(category);
+    }
 
-	public double getInaccuracy() {
-		return inaccuracy;
-	}
+    public double getInaccuracy() {
+        return inaccuracy;
+    }
 
-	public void setInaccuracy(float inaccuracy) {
-		this.inaccuracy = inaccuracy;
-	}
+    public void setInaccuracy(double inaccuracy) {
+        this.inaccuracy = inaccuracy;
+    }
 
-	public UnitCategory getCategory() {
-		return category;
-	}
+    public UnitCategory getCategory() {
+        return category;
+    }
 
-	public void setCategory(UnitCategory category) {
-		this.category = category;
-	}
+    public void setCategory(UnitCategory category) {
+        this.category = category;
+    }
 
-	@Override
-	public String toString() {
-		return String.valueOf(category.getCategoryName(category.getCategory())) + ", " + String.valueOf(inaccuracy);
-	}
+    @Override
+    public String toString() {
+        return String.valueOf(category.getCategoryName(category.getCategory())) + ", " + String.valueOf(inaccuracy);
+    }
 }

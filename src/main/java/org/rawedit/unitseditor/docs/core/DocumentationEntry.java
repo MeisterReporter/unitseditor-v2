@@ -12,7 +12,8 @@ import java.util.Objects;
  * @param doc  multiline doc text (markdown/html allowed)
  * @param line 1-based or -1 if unknown
  */
-public record DocumentationEntry(String name, String type, String doc, File sourceFile, int line, boolean caseSensitive) {
+public record DocumentationEntry(String name, String type, String doc, File sourceFile, int line,
+                                 boolean caseSensitive) {
 
     public DocumentationEntry(String name, String type, String doc, File sourceFile, int line) {
         this(name, type, doc == null ? "" : doc, sourceFile, line, true);

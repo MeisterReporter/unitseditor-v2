@@ -6,32 +6,32 @@ import java.util.ArrayList;
 
 public class AlamoObjectFile {
 
-	private ArrayList<Bone> bones = new ArrayList<>();
+    private ArrayList<Bone> bones = new ArrayList<>();
 
-	private ArrayList<MeshChunk> meshChunks = new ArrayList<>();
+    private ArrayList<MeshChunk> meshChunks = new ArrayList<>();
 
-	public ArrayList<Bone> getBones() {
-		return bones;
-	}
+    public ArrayList<Bone> getBones() {
+        return bones;
+    }
 
-	public void setBones(ArrayList<Bone> bones) {
-		this.bones = bones;
-	}
+    public void setBones(ArrayList<Bone> bones) {
+        this.bones = bones;
+    }
 
-	public void addBoneCollection(ArrayList<Bone> bones) {
-		this.bones.addAll(bones);
-	}
+    public void addBoneCollection(ArrayList<Bone> bones) {
+        this.bones.addAll(bones);
+    }
 
-	public void addMesh(MeshChunk mesh) {
-		this.meshChunks.add(mesh);
-	}
+    public void addMesh(MeshChunk mesh) {
+        this.meshChunks.add(mesh);
+    }
 
-	public ArrayList<MeshChunk> getMeshChunks() {
-		return meshChunks;
-	}
+    public ArrayList<MeshChunk> getMeshChunks() {
+        return meshChunks;
+    }
 
-	public void setMeshChunks(ArrayList<MeshChunk> meshChunks) {
-		this.meshChunks = meshChunks;
-	}
+    public void setMeshChunks(ArrayList<MeshChunk> meshChunks) {
+        this.meshChunks = meshChunks;
+    }
 
 }

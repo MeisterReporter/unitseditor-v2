@@ -66,7 +66,7 @@ public class ProblemListCell extends ListCell<OneOf<DisplayableProblem, String>>
                 DisplayableProblem p = item.getA();
                 message.setText(p.getText());
                 subMessage.setText("Cause: %s, Tag: %s".formatted(
-                        p.getCause() != null ? p.getCause().getClass().getName() : "n/a",
+                        p.getCause() != null ? p.getCause().toString() : "n/a",
                         p.getTag()
                 ));
                 Color color = switch (p.getType()) {

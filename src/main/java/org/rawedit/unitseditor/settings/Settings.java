@@ -274,8 +274,9 @@ public abstract class Settings {
             for (K key : m.keySet()) {
                 V value = m.get(key);
                 if (value != null && !isInstantiable(value.getClass())) {
-                    throw new IllegalArgumentException("Value at key %s of class %s cannot be instantiated with default constructor."
-                            .formatted(key.toString(), value.getClass().getName()));
+                    throw new IllegalArgumentException(
+                            "Value at key %s of class %s cannot be instantiated with default constructor."
+                                    .formatted(key.toString(), value.getClass().getName()));
                 }
             }
             super.putAll(m);

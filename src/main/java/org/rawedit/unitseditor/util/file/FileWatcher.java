@@ -70,8 +70,8 @@ public class FileWatcher implements AutoCloseable {
     private final Map<Path, ScheduledFuture<?>> debounceMap = new ConcurrentHashMap<>();
 
     /**
-     * Internally collected, debounced changes: path → set of WatchEvent.Kind values.
-     * This map accumulates all changes until the next notification fire.
+     * Internally collected, debounced changes: path → set of WatchEvent.Kind values. This map accumulates all changes
+     * until the next notification fire.
      */
     private final Map<Path, Set<WatchEvent.Kind<?>>> changedPaths = new ConcurrentHashMap<>();
 
@@ -97,6 +97,7 @@ public class FileWatcher implements AutoCloseable {
      * @param root          the root path to watch (must exist)
      * @param recursive     if {@code true}, watches subdirectories recursively
      * @param debounceDelay delay before notifying listeners; {@code null} defaults to 200 ms
+     *
      * @throws IOException         if the root path does not exist or WatchService creation fails
      * @throws NoSuchFileException if the root path does not exist
      */
@@ -129,6 +130,7 @@ public class FileWatcher implements AutoCloseable {
      *
      * @param root      the root path to watch
      * @param recursive if {@code true}, watches subdirectories recursively
+     *
      * @throws IOException if the root path does not exist or WatchService creation fails
      */
     public FileWatcher(Path root, boolean recursive) throws IOException {
@@ -156,8 +158,8 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Starts watching for file changes in a background thread.
-     * Safe to call multiple times; subsequent calls are no-ops.
+     * Starts watching for file changes in a background thread. Safe to call multiple times; subsequent calls are
+     * no-ops.
      */
     public void start() {
         if (!running.compareAndSet(false, true)) return;
@@ -165,8 +167,7 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Stops the watcher and shuts down background threads.
-     * Safe to call multiple times; subsequent calls are no-ops.
+     * Stops the watcher and shuts down background threads. Safe to call multiple times; subsequent calls are no-ops.
      */
     public void stop() {
         Thread t = new Thread(() -> {
@@ -186,6 +187,7 @@ public class FileWatcher implements AutoCloseable {
      * Registers a directory for watch events.
      *
      * @param dir the directory to register
+     *
      * @throws IOException if registration fails
      */
     private void register(Path dir) throws IOException {
@@ -197,6 +199,7 @@ public class FileWatcher implements AutoCloseable {
      * Recursively registers all directories in the tree starting from {@code start}.
      *
      * @param start the root directory to begin registration
+     *
      * @throws IOException if registration fails
      */
     private void registerAll(final Path start) throws IOException {
@@ -211,10 +214,10 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Registers all subdirectories (excluding root) recursively.
-     * Called asynchronously during initialization.
+     * Registers all subdirectories (excluding root) recursively. Called asynchronously during initialization.
      *
      * @param start the root directory to begin registration
+     *
      * @throws IOException if registration fails
      */
     private void registerAllSubdirectories(final Path start) throws IOException {
@@ -232,8 +235,8 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Main event processing loop (runs in background thread).
-     * Polls watch events, schedules debounced notifications, and updates the {@link #changedPaths} map.
+     * Main event processing loop (runs in background thread). Polls watch events, schedules debounced notifications,
+     * and updates the {@link #changedPaths} map.
      */
     private void processEvents() {
         while (running.get()) {
@@ -290,8 +293,8 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Schedules a debounced notification for the given path and event kind.
-     * If a notification is already scheduled for this path, it is canceled and rescheduled.
+     * Schedules a debounced notification for the given path and event kind. If a notification is already scheduled for
+     * this path, it is canceled and rescheduled.
      *
      * @param path the changed path
      * @param kind the type of change (ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE)
@@ -313,9 +316,8 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Notifies all registered listeners with the accumulated batch of changes.
-     * Exceptions in listeners are logged but do not stop further notifications.
-     * Clears the changes map after notification.
+     * Notifies all registered listeners with the accumulated batch of changes. Exceptions in listeners are logged but
+     * do not stop further notifications. Clears the changes map after notification.
      */
     private void notifyListeners() {
         if (changedPaths.isEmpty()) return;
@@ -346,8 +348,8 @@ public class FileWatcher implements AutoCloseable {
     /**
      * Returns and clears the list of collected changed paths.
      * <p>
-     * This is useful for periodic polling: retrieves all changes accumulated since the last poll
-     * and resets the internal collection.
+     * This is useful for periodic polling: retrieves all changes accumulated since the last poll and resets the
+     * internal collection.
      *
      * @return list of paths that have changed; empty if no changes were collected
      */
@@ -360,8 +362,8 @@ public class FileWatcher implements AutoCloseable {
     /**
      * Returns and clears the map of changed paths with their associated event kinds.
      * <p>
-     * This method provides more granular information than {@link #pollChangedPaths()}.
-     * For each path, the set of event kinds (ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE) is included.
+     * This method provides more granular information than {@link #pollChangedPaths()}. For each path, the set of event
+     * kinds (ENTRY_CREATE, ENTRY_MODIFY, ENTRY_DELETE) is included.
      *
      * @return map of paths to their event kind sets; empty if no changes were collected
      */
@@ -372,8 +374,7 @@ public class FileWatcher implements AutoCloseable {
     }
 
     /**
-     * Closes the watcher and releases all resources.
-     * This is equivalent to calling {@link #stop()}.
+     * Closes the watcher and releases all resources. This is equivalent to calling {@link #stop()}.
      */
     @Override
     public void close() {

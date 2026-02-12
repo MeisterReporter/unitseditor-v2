@@ -13,11 +13,10 @@ import static org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP;
 
 /**
  * High-performance OpenGL mesh holder using VAO/VBO/EBO.
- *
- * This class uploads mesh data to GPU memory on construction and provides a
- * very fast render() method that performs a single draw call. It manages
- * vertex buffers for positions, normals, texture coordinates and an optional
- * element array buffer (indices).
+ * <p>
+ * This class uploads mesh data to GPU memory on construction and provides a very fast render() method that performs a
+ * single draw call. It manages vertex buffers for positions, normals, texture coordinates and an optional element array
+ * buffer (indices).
  */
 public class GLMesh {
 
@@ -36,10 +35,9 @@ public class GLMesh {
     private final Material material;
 
     /**
-     * Creates a GPU-resident mesh from GLMeshData and associated data directory
-     * (used to resolve textures/materials).
+     * Creates a GPU-resident mesh from GLMeshData and associated data directory (used to resolve textures/materials).
      *
-     * @param data prepared mesh data
+     * @param data          prepared mesh data
      * @param dataDirectory base directory for material/texture lookup
      */
     public GLMesh(GLMeshData data, File dataDirectory) {
@@ -101,6 +99,7 @@ public class GLMesh {
      * Creates a VBO on the GPU and uploads float data.
      *
      * @param data float array to upload
+     *
      * @return generated VBO id
      */
     private int createVBO(float[] data) {
@@ -126,6 +125,7 @@ public class GLMesh {
      * Creates an element buffer (EBO) and uploads index data.
      *
      * @param indices integer index array
+     *
      * @return generated EBO id
      */
     private int createEBO(int[] indices) {
@@ -148,8 +148,8 @@ public class GLMesh {
     }
 
     /**
-     * Renders the mesh with a single draw call. The material is bound and
-     * common OpenGL state for depth testing and blending is managed here.
+     * Renders the mesh with a single draw call. The material is bound and common OpenGL state for depth testing and
+     * blending is managed here.
      */
     public void render() {
         material.bind();
@@ -192,8 +192,8 @@ public class GLMesh {
     }
 
     /**
-     * Releases GPU resources allocated by this mesh. This must be called when
-     * the mesh is no longer needed to avoid leaking GPU memory.
+     * Releases GPU resources allocated by this mesh. This must be called when the mesh is no longer needed to avoid
+     * leaking GPU memory.
      */
     public void cleanup() {
         glDisableVertexAttribArray(0);

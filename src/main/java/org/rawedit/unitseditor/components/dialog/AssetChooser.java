@@ -1,4 +1,4 @@
-package org.rawedit.unitseditor.components;
+package org.rawedit.unitseditor.components.dialog;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -23,6 +23,8 @@ import javafx.util.Pair;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.WindowBuilder;
+import org.rawedit.unitseditor.components.AssetBrowser;
+import org.rawedit.unitseditor.components.IslandsTitleBar;
 
 import java.io.File;
 import java.util.Locale;

@@ -386,6 +386,10 @@
     -fx-border-insets: 0;
 }
 
+.text-field:error {
+    -fx-border-color: -color-error !important;
+}
+
 .text-field:focused, .text-area:focused {
     -fx-border-color: -color-accent-blue; /* Blue border indicates focus */
     -fx-border-width: 2px;
@@ -1796,20 +1800,32 @@
     -fx-background-color: -color-base-dark;
 }
 
+.accordion.no-contrast {
+    -fx-background-color: -color-panel-gray;
+}
+
 .accordion > .titled-pane {
     -fx-background-radius: 0 0 0 0;
 }
 
+.accordion.no-contrast > .titled-pane {
+    -fx-border-color: -color-base-dark;
+    -fx-border-width: 1px;
+}
+
 .accordion > .first-titled-pane {
     -fx-background-radius: 8px 8px 0 0;
+    -fx-border-radius: 8px 8px 0 0;
 }
 
 .accordion > .last-titled-pane {
     -fx-background-radius: 0 0 8px 8px;
+    -fx-border-radius: 0 0 8px 8px;
 }
 
 .accordion > .first-titled-pane.last-titled-pane {
     -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
 }
 
 /* ================================================================================

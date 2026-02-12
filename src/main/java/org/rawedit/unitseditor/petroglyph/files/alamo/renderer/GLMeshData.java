@@ -4,10 +4,9 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.chunk.MaterialInfo;
 
 /**
  * Container for mesh data prepared for OpenGL upload.
- *
- * Stores interleavable arrays for vertices, normals, texture coordinates,
- * and indices as primitive arrays. This class is used as an intermediate
- * representation before creating a GPU-resident GLMesh.
+ * <p>
+ * Stores interleavable arrays for vertices, normals, texture coordinates, and indices as primitive arrays. This class
+ * is used as an intermediate representation before creating a GPU-resident GLMesh.
  */
 public class GLMeshData {
     private boolean isVisible;
@@ -21,6 +20,7 @@ public class GLMeshData {
     private MaterialInfo materialInfo;
 
     // Getters & Setters
+
     /**
      * Returns vertex position array (3 floats per vertex: x,y,z).
      */
@@ -64,8 +64,7 @@ public class GLMeshData {
     }
 
     /**
-     * Returns triangle indices (3 integers per triangle) or null for
-     * non-indexed geometry.
+     * Returns triangle indices (3 integers per triangle) or null for non-indexed geometry.
      */
     public int[] getIndices() {
         return indices;

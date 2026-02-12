@@ -45,7 +45,8 @@ public final class IconManager {
                         return Objects.requireNonNull(loadSvgIcon(ICON_BASE_PATH + iconName, size));
                     } else {
                         return new Image(
-                                Objects.requireNonNull(IconManager.class.getResourceAsStream(ICON_BASE_PATH + iconName)));
+                                Objects.requireNonNull(
+                                        IconManager.class.getResourceAsStream(ICON_BASE_PATH + iconName)));
                     }
                 } catch (Exception e) {
                     log.error("Failed to load icon: " + name);

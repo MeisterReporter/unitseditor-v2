@@ -24,8 +24,7 @@ public class EaWLuaParser {
     private final TypeMapper typeMapper = new TypeMapper("org/rawedit/unitseditor/mappings/lua-type-mapping.xml");
 
     /**
-     * Current scope for variable types
-     * In production: Use Scope tree for nested scopes
+     * Current scope for variable types In production: Use Scope tree for nested scopes
      */
     private final Map<String, String> variableTypes = new HashMap<>();
 
@@ -35,6 +34,7 @@ public class EaWLuaParser {
      * Parse LUA code and infer types
      *
      * @param luaCode The LUA source code
+     *
      * @throws ParseCancellationException if parsing fails
      */
     public void parse(String luaCode) throws ParseCancellationException {
@@ -62,6 +62,7 @@ public class EaWLuaParser {
      * It might look something like this: GameObject.Get_Bone_Position
      *
      * @param expression The expression to generalize
+     *
      * @return Generalized expression with inferred types
      */
     public String generalizeExpression(String expression) {
@@ -108,6 +109,7 @@ public class EaWLuaParser {
      * Infer type of an expression
      *
      * @param expression Expression string
+     *
      * @return Inferred type or null
      */
     private String inferExpressionType(String expression) {

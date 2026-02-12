@@ -21,10 +21,9 @@ import java.util.regex.Pattern;
 /**
  * Utility to resolve all origins (definitions) of a Lua identifier.
  * <p>
- * Search strategy:
- * - BFS starting from startFile: scan each visited file for occurrences (local/global assignments and function declarations)
- * - enqueue files referenced by top-level require(...) statements (module names -> file paths)
- * - avoid cycles by tracking visited absolute paths
+ * Search strategy: - BFS starting from startFile: scan each visited file for occurrences (local/global assignments and
+ * function declarations) - enqueue files referenced by top-level require(...) statements (module names -> file paths) -
+ * avoid cycles by tracking visited absolute paths
  * <p>
  * Returns a list of DefinitionLocation (may be empty).
  */
@@ -37,12 +36,13 @@ public final class LuaResolver {
     private LuaResolver() { /* static utility */ }
 
     /**
-     * Resolve all definition locations for the given identifier name starting from startFile
-     * and searching recursively through required modules (relative to startFile and projectRoot).
+     * Resolve all definition locations for the given identifier name starting from startFile and searching recursively
+     * through required modules (relative to startFile and projectRoot).
      *
      * @param name        identifier name to search for
      * @param startFile   file where search begins (may be null)
      * @param projectRoot project root to resolve module paths (may be null)
+     *
      * @return list of found DefinitionLocation (empty if none)
      */
     public static List<DefinitionLocation> resolveSymbol(String name, File startFile, File projectRoot) {
@@ -76,11 +76,12 @@ public final class LuaResolver {
     }
 
     /**
-     * Versucht, das gegebene Lua-Modul (z.\ B. "foo.bar" oder "path/to/file") aufzulösen.
-     * Validiert den Modul‑String und verhindert Pfadtraversal / absolute Pfade.
+     * Versucht, das gegebene Lua-Modul (z.\ B. "foo.bar" oder "path/to/file") aufzulösen. Validiert den Modul‑String
+     * und verhindert Pfadtraversal / absolute Pfade.
      *
      * @param module      module string aus require(...) (ohne quotes)
      * @param projectRoot project root (kann null sein)
+     *
      * @return Optional mit existierender Datei, sonst Optional.empty()
      */
     public static Optional<File> findModule(String module, File projectRoot) {
@@ -101,15 +102,11 @@ public final class LuaResolver {
     }
 
     /**
-     * Find all occurrences of definitions for the given identifier in the provided text.
-     * Looks for:
-     * - local function NAME
-     * - function [module.]NAME(
-     * - local NAME (var)
-     * - ^\s*NAME\s*=
+     * Find all occurrences of definitions for the given identifier in the provided text. Looks for: - local function
+     * NAME - function [module.]NAME( - local NAME (var) - ^\s*NAME\s*=
      * <p>
-     * Note: For plain global assignments (^\s*NAME\s*=) only the first occurrence in the file
-     * is considered the definition; subsequent assignments are treated as reassignments and ignored here.
+     * Note: For plain global assignments (^\s*NAME\s*=) only the first occurrence in the file is considered the
+     * definition; subsequent assignments are treated as reassignments and ignored here.
      */
     private static List<DefinitionLocation> findDefinitionsInText(String name, String text, File file) {
         List<DefinitionLocation> out = new ArrayList<>();
@@ -121,7 +118,8 @@ public final class LuaResolver {
         // - function NAME(
         // - function class.NAME(
         // - function class:NAME(
-        Pattern func = Pattern.compile("\\bfunction\\s+(?:[A-Za-z_][A-Za-z0-9_.]*[.:])?" + Pattern.quote(name) + "\\s*\\(");
+        Pattern func = Pattern.compile(
+                "\\bfunction\\s+(?:[A-Za-z_][A-Za-z0-9_.]*[.:])?" + Pattern.quote(name) + "\\s*\\(");
         Pattern localVar = Pattern.compile("\\blocal\\s+" + Pattern.quote(name) + "\\b\\s*(?:=|,|$)");
         Pattern globalAssign = Pattern.compile("(?m)^\\s*" + Pattern.quote(name) + "\\s*=");
 

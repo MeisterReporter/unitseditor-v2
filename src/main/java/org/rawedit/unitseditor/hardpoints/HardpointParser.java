@@ -2,7 +2,6 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.error.problems.HardpointNotFoundProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.unit.Unit;

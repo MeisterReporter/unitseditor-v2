@@ -15,6 +15,7 @@ public class CustomButtonTypes {
     );
 
     public static final ButtonType SAVE = new ButtonType(bundle.getString("dialogs.button.save"), ButtonData.YES);
-    public static final ButtonType DO_NOT_SAVE = new ButtonType(bundle.getString("dialogs.button.dont_save"), ButtonData.NO);
+    public static final ButtonType DO_NOT_SAVE = new ButtonType(bundle.getString("dialogs.button.dont_save"),
+            ButtonData.NO);
 
 }

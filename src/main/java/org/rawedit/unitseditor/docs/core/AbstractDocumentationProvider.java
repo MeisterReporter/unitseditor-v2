@@ -9,8 +9,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 /**
- * Base provider for a language's documentation. Similar role to ProjectileData: manages parsing,
- * indexing and lookup for a single language.
+ * Base provider for a language's documentation. Similar role to ProjectileData: manages parsing, indexing and lookup
+ * for a single language.
  */
 public abstract class AbstractDocumentationProvider {
 
@@ -75,15 +75,14 @@ public abstract class AbstractDocumentationProvider {
     }
 
     /**
-     * Indexes a single XML file using regex-based parsing.
-     * More efficient than character-by-character scanning.
+     * Indexes a single XML file using regex-based parsing. More efficient than character-by-character scanning.
      */
     protected abstract List<DocumentationEntry> indexFile(File file) throws Exception;
 
     /**
-     * For a given text and absolute offset, extract the name and optional type to search for.
-     * Example: for XML it may return name="MyTag", type="tag"; for Lua name="foo", type="function".
-     * Return null if no sensible lookup could be derived.
+     * For a given text and absolute offset, extract the name and optional type to search for. Example: for XML it may
+     * return name="MyTag", type="tag"; for Lua name="foo", type="function". Return null if no sensible lookup could be
+     * derived.
      */
     public abstract DocumentationLookup getLookup(String text, int pos);
 

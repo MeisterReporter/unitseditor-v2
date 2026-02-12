@@ -98,8 +98,8 @@ public class Damage {
         }
     }
 
-    public static Damage calculateDamagePerSeconds(Damage dmg, float minTime, float maxTime, int count,
-                                                   float countDelay, float seconds) {
+    public static Damage calculateDamagePerSeconds(Damage dmg, double minTime, double maxTime, int count,
+                                                   double countDelay, double seconds) {
         if (count < 1) {
             log.message("If the count is lower than one it won't shoot, count: " + count);
             return null;

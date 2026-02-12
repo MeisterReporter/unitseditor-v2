@@ -64,17 +64,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * LuaEditor - a simple text editor for Lua files with syntax highlighting and
- * caret-based highlighting of the identifier under the caret.
+ * LuaEditor - a simple text editor for Lua files with syntax highlighting and caret-based highlighting of the
+ * identifier under the caret.
  * <p>
- * Most behavior is inherited from the XML editor design (scrollbars, async styling).
- * Styling tokens: comment, string, number, keyword, function, identifier.
+ * Most behavior is inherited from the XML editor design (scrollbars, async styling). Styling tokens: comment, string,
+ * number, keyword, function, identifier.
  * <p>
- * Caret highlighting: when caret touches an identifier (or an argument inside a function
- * call), and the identifier is not a Lua keyword, all occurrences of that identifier
- * are marked with the "highlighted" style (strings are allowed). Additionally,
- * parentheses and braces are highlighted/bold when the caret touches them; for
- * parentheses the matching pair is highlighted when the caret is between them.
+ * Caret highlighting: when caret touches an identifier (or an argument inside a function call), and the identifier is
+ * not a Lua keyword, all occurrences of that identifier are marked with the "highlighted" style (strings are allowed).
+ * Additionally, parentheses and braces are highlighted/bold when the caret touches them; for parentheses the matching
+ * pair is highlighted when the caret is between them.
  */
 public class LuaEditor extends AnchorPane implements Editor {
 
@@ -802,10 +801,9 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Compute ranges for caret highlighting.
-     * If caret is within an identifier and that identifier is not a keyword,
-     * return all occurrences of that identifier (word boundaries).
-     * Comments are still excluded, but strings are allowed.
+     * Compute ranges for caret highlighting. If caret is within an identifier and that identifier is not a keyword,
+     * return all occurrences of that identifier (word boundaries). Comments are still excluded, but strings are
+     * allowed.
      */
     private int[][] computeCaretHighlightRanges(String text, int caretPos) {
         int len = text.length();
@@ -839,9 +837,9 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Compute bracket highlight ranges (single-character ranges).
-     * Highlights '(' , ')' , '{' , '}' when caret touches them; for parentheses and braces
-     * also tries to find matching pair when caret is between them and highlights both.
+     * Compute bracket highlight ranges (single-character ranges). Highlights '(' , ')' , '{' , '}' when caret touches
+     * them; for parentheses and braces also tries to find matching pair when caret is between them and highlights
+     * both.
      */
     private int[][] computeBracketHighlightRanges(String text, int caretPos) {
         List<Integer> indices = new ArrayList<>();
@@ -883,8 +881,8 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Find matching open char to the left of caret (ignoring nesting) using standard depth method.
-     * Scans left from caret-1.
+     * Find matching open char to the left of caret (ignoring nesting) using standard depth method. Scans left from
+     * caret-1.
      */
     private int findMatchingOpen(String text, int caretPos, char openChar, char closeChar) {
         int depth = 0;
@@ -900,8 +898,8 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     /**
-     * Find matching close char to the right of caret (ignoring nesting) using standard depth method.
-     * Scans right from caret.
+     * Find matching close char to the right of caret (ignoring nesting) using standard depth method. Scans right from
+     * caret.
      */
     private int findMatchingClose(String text, int caretPos, char openChar, char closeChar) {
         int depth = 0;

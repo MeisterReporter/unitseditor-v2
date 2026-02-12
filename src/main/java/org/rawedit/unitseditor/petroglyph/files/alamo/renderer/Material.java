@@ -15,12 +15,10 @@ import static org.lwjgl.opengl.GL13.GL_TEXTURE0;
 import static org.lwjgl.opengl.GL13.glActiveTexture;
 
 /**
- * Material wrapper that binds shader programs, sets material uniforms and
- * manages material textures.
- *
- * Material properties are read from the ALO MaterialInfo structure and
- * converted to shader uniforms. Texture names are resolved and uploaded to
- * OpenGL using the TextureLoader.
+ * Material wrapper that binds shader programs, sets material uniforms and manages material textures.
+ * <p>
+ * Material properties are read from the ALO MaterialInfo structure and converted to shader uniforms. Texture names are
+ * resolved and uploaded to OpenGL using the TextureLoader.
  */
 public class Material {
 
@@ -108,7 +106,8 @@ public class Material {
                         shader.setUniform(key, new Vector4f(vector[0], vector[1], vector[2], vector[3]));
                     }
                 } catch (Exception e) {
-                    log.error("Material property %s is of unknown type %s".formatted(key, obj.getClass().getSimpleName()));
+                    log.error("Material property %s is of unknown type %s".formatted(key,
+                            obj.getClass().getSimpleName()));
                     log.error(e);
                 }
             }

@@ -19,7 +19,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.rawedit.unitseditor.settings.Language;
-import org.rawedit.unitseditor.util.WindowSnapHelper;
 
 import java.io.IOException;
 import java.util.ResourceBundle;

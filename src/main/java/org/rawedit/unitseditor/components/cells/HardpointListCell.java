@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ResourceBundle;
 
-public class HardpointCell extends ListCell<Hardpoint> {
+public class HardpointListCell extends ListCell<Hardpoint> {
 
     private ResourceBundle bundle;
 
@@ -82,7 +82,7 @@ public class HardpointCell extends ListCell<Hardpoint> {
     @FXML
     private HBox paneFireBones;
 
-    public HardpointCell() {
+    public HardpointListCell() {
         super();
         loadFXML();
         getStyleClass().add("no-selection");
@@ -134,12 +134,12 @@ public class HardpointCell extends ListCell<Hardpoint> {
             }
         });
         inputFireBoneA.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireBoneA(newVal);
             }
         });
         inputFireBoneB.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireBoneB(newVal);
             }
         });
@@ -147,7 +147,7 @@ public class HardpointCell extends ListCell<Hardpoint> {
         inputFireProjectile.getEntries().clear();
         inputFireProjectile.getEntries().addAll(Instance.getProjectileData().getAllProjectileNames());
         inputFireProjectile.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 Projectile projectile = Instance.getProjectileData()
                         .loadProjectileByName(newVal, hardpoint.getProblems());
                 if (projectile != null) hardpoint.setFireProjectile(projectile);
@@ -155,7 +155,7 @@ public class HardpointCell extends ListCell<Hardpoint> {
         });
 
         inputFireSFXEvent.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireSound(newVal);
             }
         });
@@ -187,33 +187,33 @@ public class HardpointCell extends ListCell<Hardpoint> {
         });
         inputMinRecharge.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
         inputMinRecharge.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setMinRechargeSeconds(newVal.floatValue());
             }
         });
         inputMaxRecharge.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1, 0.1));
         inputMaxRecharge.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setMaxRechargeSeconds(newVal.floatValue());
             }
         });
         inputFireDelay.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 0.1, 0.1));
         inputFireDelay.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireDelay(newVal.floatValue());
             }
         });
         inputFireRange.setValueFactory(
                 new SpinnerValueFactory.DoubleSpinnerValueFactory(0, Float.MAX_VALUE, 1000, 100));
         inputFireRange.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireRange(newVal.floatValue());
             }
         });
 
         inputFireCount.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, Integer.MAX_VALUE, 1));
         inputFireCount.valueProperty().addListener((obs, oldVal, newVal) -> {
-            if (hardpoint != null && newVal != null) {
+            if (hardpoint != null && newVal != null && isWeapon()) {
                 hardpoint.setFireCount(newVal);
             }
         });
@@ -254,8 +254,10 @@ public class HardpointCell extends ListCell<Hardpoint> {
             updateEntries(inputAttachmentBone, inputCollisionBone, inputDamageBone, inputParticleBone, inputFireBoneA,
                     inputFireBoneB);
             // Set values
+            // TODO: Not all hardpoints have these properties set, add a null check to prevent exceptions
             inputName.setText(hardpoint.getName());
-            inputType.getSelectionModel().select(hardpoint.getType().toUpperCase());
+            if (hardpoint.getType() != null)
+                inputType.getSelectionModel().select(hardpoint.getType().toUpperCase());
             inputIsDestroyable.setSelected(hardpoint.isDestroyable());
             inputIsTargetable.setSelected(hardpoint.isTargetable());
             inputHealth.getValueFactory().setValue((double) hardpoint.getHealth());
@@ -287,5 +289,9 @@ public class HardpointCell extends ListCell<Hardpoint> {
             textField.getEntries().clear();
             textField.getEntries().addAll(boneNames);
         }
+    }
+
+    private boolean isWeapon() {
+        return hardpoint.getType() != null && !HardpointTypes.isNoWeapon(hardpoint.getType());
     }
 }

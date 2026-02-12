@@ -4,6 +4,7 @@ import org.rawedit.logging.Logger;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 public class UnitCategory {
 
@@ -46,5 +47,16 @@ public class UnitCategory {
     @Override
     public String toString() {
         return getCategoryName();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof UnitCategory that)) return false;
+        return category == that.category;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(category);
     }
 }

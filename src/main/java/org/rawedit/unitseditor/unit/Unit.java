@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.unit;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.error.ProblemStackTrace;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.interfaces.Problems;
@@ -18,15 +19,7 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -46,6 +39,9 @@ import java.util.function.Consumer;
  */
 public class Unit implements TagContainer, Problems {
 
+    public static final String PHASE_PARSE = "parse";
+    public static final String PHASE_VALIDATION = "validation";
+
     private static final Logger log = Logger.getClientInstance();
 
     private final HashMap<String, Object> properties;
@@ -61,6 +57,8 @@ public class Unit implements TagContainer, Problems {
     protected String name;
     protected String type;
     protected AlamoObjectFile model;
+
+    protected String phase = "";
 
     protected long parseTime = 0;
 
@@ -138,7 +136,9 @@ public class Unit implements TagContainer, Problems {
 
                     if (tagElement == null) {
                         tagElement = doc.createElement(actualTagName);
+                        unitElement.appendChild(doc.createTextNode("\t\t"));
                         unitElement.appendChild(tagElement);
+                        unitElement.appendChild(doc.createTextNode("\n"));
                     }
 
                     while (tagElement.hasChildNodes()) {
@@ -159,16 +159,7 @@ public class Unit implements TagContainer, Problems {
             }
 
             if (updated) {
-                TransformerFactory transformerFactory = TransformerFactory.newInstance();
-                Transformer transformer = transformerFactory.newTransformer();
-                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-                try (FileOutputStream fos = new FileOutputStream(file);
-                     OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
-                    // Force write correct XML declaration
-                    writer.write("<?xml version=\"1.0\"?>\n");
-                    // Write Xml to file
-                    transformer.transform(new DOMSource(doc), new StreamResult(writer));
-                }
+                exportDocument(file, doc);
             }
 
             clearChanges();
@@ -185,6 +176,7 @@ public class Unit implements TagContainer, Problems {
 
     public void parse(Element element) {
         long startTime = System.currentTimeMillis();
+        phase = PHASE_PARSE;
         root = importRoot = element.getOwnerDocument().getDocumentElement().getTagName();
         type = element.getTagName().toUpperCase();
         if (element.hasAttributes()) {
@@ -392,6 +384,7 @@ public class Unit implements TagContainer, Problems {
     // -------------
 
     protected void validateInt() {
+        phase = PHASE_VALIDATION;
         // TODO: Implement Validation for BasicUnits
     }
 
@@ -403,9 +396,10 @@ public class Unit implements TagContainer, Problems {
 
     private void checkTagChanged(String tagName, Object value) {
         // Remove tag from changes first to avoid duplicates
-        this.changes.remove(tagName);
+        boolean wasChangedBefore = this.changes.remove(tagName);
         // Check if the tag exists in properties and if the value is different
-        if (this.properties.containsKey(tagName) && !equalObjects(this.properties.get(tagName), value)) {
+        if (this.properties.containsKey(tagName)
+                && (wasChangedBefore || !equalObjects(this.properties.get(tagName), value))) {
             this.changes.add(tagName);
             notifyListeners(true);
         }
@@ -497,7 +491,7 @@ public class Unit implements TagContainer, Problems {
         ArrayList<String> result = new ArrayList<>(changes);
         // Special cases for type and name changes, as they are not stored in the changes list but tracked separately
         if (typeDirty) result.add(">Unit Type<");
-        if (!name.equals(importName)) result.add(">Unit Name<");
+        if (!name.equals(importName)) result.add(">Name<");
         if (!root.equals(importRoot)) result.add(">Root<");
         return result;
     }
@@ -583,6 +577,8 @@ public class Unit implements TagContainer, Problems {
 
     @Override
     public void addProblem(DisplayableProblem problem) {
+        problem.setPhase(this.phase);
+        problem.setCause(ProblemStackTrace.create());
         this.problems.add(problem);
     }
 

@@ -15,7 +15,7 @@ import static org.lwjgl.opengl.GL11.*;
 
 /**
  * Main renderer for ALO models.
- *
+ * <p>
  * Manages OpenGL initialization, shader setup, camera and the render loop.
  */
 public class ModelRenderer {
@@ -40,8 +40,9 @@ public class ModelRenderer {
     /**
      * Initializes OpenGL context and renderer state.
      *
-     * @param width initial viewport width
+     * @param width  initial viewport width
      * @param height initial viewport height
+     *
      * @throws Exception when shader initialization fails
      */
     public void init(int width, int height) throws Exception {
@@ -68,10 +69,9 @@ public class ModelRenderer {
     }
 
     /**
-     * Loads an ALO model into the renderer.
-     * Existing model resources are cleaned up before loading the new model.
+     * Loads an ALO model into the renderer. Existing model resources are cleaned up before loading the new model.
      *
-     * @param aloFile parsed ALO file
+     * @param aloFile       parsed ALO file
      * @param dataDirectory directory used for texture/material lookup
      */
     public void loadModel(AlamoObjectFile aloFile, File dataDirectory) {
@@ -85,9 +85,8 @@ public class ModelRenderer {
     }
 
     /**
-     * Executes a single frame render pass. The method sets up projection,
-     * view and model matrices and binds per-mesh shaders/uniforms before
-     * issuing draw calls.
+     * Executes a single frame render pass. The method sets up projection, view and model matrices and binds per-mesh
+     * shaders/uniforms before issuing draw calls.
      */
     public void render() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

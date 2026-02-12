@@ -2,44 +2,45 @@ package org.rawedit.unitseditor.hardpoints;
 
 public class Rotator {
 
-	private float rotationX = 0.0f;
-	private float rotationY = 0.0f;
-	private float rotationZ = 0.0f;
+    private double rotationX = 0.0f;
+    private double rotationY = 0.0f;
+    private double rotationZ = 0.0f;
 
-	public Rotator() {}
+    public Rotator() {
+    }
 
-	public Rotator(float x, float y, float z) {
-		this.rotationX = x;
-		this.rotationY = y;
-		this.rotationZ = z;
-	}
+    public Rotator(double x, double y, double z) {
+        this.rotationX = x;
+        this.rotationY = y;
+        this.rotationZ = z;
+    }
 
-	public float getRotationX() {
-		return rotationX;
-	}
+    public double getRotationX() {
+        return rotationX;
+    }
 
-	public void setRotationX(float rotationX) {
-		this.rotationX = rotationX;
-	}
+    public void setRotationX(double rotationX) {
+        this.rotationX = rotationX;
+    }
 
-	public float getRotationY() {
-		return rotationY;
-	}
+    public double getRotationY() {
+        return rotationY;
+    }
 
-	public void setRotationY(float rotationY) {
-		this.rotationY = rotationY;
-	}
+    public void setRotationY(double rotationY) {
+        this.rotationY = rotationY;
+    }
 
-	public float getRotationZ() {
-		return rotationZ;
-	}
+    public double getRotationZ() {
+        return rotationZ;
+    }
 
-	public void setRotationZ(float rotationZ) {
-		this.rotationZ = rotationZ;
-	}
+    public void setRotationZ(double rotationZ) {
+        this.rotationZ = rotationZ;
+    }
 
-	@Override
-	public String toString() {
-		return rotationX + ", " + rotationY + ", " + rotationZ;
-	}
+    @Override
+    public String toString() {
+        return rotationX + ", " + rotationY + ", " + rotationZ;
+    }
 }

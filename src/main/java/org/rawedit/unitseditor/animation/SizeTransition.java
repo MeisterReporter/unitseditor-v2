@@ -44,12 +44,16 @@ public class SizeTransition {
         try {
             timeline = new Timeline(
                     new KeyFrame(Duration.ZERO,
-                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefWidthProperty").invoke(node), fromWidth),
-                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefHeightProperty").invoke(node), fromHeight)
+                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefWidthProperty")
+                                    .invoke(node), fromWidth),
+                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefHeightProperty")
+                                    .invoke(node), fromHeight)
                     ),
                     new KeyFrame(duration,
-                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefWidthProperty").invoke(node), toWidth, interpolator),
-                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefHeightProperty").invoke(node), toHeight, interpolator)
+                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefWidthProperty")
+                                    .invoke(node), toWidth, interpolator),
+                            new KeyValue((WritableValue<? super Double>) node.getClass().getMethod("prefHeightProperty")
+                                    .invoke(node), toHeight, interpolator)
                     )
             );
         } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {

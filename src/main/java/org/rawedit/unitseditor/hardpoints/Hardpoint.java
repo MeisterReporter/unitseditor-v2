@@ -2,9 +2,9 @@ package org.rawedit.unitseditor.hardpoints;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.data.EaWBoolean;
+import org.rawedit.unitseditor.error.ProblemStackTrace;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.error.problems.MissingBonesProblem;
 import org.rawedit.unitseditor.error.problems.ModelDoesNotExistProblem;
@@ -30,18 +30,10 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -56,6 +48,17 @@ public class Hardpoint implements TagContainer, Problems {
     public static final String PHASE_VALIDATION = "validation";
     public static final List<String> TAG_DUPLICATE_EXCEPTIONS = List.of(
             Tags.FIRE_INACCURACY_DISTANCE
+    );
+    public static final List<String> WEAPON_ONLY_TAGS = List.of(
+            Tags.FIRE_BONE_A, Tags.FIRE_BONE_B, Tags.FIRE_CONE_WIDTH, Tags.FIRE_CONE_HEIGHT,
+            Tags.RANDOMIZE_BETWEEN_FIRE_BONES,
+            Tags.FIRE_PROJECTILE_TYPE, Tags.FIRE_MIN_RECHARGE_SECONDS, Tags.FIRE_MAX_RECHARGE_SECONDS,
+            Tags.FIRE_PULSE_COUNT, Tags.FIRE_PULSE_DELAY_SECONDS, Tags.FIRE_RANGE_DISTANCE,
+            Tags.FIRE_SFXEVENT, Tags.FIRE_CATEGORY_RESTRICTIONS, Tags.FIRE_INACCURACY_DISTANCE,
+            Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING,
+            Tags.IS_TURRET, Tags.TURRET_REST_ANGLE, Tags.TURRET_ROTATION_OFFSET, Tags.TURRET_ROTATE_SPEED,
+            Tags.TURRET_ROTATE_EXTENT_DEGREES, Tags.TURRET_ELEVATE_EXTENT_DEGREES,
+            Tags.TURRET_BONE_NAME, Tags.BARREL_BONE_NAME
     );
 
     private static final Logger log = Logger.getClientInstance();
@@ -73,6 +76,12 @@ public class Hardpoint implements TagContainer, Problems {
 
     private String phase = "";
 
+    public Hardpoint(Unit parent, String name) {
+        this(parent);
+        this.name = name;
+        this.importName = null;
+    }
+
     public Hardpoint(Unit parent) {
         this.parent = parent;
         this.problems = new ArrayList<>();
@@ -82,6 +91,8 @@ public class Hardpoint implements TagContainer, Problems {
 
         SettingsManager manager = SettingsManager.getInstance();
         this.settings = manager.getProject(ProjectSettings.class);
+
+        this.importName = null;
     }
 
     // ------------
@@ -98,78 +109,46 @@ public class Hardpoint implements TagContainer, Problems {
 
             boolean updated = false;
             Element root = doc.getDocumentElement();
-            NodeList units = root.getChildNodes();
-
-            for (int i = 0; i < units.getLength(); i++) {
+            NodeList hardpoints = root.getChildNodes();
+            // Update existing hardpoint element
+            for (int i = 0; i < hardpoints.getLength(); i++) {
                 // Find element node
-                Node node = units.item(i);
+                Node node = hardpoints.item(i);
                 if (node.getNodeType() != Node.ELEMENT_NODE) continue;
 
                 // Find correct unit by Name attribute
                 Element hardpointElement = (Element) node;
                 if (!hardpointElement.hasAttribute("Name")) continue;
-                String unitName = hardpointElement.getAttribute("Name");
-                if (!unitName.equals(this.importName)) continue;
+                String hardpointName = hardpointElement.getAttribute("Name");
+                if (!hardpointName.equals(this.importName)) continue;
 
                 // Did the name change?
                 if (!this.importName.equals(name)) {
                     hardpointElement.setAttribute("Name", name);
                 }
 
-                for (int x = 0; x < changes.size(); x++) {
-                    String changedTag = changes.get(x);
-                    Object value = properties.get(changedTag);
-                    if (value == null) continue;
-
-                    Element tagElement = null;
-                    ArrayList<Element> tagElements = new ArrayList<>();
-                    NodeList children = hardpointElement.getChildNodes();
-
-                    for (int j = 0; j < children.getLength(); j++) {
-                        Node child = children.item(j);
-                        if (child.getNodeType() == Node.ELEMENT_NODE &&
-                                child.getNodeName().equalsIgnoreCase(changedTag)) {
-                            if (tagElement == null) tagElement = (Element) child;
-                            tagElements.add((Element) child);
-                        }
-                    }
-
-                    String actualTagName = tagElement != null ? tagElement.getNodeName() :
-                            StringUtil.formatTagSnakeCase(changedTag);
-
-                    if (tagElement == null) {
-                        tagElement = doc.createElement(actualTagName);
-                        hardpointElement.appendChild(tagElement);
-                    }
-
-                    while (tagElement.hasChildNodes()) {
-                        tagElement.removeChild(tagElement.getFirstChild());
-                    }
-
-                    if (requiresObjectParsing(changedTag)) {
-                        exportObject(tagElements, value);
-                    } else {
-                        exportValue(tagElement, value);
-                    }
-                    // Progress Update Callback
-                    if (callback != null) callback.accept(x + 1L, (long) changes.size());
-                }
+                // Update the found element
+                updateHardpointElement(hardpointElement, callback);
 
                 updated = true;
                 break;
             }
+            // If the Hardpoint does not yet exist in the file, add a new element
+            if (!updated) {
+                Element hardpointElement = doc.createElement(StringUtil.formatTagSnakeCase(Tags.HARDPOINT));
+                hardpointElement.setAttribute("Name", name);
+                hardpointElement.appendChild(doc.createTextNode("\n"));
+                root.appendChild(doc.createTextNode("\t"));
+                root.appendChild(hardpointElement);
+                root.appendChild(doc.createTextNode("\n"));
+                updateHardpointElement(hardpointElement, callback);
+                hardpointElement.appendChild(doc.createTextNode("\t"));
+
+                updated = true;
+            }
 
             if (updated) {
-                TransformerFactory transformerFactory = TransformerFactory.newInstance();
-                Transformer transformer = transformerFactory.newTransformer();
-                transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-                try (FileOutputStream fos = new FileOutputStream(file);
-                     OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
-                    // Force write correct XML declaration
-                    writer.write("<?xml version=\"1.0\"?>\n");
-                    // Write Xml to file
-                    transformer.transform(new DOMSource(doc), new StreamResult(writer));
-                }
+                exportDocument(file, doc);
             }
 
             clearChanges();
@@ -177,6 +156,58 @@ public class Hardpoint implements TagContainer, Problems {
         } catch (Exception e) {
             log.error("Failed to update file: " + file.getAbsolutePath());
             log.error(e);
+        }
+    }
+
+    private void updateHardpointElement(Element hardpointElement, BiConsumer<Long, Long> callback) {
+        Document doc = hardpointElement.getOwnerDocument();
+        for (int x = 0; x < changes.size(); x++) {
+            // When exporting consider, that some tags are specific for weapon hardpoints, skip them when
+            // exporting non-weapon systems.
+            if (getType() != null && HardpointTypes.isNoWeapon(getType())
+                    && WEAPON_ONLY_TAGS.contains(changes.get(x).toUpperCase())) {
+                continue;
+            }
+            // Export changes to the element
+            String changedTag = changes.get(x);
+            Object value = properties.get(changedTag);
+            if (value == null) continue;
+
+            Element tagElement = null;
+            ArrayList<Element> tagElements = new ArrayList<>();
+            NodeList children = hardpointElement.getChildNodes();
+
+            for (int j = 0; j < children.getLength(); j++) {
+                Node child = children.item(j);
+                if (child.getNodeType() == Node.ELEMENT_NODE &&
+                        child.getNodeName().equalsIgnoreCase(changedTag)) {
+                    if (tagElement == null) tagElement = (Element) child;
+                    tagElements.add((Element) child);
+                }
+            }
+
+            String actualTagName = tagElement != null ? tagElement.getNodeName() :
+                    StringUtil.formatTagSnakeCase(changedTag);
+
+            if (tagElement == null) {
+                tagElement = doc.createElement(actualTagName);
+                hardpointElement.appendChild(doc.createTextNode("\t\t"));
+                hardpointElement.appendChild(tagElement);
+                hardpointElement.appendChild(doc.createTextNode("\n"));
+                tagElements.add(tagElement);
+            }
+
+            while (tagElement.hasChildNodes()) {
+                tagElement.removeChild(tagElement.getFirstChild());
+            }
+
+            if (requiresObjectParsing(changedTag)) {
+                exportObject(tagElements, value);
+            } else {
+                exportValue(tagElement, value);
+            }
+            // Progress Update Callback
+            if (callback != null) callback.accept(x + 1L, (long) changes.size());
         }
     }
 
@@ -263,9 +294,9 @@ public class Hardpoint implements TagContainer, Problems {
     private Rotator parseRotator(Node root) {
         try {
             String[] parts = root.getTextContent().split(",");
-            float x = Float.parseFloat(parts[0].trim());
-            float y = Float.parseFloat(parts[1].trim());
-            float z = Float.parseFloat(parts[2].trim());
+            double x = Float.parseFloat(parts[0].trim());
+            double y = Float.parseFloat(parts[1].trim());
+            double z = Float.parseFloat(parts[2].trim());
             return new Rotator(x, y, z);
         } catch (Exception e) {
             log.error("Failed to parse Rotator: " + root.getTextContent());
@@ -289,7 +320,7 @@ public class Hardpoint implements TagContainer, Problems {
         try {
             String[] parts = root.getTextContent().split(",");
             String category = parts[0].trim();
-            float value = Float.parseFloat(parts[1].trim());
+            double value = Float.parseFloat(parts[1].trim());
             Inaccuracy inaccuracy = new Inaccuracy(category, value);
             if (inaccuracy.getCategory().getCategory() != -1) {
                 ArrayList<Inaccuracy> inaccuracies = getOrCreateInaccuracies();
@@ -375,7 +406,7 @@ public class Hardpoint implements TagContainer, Problems {
     // Damage Calculation --
     // ---------------------
 
-    public void recalculateDamagePerSecond(float seconds) {
+    public void recalculateDamagePerSecond(double seconds) {
         if (seconds > 0) {
             log.debug("Trying to set Damage per " + seconds + " sec with name " + name);
             Damage dmg = getFireProjectile().getDamage();
@@ -396,9 +427,10 @@ public class Hardpoint implements TagContainer, Problems {
 
     private void checkTagChanged(String tagName, Object value) {
         // Remove tag from changes first to avoid duplicates
-        this.changes.remove(tagName);
+        boolean wasTagChanged = this.changes.remove(tagName);
         // Check if the tag exists in properties and if the value is different
-        if (this.properties.containsKey(tagName) && !equalObjects(this.properties.get(tagName), value)) {
+        if (this.properties.containsKey(tagName)
+                && (wasTagChanged || !equalObjects(this.properties.get(tagName), value))) {
             this.changes.add(tagName);
             notifyListeners(true);
         }
@@ -718,7 +750,7 @@ public class Hardpoint implements TagContainer, Problems {
         return list;
     }
 
-    public void setFireInaccuracies(ArrayList<Inaccuracy> fireInaccuracies) {
+    public void setFireInaccuracies(List<Inaccuracy> fireInaccuracies) {
         setTag(Tags.FIRE_INACCURACY_DISTANCE, fireInaccuracies);
     }
 
@@ -745,6 +777,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setTargetable(boolean isTargetable) {
         EaWBoolean value = getTag(Tags.IS_TARGETABLE, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.YES_NO);
         value.set(isTargetable);
         setTag(Tags.IS_TARGETABLE, value);
     }
@@ -756,6 +789,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setDestroyable(boolean isDestroyable) {
         EaWBoolean value = getTag(Tags.IS_DESTROYABLE, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.YES_NO);
         value.set(isDestroyable);
         setTag(Tags.IS_DESTROYABLE, value);
     }
@@ -767,6 +801,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setTurret(boolean isTurret) {
         EaWBoolean value = getTag(Tags.IS_TURRET, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.YES_NO);
         value.set(isTurret);
         setTag(Tags.IS_TURRET, value);
     }
@@ -778,6 +813,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setRandomizeFireBones(boolean randomizeFireBones) {
         EaWBoolean value = getTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.YES_NO);
         value.set(randomizeFireBones);
         setTag(Tags.RANDOMIZE_BETWEEN_FIRE_BONES, value);
     }
@@ -789,6 +825,7 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setOpportunityTargeting(boolean opportunityTargeting) {
         EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.TRUE_FALSE);
         value.set(opportunityTargeting);
         setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_TARGETING, value);
     }
@@ -800,110 +837,111 @@ public class Hardpoint implements TagContainer, Problems {
 
     public void setOpportunityIdle(boolean opportunityIdle) {
         EaWBoolean value = getTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, EaWBoolean.class);
+        if (value == null) value = new EaWBoolean(false, EaWBoolean.Variant.TRUE_FALSE);
         value.set(opportunityIdle);
         setTag(Tags.ALLOW_OPPORTUNITY_FIRE_WHEN_IDLE, value);
     }
 
-    public float getHealth() {
+    public double getHealth() {
         Number value = getTag(Tags.HEALTH, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setHealth(float health) {
+    public void setHealth(double health) {
         setTag(Tags.HEALTH, health);
     }
 
-    public float getConeWidth() {
+    public double getConeWidth() {
         Number value = getTag(Tags.FIRE_CONE_WIDTH, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setConeWidth(float coneWidth) {
+    public void setConeWidth(double coneWidth) {
         setTag(Tags.FIRE_CONE_WIDTH, coneWidth);
     }
 
-    public float getConeHeight() {
+    public double getConeHeight() {
         Number value = getTag(Tags.FIRE_CONE_HEIGHT, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setConeHeight(float coneHeight) {
+    public void setConeHeight(double coneHeight) {
         setTag(Tags.FIRE_CONE_HEIGHT, coneHeight);
     }
 
-    public float getMinRechargeSeconds() {
+    public double getMinRechargeSeconds() {
         Number value = getTag(Tags.FIRE_MIN_RECHARGE_SECONDS, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setMinRechargeSeconds(float minRechargeSeconds) {
+    public void setMinRechargeSeconds(double minRechargeSeconds) {
         setTag(Tags.FIRE_MIN_RECHARGE_SECONDS, minRechargeSeconds);
         if (getFireProjectile() != null) {
             recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
-    public float getMaxRechargeSeconds() {
+    public double getMaxRechargeSeconds() {
         Number value = getTag(Tags.FIRE_MAX_RECHARGE_SECONDS, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setMaxRechargeSeconds(float maxRechargeSeconds) {
+    public void setMaxRechargeSeconds(double maxRechargeSeconds) {
         setTag(Tags.FIRE_MAX_RECHARGE_SECONDS, maxRechargeSeconds);
         if (getFireProjectile() != null) {
             recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
-    public float getFireDelay() {
+    public double getFireDelay() {
         Number value = getTag(Tags.FIRE_PULSE_DELAY_SECONDS, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
     public String getEngineParticlesBone() {
         return getTag(Tags.ENGINE_PARTICLES, String.class);
     }
 
-    public void setFireDelay(float fireDelay) {
+    public void setFireDelay(double fireDelay) {
         setTag(Tags.FIRE_PULSE_DELAY_SECONDS, fireDelay);
         if (getFireProjectile() != null) {
             recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
-    public float getFireRange() {
+    public double getFireRange() {
         Number value = getTag(Tags.FIRE_RANGE_DISTANCE, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setFireRange(float fireRange) {
+    public void setFireRange(double fireRange) {
         setTag(Tags.FIRE_RANGE_DISTANCE, fireRange);
     }
 
-    public float getRotateSpeed() {
+    public double getRotateSpeed() {
         Number value = getTag(Tags.TURRET_ROTATE_SPEED, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setRotateSpeed(float rotateSpeed) {
+    public void setRotateSpeed(double rotateSpeed) {
         setTag(Tags.TURRET_ROTATE_SPEED, rotateSpeed);
     }
 
-    public float getRotateExtentDegrees() {
+    public double getRotateExtentDegrees() {
         Number value = getTag(Tags.TURRET_ROTATE_EXTENT_DEGREES, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setRotateExtentDegrees(float rotateExtentDegrees) {
+    public void setRotateExtentDegrees(double rotateExtentDegrees) {
         setTag(Tags.TURRET_ROTATE_EXTENT_DEGREES, rotateExtentDegrees);
     }
 
-    public float getElevateExtentDegrees() {
+    public double getElevateExtentDegrees() {
         Number value = getTag(Tags.TURRET_ELEVATE_EXTENT_DEGREES, Number.class);
-        return value != null ? value.floatValue() : EMPTY;
+        return value != null ? value.doubleValue() : EMPTY;
     }
 
-    public void setElevateExtentDegrees(float elevateExtentDegrees) {
+    public void setElevateExtentDegrees(double elevateExtentDegrees) {
         setTag(Tags.TURRET_ELEVATE_EXTENT_DEGREES, elevateExtentDegrees);
     }
 
@@ -941,8 +979,8 @@ public class Hardpoint implements TagContainer, Problems {
 
     @Override
     public void addProblem(DisplayableProblem problem) {
-        problem.setCause(this);
         problem.setPhase(phase);
+        problem.setCause(ProblemStackTrace.create());
         this.problems.add(problem);
     }
 
@@ -956,6 +994,13 @@ public class Hardpoint implements TagContainer, Problems {
 
     public boolean hasChanges() {
         return !changes.isEmpty() || !this.name.equals(importName);
+    }
+
+    public List<String> getChanges() {
+        ArrayList<String> result = new ArrayList<>(changes);
+        // Special cases for type and name changes, as they are not stored in the changes list but tracked separately
+        if (!name.equals(importName)) result.add(">Name<");
+        return result;
     }
 
     public void clearChanges() {
@@ -974,6 +1019,10 @@ public class Hardpoint implements TagContainer, Problems {
 
     private void clearValidationProblems() {
         problems.removeAll(problems.stream().filter(p -> p.getPhase().equals(PHASE_VALIDATION)).toList());
+    }
+
+    public String getImportName() {
+        return importName;
     }
 
     @Override

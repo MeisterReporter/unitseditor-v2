@@ -71,7 +71,8 @@ public class DocumentationSource {
                     cleanedText.setLength(cleanedText.length() - 1);
                 text = cleanedText.toString();
                 // Add Entry
-                out.add(new DocumentationEntry(caseSensitive ? forAttr : forAttr.toLowerCase(), type, text, xmlFile, -1, caseSensitive));
+                out.add(new DocumentationEntry(caseSensitive ? forAttr : forAttr.toLowerCase(), type, text, xmlFile, -1,
+                        caseSensitive));
             }
         } catch (Exception ex) {
             log.error(ex);

@@ -2,9 +2,8 @@ package org.rawedit.unitseditor.petroglyph.files.alamo.renderer.point;
 
 /**
  * Simple 3D point used by small geometry helpers.
- *
- * This class is intentionally minimal and may be expanded with vector
- * operations if required.
+ * <p>
+ * This class is intentionally minimal and may be expanded with vector operations if required.
  */
 public class MyPoint {
 

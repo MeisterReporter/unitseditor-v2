@@ -18,11 +18,11 @@ import static org.lwjgl.opengl.GL46.GL_MAX_TEXTURE_MAX_ANISOTROPY;
 import static org.lwjgl.opengl.GL46.GL_TEXTURE_MAX_ANISOTROPY;
 
 /**
- * Loads DDS (DirectDraw Surface) textures, handling common compressed formats
- * (DXT1/3/5) and several uncompressed pixel formats.
- *
- * The loader reads the DDS header, determines whether the texture is
- * compressed and uploads mipmaps and texture data to OpenGL accordingly.
+ * Loads DDS (DirectDraw Surface) textures, handling common compressed formats (DXT1/3/5) and several uncompressed pixel
+ * formats.
+ * <p>
+ * The loader reads the DDS header, determines whether the texture is compressed and uploads mipmaps and texture data to
+ * OpenGL accordingly.
  */
 public class DDSLoader {
 
@@ -158,8 +158,8 @@ public class DDSLoader {
     }
 
     /**
-     * Loads uncompressed DDS formats (various RGB/RGBA/BGRA/BGR and 16-bit
-     * formats). Uploads mipmaps if present or generates them otherwise.
+     * Loads uncompressed DDS formats (various RGB/RGBA/BGRA/BGR and 16-bit formats). Uploads mipmaps if present or
+     * generates them otherwise.
      */
     private static void loadUncompressedDDS(ByteBuffer buffer, int width, int height,
                                             int mipmapCount, int pfFlags, int rgbBitCount,

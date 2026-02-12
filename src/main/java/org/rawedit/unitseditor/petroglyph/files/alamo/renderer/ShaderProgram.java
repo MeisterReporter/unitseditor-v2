@@ -14,10 +14,9 @@ import static org.lwjgl.opengl.GL20.*;
 
 /**
  * Small wrapper around OpenGL shader program creation and uniform setting.
- *
- * This class compiles vertex and fragment shader sources from classpath
- * resources, links them into a program and exposes convenience methods for
- * setting commonly-used uniform types (matrices, vectors, floats, ints).
+ * <p>
+ * This class compiles vertex and fragment shader sources from classpath resources, links them into a program and
+ * exposes convenience methods for setting commonly-used uniform types (matrices, vectors, floats, ints).
  */
 public class ShaderProgram {
 
@@ -49,7 +48,9 @@ public class ShaderProgram {
         glCompileShader(shaderId);
 
         if (glGetShaderi(shaderId, GL_COMPILE_STATUS) == 0) {
-            throw new Exception("Error compiling Shader code (%s): ".formatted(path.toString()) + glGetShaderInfoLog(shaderId, 1024));
+            throw new Exception(
+                    "Error compiling Shader code (%s): ".formatted(path.toString()) + glGetShaderInfoLog(shaderId,
+                            1024));
         }
 
         glAttachShader(programId, shaderId);

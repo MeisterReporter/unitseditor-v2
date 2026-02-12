@@ -6,6 +6,16 @@ import org.rawedit.unitseditor.util.ArrayUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 public interface TagContainer {
@@ -61,11 +71,28 @@ public interface TagContainer {
         Document doc = element.getOwnerDocument();
         // Export list types
         if (value instanceof SeparatedList<?> list) {
-            boolean linebreak = list.size() > 5;
-            element.appendChild(doc.createTextNode(String.join(
-                    list.getDelimiter() + (linebreak ? "\n" : ""),
-                    list.stream().map(Object::toString).toList())
-            ));
+            // Break medium-sized lists into lines
+            boolean linebreak = list.size() > 5 && list.size() < 200;
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < list.size(); i++) {
+                Object obj = list.get(i);
+                // Formatting for first element
+                if (linebreak && i == 0) builder.append("\n").append("\t\t\t");
+                builder.append(obj.toString());
+                // Add delimiter for every element except the last
+                if (i < list.size() - 1) {
+                    builder.append(list.getDelimiter());
+                    // Formatting for any element in the list.
+                    // Any lists sits three indent levels deep, so three tabs are used for formatting.
+                    if (linebreak) {
+                        builder.append("\n").append("\t\t\t");
+                    }
+                } else if (linebreak) {
+                    // Last element has only 2 tabs after it, because then the closing tag comes
+                    builder.append("\n").append("\t\t");
+                }
+            }
+            element.appendChild(doc.createTextNode(builder.toString()));
             return;
         }
 
@@ -91,6 +118,21 @@ public interface TagContainer {
         element.appendChild(doc.createTextNode(value.toString()));
     }
 
+    default void exportDocument(File file, Document doc) throws Exception {
+        TransformerFactory transformerFactory = TransformerFactory.newInstance();
+        Transformer transformer = transformerFactory.newTransformer();
+        transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+        try (FileOutputStream fos = new FileOutputStream(file);
+             OutputStreamWriter writer = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+            // Write to string
+            StringWriter string = new StringWriter();
+            transformer.transform(new DOMSource(doc), new StreamResult(string));
+            writer.write("<?xml version=\"1.0\"?>\n");
+            writer.write(string.toString());
+            writer.flush();
+        }
+    }
+
     default void throwExplicitNumberClasses(Class<?> clazz) {
         if (clazz.equals(Integer.class) || clazz.equals(Long.class) || clazz.equals(Float.class)
                 || clazz.equals(Double.class)) {
@@ -105,7 +147,8 @@ public interface TagContainer {
         if (v1 == null || v2 == null) {
             return false;
         }
-        boolean areNumbers = Number.class.isAssignableFrom(v1.getClass()) && Number.class.isAssignableFrom(v2.getClass());
+        boolean areNumbers = Number.class.isAssignableFrom(v1.getClass()) && Number.class.isAssignableFrom(
+                v2.getClass());
         if (!v1.getClass().equals(v2.getClass()) && !areNumbers) {
             return false;
         }

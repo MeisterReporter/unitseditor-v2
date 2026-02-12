@@ -60,8 +60,8 @@ public final class DocumentationIndex {
     }
 
     /**
-     * Marks the index as initializing.
-     * That means data is not yet complete and validation occurs while filling the index.
+     * Marks the index as initializing. That means data is not yet complete and validation occurs while filling the
+     * index.
      */
     public void init() {
         clear();
