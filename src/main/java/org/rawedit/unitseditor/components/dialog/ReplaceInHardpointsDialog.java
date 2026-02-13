@@ -94,6 +94,7 @@ public class ReplaceInHardpointsDialog {
 
     private List<HardpointChange> result = null;
 
+    // TODO: Think if it should be converted to a local variable.
     private int type;
     private int[] range;
     private String tag;
@@ -155,7 +156,7 @@ public class ReplaceInHardpointsDialog {
 
         Label advice = new Label();
         advice.setWrapText(true);
-        advice.setText("Select the Tag you want to replace");
+        advice.setText(bundle.getString("replace_hardpoint.advice"));
 
         ComboBox<String> tagSelection = new ComboBox<>();
         tagSelection.getItems().addAll(HardpointData.REPLACEABLE_HARDPOINTS);
@@ -186,7 +187,7 @@ public class ReplaceInHardpointsDialog {
 
         Label description = new Label();
         description.setWrapText(true);
-        description.setText("Select the new Value for '%s'".formatted(tag));
+        description.setText(bundle.getString("replace_hardpoint.instruction").formatted(tag));
         parent.getChildren().add(description);
 
         switch (type) {
@@ -273,8 +274,8 @@ public class ReplaceInHardpointsDialog {
                         indexStart.getValueFactory().setValue(1);
                         indexEnd.getValueFactory().setValue(selectedHardpoints.size());
                         indexContainer.getChildren().addAll(
-                                new Label("Start:"), indexStart,
-                                new Label("End:"), indexEnd
+                                new Label(bundle.getString("replace_hardpoint.index_start")), indexStart,
+                                new Label(bundle.getString("replace_hardpoint.index_end")), indexEnd
                         );
                         parent.getChildren().add(indexContainer);
 
@@ -302,9 +303,9 @@ public class ReplaceInHardpointsDialog {
                 box.setAlignment(Pos.CENTER_LEFT);
                 box.setSpacing(8);
                 Label label = new Label();
-                label.setText("Select an Asset");
+                label.setText(bundle.getString("replace_hardpoint.select_asset"));
                 Button button = new Button();
-                button.setText("Open Asset Chooser");
+                button.setText(bundle.getString("replace_hardpoint.asset_chooser"));
                 button.setOnAction(evt -> {
                     if (tag.equalsIgnoreCase(Tags.MODEL_TO_ATTACH)) {
                         AssetChooser chooser = new AssetChooser(
@@ -324,7 +325,10 @@ public class ReplaceInHardpointsDialog {
                                     return IconManager.getIcon("file.svg", 50);
                                 }
                         );
-                        chooser.showAndWait().ifPresent(file -> value = file);
+                        chooser.showAndWait().ifPresent(file -> {
+                            value = file;
+                            button.setText(file.getName());
+                        });
                     }
                 });
                 box.getChildren().addAll(label, button);
@@ -385,7 +389,7 @@ public class ReplaceInHardpointsDialog {
                     value = new SeparatedList<UnitCategory>(",");
                     Label advice = new Label();
                     advice.setWrapText(true);
-                    advice.setText("Hold down CTRL and select the types to ignore");
+                    advice.setText(bundle.getString("replace_hardpoint.restriction_advice"));
                     List<UnitCategory> restrictions = firstHardpoint.getCategoryRestrictions();
                     ListView<UnitCategory> restrictionView = new ListView<>();
                     restrictionView.getStyleClass().add("no-contrast");
@@ -408,13 +412,15 @@ public class ReplaceInHardpointsDialog {
                     TableView<Inaccuracy> inaccuracyView = new TableView<>();
                     inaccuracyView.setEditable(true);
                     VBox.setVgrow(inaccuracyView, Priority.ALWAYS);
-                    TableColumn<Inaccuracy, String> unitCategory = new TableColumn<>("Unit Category");
+                    TableColumn<Inaccuracy, String> unitCategory =
+                            new TableColumn<>(bundle.getString("replace_hardpoint.inaccuracy_category"));
                     unitCategory.setMinWidth(110);
                     unitCategory.setCellValueFactory(param -> {
                         Inaccuracy deAccuracy = param.getValue();
                         return new ReadOnlyStringWrapper(deAccuracy.getCategory().toString());
                     });
-                    TableColumn<Inaccuracy, Double> inaccuracy = new TableColumn<>("Inaccuracy");
+                    TableColumn<Inaccuracy, Double> inaccuracy =
+                            new TableColumn<>(bundle.getString("replace_hardpoint.inaccuracy_column"));
                     inaccuracy.setMinWidth(150);
                     inaccuracy.setCellFactory(TextFieldTableCell.forTableColumn(new StringConverter<>() {
                         @Override
@@ -456,7 +462,7 @@ public class ReplaceInHardpointsDialog {
         if (parent.getChildren().size() <= 1) {
             Label unknownType = new Label();
             unknownType.setWrapText(true);
-            unknownType.setText("That tag is not supported, please select another.");
+            unknownType.setText(bundle.getString("replace_hardpoint.unsupported"));
             parent.getChildren().add(unknownType);
         }
     }

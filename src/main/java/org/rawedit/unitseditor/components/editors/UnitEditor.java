@@ -1,10 +1,14 @@
 package org.rawedit.unitseditor.components.editors;
 
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.event.ActionEvent;
@@ -85,6 +89,7 @@ import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.GameConstants;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
+import org.rawedit.unitseditor.hardpoints.HardpointData;
 import org.rawedit.unitseditor.hardpoints.HardpointParser;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.Inaccuracy;
@@ -129,6 +134,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+/**
+ * DOCUMENT ME!
+ * <p>
+ * Things to do:
+ * <ul>
+ *     <li>Sidepanel for Damage Calculation</li>
+ * </ul>
+ */
 public class UnitEditor extends HBox implements Editor {
 
     public static final String DAT_NOTIFICATION = "SAVING_DAT_ENTRIES";
@@ -792,7 +805,7 @@ public class UnitEditor extends HBox implements Editor {
         if (editableItems.contains(selectedItem)) {
             ContextMenu menu = new ContextMenu();
 
-            MenuItem renameItem = new MenuItem("Rename");
+            MenuItem renameItem = new MenuItem(bundle.getString("uniteditor.hardpoint.menu.rename"));
             renameItem.setOnAction(evt -> {
                 fileLayout.edit(selectedItem);
             });
@@ -804,7 +817,7 @@ public class UnitEditor extends HBox implements Editor {
                 // ---------
                 // Remove --
                 // ---------
-                MenuItem deleteItem = new MenuItem("Remove");
+                MenuItem deleteItem = new MenuItem(bundle.getString("uniteditor.hardpoint.menu.remove"));
                 deleteItem.setOnAction(evt -> {
                     List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
                     if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
@@ -828,7 +841,10 @@ public class UnitEditor extends HBox implements Editor {
                         loadHardpointsPage(unit);
                     }
                 });
-                MenuItem insertItem = new MenuItem("Insert After");
+                // ---------
+                // Insert --
+                // ---------
+                MenuItem insertItem = new MenuItem(bundle.getString("uniteditor.hardpoint.menu.insert_after"));
                 insertItem.setOnAction(evt -> {
                     List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
                     if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
@@ -838,7 +854,10 @@ public class UnitEditor extends HBox implements Editor {
                         // Update performed by createHardpointDialog after creation
                     }
                 });
-                MenuItem replaceTag = new MenuItem("Replace Tag");
+                // ----------
+                // Replace --
+                // ----------
+                MenuItem replaceTag = new MenuItem(bundle.getString("uniteditor.hardpoint.menu.replace_tag"));
                 replaceTag.setOnAction(evt -> {
                     List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
                     if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
@@ -878,9 +897,26 @@ public class UnitEditor extends HBox implements Editor {
                         });
                     }
                 });
-                MenuItem copyTag = new MenuItem("Copy Tag");
+                // -------
+                // Copy --
+                // -------
+                MenuItem copyTag = new MenuItem(bundle.getString("uniteditor.hardpoint.menu.copy_tag"));
                 copyTag.setOnAction(evt -> {
-                    // TODO:
+                    List<TreeItem<String>> selected = fileLayout.getSelectionModel().getSelectedItems();
+                    if (currentUnitIndex >= 0 && currentUnitIndex < units.size()) {
+                        List<String> hardpointNames = selected.stream().map(TreeItem::getValue).toList();
+                        Unit unit = units.get(currentUnitIndex);
+                        List<Hardpoint> hardpoints = this.hardpoints.get(unit);
+                        List<Hardpoint> selectedHardpoints = hardpoints.stream()
+                                .filter(h -> hardpointNames.contains(h.getName()))
+                                .toList();
+                        boolean success = copyTagInTag(selectedHardpoints);
+                        if (success) {
+                            // Update
+                            updateGUI();
+                            loadHardpointsPage(unit);
+                        }
+                    }
                 });
                 menu.getItems().addAll(deleteItem, insertItem, replaceTag, copyTag);
             }
@@ -1878,6 +1914,64 @@ public class UnitEditor extends HBox implements Editor {
                 saveGUI();
             });
         }
+    }
+
+    private boolean copyTagInTag(List<Hardpoint> selected) {
+        VBox box = new VBox();
+        box.setSpacing(8);
+        Label advice = new Label();
+        advice.setWrapText(true);
+        advice.setText(bundle.getString("uniteditor.copy_tag.advice"));
+        Label error = new Label();
+        error.getStyleClass().add("error-label");
+        error.setWrapText(true);
+        error.setText(bundle.getString("uniteditor.copy_tag.error"));
+        error.setVisible(false);
+        HBox sourceContainer = new HBox();
+        sourceContainer.setSpacing(8);
+        sourceContainer.setAlignment(Pos.CENTER_LEFT);
+        ComboBox<String> source = new ComboBox<>();
+        source.getItems().addAll(HardpointData.COPYABLE_HARDPOINTS);
+        sourceContainer.getChildren().addAll(new Label(bundle.getString("uniteditor.copy_tag.source")), source);
+        HBox targetContainer = new HBox();
+        targetContainer.setSpacing(8);
+        targetContainer.setAlignment(Pos.CENTER_LEFT);
+        ComboBox<String> target = new ComboBox<>();
+        targetContainer.getChildren().addAll(new Label(bundle.getString("uniteditor.copy_tag.target")), target);
+        target.getItems().addAll(HardpointData.COPYABLE_HARDPOINTS);
+        box.getChildren().addAll(advice, error, sourceContainer, targetContainer);
+
+        Alert alert = new DialogBuilder()
+                .setTitle(bundle.getString("uniteditor.copy_tag.title"))
+                .setContent(box)
+                .build();
+        alert.getButtonTypes().addAll(ButtonType.APPLY, ButtonType.CANCEL);
+        final Button applyButton = (Button) alert.getDialogPane().lookupButton(ButtonType.APPLY);
+        ChangeListener<String> listener = (observable, oldValue, newValue) -> {
+            if (source.getSelectionModel().getSelectedItem().equals(target.getSelectionModel().getSelectedItem())) {
+                applyButton.setDisable(true);
+                error.setVisible(true);
+            } else {
+                applyButton.setDisable(false);
+                error.setVisible(false);
+            }
+        };
+        source.getSelectionModel().selectedItemProperty().addListener(listener);
+        target.getSelectionModel().selectedItemProperty().addListener(listener);
+        source.getSelectionModel().selectFirst();
+        target.getSelectionModel().selectFirst();
+        Optional<ButtonType> result = alert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.APPLY) {
+            String sourceTag = source.getSelectionModel().getSelectedItem();
+            String targetTag = target.getSelectionModel().getSelectedItem();
+            for (Hardpoint hardpoint : selected) {
+                Object content = hardpoint.getTag(sourceTag);
+                hardpoint.setTag(targetTag, content);
+                hardpoint.validate(null);
+            }
+            return true;
+        }
+        return false;
     }
 
     // ---------
