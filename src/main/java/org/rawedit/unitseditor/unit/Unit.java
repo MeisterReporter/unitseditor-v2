@@ -6,7 +6,7 @@ import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.interfaces.Problems;
 import org.rawedit.unitseditor.interfaces.TagContainer;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
 import org.rawedit.unitseditor.unit.abilities.Ability;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.DOMUtil;

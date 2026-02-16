@@ -45,7 +45,7 @@ import org.rawedit.unitseditor.hardpoints.HardpointData;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.Inaccuracy;
 import org.rawedit.unitseditor.hardpoints.Rotator;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.unit.UnitCategory;
 import org.rawedit.unitseditor.util.FXUtil;

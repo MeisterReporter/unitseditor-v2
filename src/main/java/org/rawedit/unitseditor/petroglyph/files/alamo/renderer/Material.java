@@ -3,7 +3,7 @@ package org.rawedit.unitseditor.petroglyph.files.alamo.renderer;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.petroglyph.files.alamo.chunk.MaterialInfo;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MaterialInfo;
 
 import java.io.File;
 import java.util.ArrayList;

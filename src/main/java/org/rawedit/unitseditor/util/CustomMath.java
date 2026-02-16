@@ -1,14 +1,32 @@
 package org.rawedit.unitseditor.util;
 
 import org.apache.commons.math3.complex.Quaternion;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.vertice.Vertice;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.vertice.Vertice;
+
+import java.util.Random;
 
 public final class CustomMath {
 
-    /////////////////
-    // Matrix Math //
+    /**
+     * Get a random float with given bounds [origin, bounds) safely. Normally any random generator crashes if the origin
+     * is greater or equal to bounds. This is okay behavior, but in some cases you want to specifically allow the origin
+     * to be greater or equal to the bounds.
+     *
+     * @param random The random source
+     * @param origin The lower bound
+     * @param bounds The upper bound
+     *
+     * @return A random number between [origin, bounds). If origin is greater or equal to bounds the method will return
+     *         origin.
+     */
+    public static float sRndFloat(Random random, float origin, float bounds) {
+        if (origin >= bounds) return origin;
+        return random.nextFloat(origin, bounds);
+    }
 
-    /// //////////////
+    // --------------
+    // Matrix Math --
+    // --------------
 
     public static double[][] multiplyMatrices(double[][] firstMatrix, double[][] secondMatrix) {
         double[][] result = new double[firstMatrix.length][secondMatrix[0].length];

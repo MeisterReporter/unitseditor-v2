@@ -43,7 +43,7 @@ import org.rawedit.unitseditor.components.editors.AlamoObjectViewer;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
 import org.rawedit.unitseditor.util.FXUtil;
 
 import java.util.ArrayList;

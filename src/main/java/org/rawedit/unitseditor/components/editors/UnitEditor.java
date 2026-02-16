@@ -1,14 +1,11 @@
 package org.rawedit.unitseditor.components.editors;
 
 import javafx.application.Platform;
-import javafx.beans.InvalidationListener;
-import javafx.beans.Observable;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.event.ActionEvent;
@@ -98,7 +95,7 @@ import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
@@ -1428,7 +1425,7 @@ public class UnitEditor extends HBox implements Editor {
                             notification.setProgress((double) current / max);
                             notification.setMessage("%d / %d Bytes".formatted(current, max));
                         }));
-                        result = parser.parse(new FileInputStream(modelFile));
+                        result = parser.parseModel(new FileInputStream(modelFile));
                     }
                     Platform.runLater(() -> ProgressNotificationManager.getInstance()
                             .removeNotification(notificationID));

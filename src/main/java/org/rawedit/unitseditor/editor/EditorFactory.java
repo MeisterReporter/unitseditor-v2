@@ -4,17 +4,21 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.tika.Tika;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.editors.AlamoObjectViewer;
+import org.rawedit.unitseditor.components.editors.AlamoParticleEditor;
 import org.rawedit.unitseditor.components.editors.DATEditor;
 import org.rawedit.unitseditor.components.editors.LuaEditor;
 import org.rawedit.unitseditor.components.editors.MTDEditor;
 import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.components.editors.UnitEditor;
 import org.rawedit.unitseditor.components.editors.XMLEditor;
+import org.rawedit.unitseditor.error.problems.WrongAlamoFormatProblem;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.unit.UnitParser;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 
 public final class EditorFactory {
 
@@ -32,7 +36,19 @@ public final class EditorFactory {
         Editor editor;
         if (isBinary) {
             editor = switch (ext.toLowerCase()) {
-                case "alo" -> new AlamoObjectViewer();
+                case "alo" -> {
+                    try {
+                        String header = AlamoParser.getHeader(file);
+                        if (List.of(AlamoParser.SKELETON, AlamoParser.MESH, AlamoParser.LIGHTS,
+                                AlamoParser.OBJECTS_AND_PROXIES).contains(header)) {
+                            yield new AlamoObjectViewer();
+                        } else {
+                            yield new AlamoParticleEditor();
+                        }
+                    } catch (IOException e) {
+                        yield null;
+                    }
+                }
                 case "mtd" -> new MTDEditor();
                 case "dat" -> new DATEditor();
                 default -> null;

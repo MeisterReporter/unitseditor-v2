@@ -15,7 +15,7 @@ import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.interfaces.Problems;
 import org.rawedit.unitseditor.interfaces.TagContainer;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
@@ -511,7 +511,7 @@ public class Hardpoint implements TagContainer, Problems {
                 // If it's a turret we need to check the fire bones in the attached model, not the parent model
                 AlamoParser parser = new AlamoParser();
                 try {
-                    alo = parser.parse(new FileInputStream(FileUtil.findSubFile(Instance.project.data(),
+                    alo = parser.parseModel(new FileInputStream(FileUtil.findSubFile(Instance.project.data(),
                             "Art/Models/%s".formatted(modelToAttach).split("/"))));
                 } catch (FileNotFoundException e) {
                     log.error(e);

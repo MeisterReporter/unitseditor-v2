@@ -16,8 +16,8 @@ import org.rawedit.unitseditor.components.AutocompletionTextField;
 import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
 import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;

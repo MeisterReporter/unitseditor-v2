@@ -29,14 +29,14 @@ import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Framebuffer;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLMesh;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.ModelRenderer;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.GLMesh;
+import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.AlamoRenderer;
 import org.rawedit.unitseditor.settings.Language;
 
 import java.io.File;
@@ -84,7 +84,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     private Thread alamoLoadingThread;
 
     // Rendering
-    private ModelRenderer renderer;
+    private AlamoRenderer renderer;
     private Framebuffer buffer;
     private AnimationTimer renderLoop;
     private CountDownLatch rendererSetup;
@@ -243,7 +243,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
             GLContext.getInstance().makeCurrent();
 
             if (this.renderer == null)
-                this.renderer = new ModelRenderer();
+                this.renderer = new AlamoRenderer();
             this.renderer.init(width, height);
 
             this.buffer = new Framebuffer(width, height);
@@ -321,7 +321,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
             public void handle(long now) {
                 if (now - lastFrameTime >= frameDelay && !isResizing) {
                     renderFrame();
-                    renderer.increaseTime(now - lastFrameTime);
+                    renderer.update((now - lastFrameTime) / 1E9);
                     lastFrameTime = now;
                 }
             }
@@ -396,7 +396,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
                         notification.setMessage("%d / %d Bytes".formatted(cur, max));
                     });
                 });
-                alo = parser.parse(new FileInputStream(this.file));
+                alo = parser.parseModel(new FileInputStream(this.file));
             } catch (FileNotFoundException e) {
                 log.error(e);
             }

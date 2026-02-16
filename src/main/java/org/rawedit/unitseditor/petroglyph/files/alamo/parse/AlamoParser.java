@@ -2,21 +2,39 @@ package org.rawedit.unitseditor.petroglyph.files.alamo.parse;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.math3.complex.Quaternion;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Globals;
-import org.rawedit.unitseditor.petroglyph.files.alamo.chunk.MaterialInfo;
-import org.rawedit.unitseditor.petroglyph.files.alamo.chunk.MeshChunk;
-import org.rawedit.unitseditor.petroglyph.files.alamo.chunk.SubMeshChunk;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.AlamoObjectFile;
-import org.rawedit.unitseditor.petroglyph.files.alamo.file.Bone;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.vertice.Vertice;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MaterialInfo;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MeshChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.SubMeshChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.vertice.Vertice;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.EmitterConnections;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleEmitter;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.BoxPropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.CubePropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.CylinderPropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.EmitterProperties;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.ExactPropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroupSet;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.SpherePropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.ColorTrack;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.FloatTrack;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.InterpolationType;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.Keyframe;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.Track;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.TrackSet;
 import org.rawedit.unitseditor.util.CustomMath;
 
 import java.awt.Component;
 import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -54,6 +72,31 @@ public class AlamoParser {
     public static final String READ_FLOAT_4 = "6110";
 
     public static final String PARTICLE = "0900";
+    private static final int CHUNK_PARTICLE_SYSTEM = 0x00000900;
+    private static final int CHUNK_NAME = 0x00000000;
+    private static final int CHUNK_ID = 0x00000001;
+    private static final int CHUNK_PERSIST = 0x00000002;
+    private static final int CHUNK_EMITTERS = 0x00000800;
+    private static final int CHUNK_EMITTER = 0x00000700;
+    private static final int CHUNK_EMITTER_NAME = 0x00000016;
+    private static final int CHUNK_COLOR_TEXTURE = 0x00000003;
+    private static final int CHUNK_BUMP_DEPTH_TEXTURE = 0x00000045;
+    private static final int CHUNK_PROPERTIES = 0x00000002;
+    private static final int CHUNK_PROPERTY_GROUPS = 0x00000029;
+    private static final int CHUNK_PROPERTY_GROUP = 0x00001100;
+    private static final int CHUNK_PROPERTY_GROUP_DATA = 0x00001101;
+    private static final int CHUNK_TRACKS = 0x00000001;
+    private static final int CHUNK_TRACK_PROPERTIES = 0x00000000;
+    private static final int CHUNK_TRACK_DATA = 0x00000001;
+    private static final int CHUNK_CONNECTIONS = 0x00000036;
+
+    private static final int MINI_FIRST_KEY = 0x02;
+    private static final int MINI_LAST_KEY = 0x03;
+    private static final int MINI_INTERPOLATION = 0x04;
+    private static final int MINI_KEYFRAME_TIME = 0x05;
+    private static final int MINI_KEYFRAME_VALUE = 0x02;
+    private static final int MINI_DEATH_EMITTER = 0x37;
+    private static final int MINI_BIRTH_EMITTER = 0x39;
 
     private static final long PROGRESS_UPDATE_INTERVAL = 65536; // 64KB
     private long lastProgressUpdate = 0;
@@ -94,7 +137,11 @@ public class AlamoParser {
         return byte4String.toString();
     }
 
-    public AlamoObjectFile parse(InputStream in) {
+    // -----------
+    // 3D Model --
+    // -----------
+
+    public AlamoObjectFile parseModel(InputStream in) {
         this.aloFile = new AlamoObjectFile();
         try {
             buffer = IOUtils.toByteArray(in);
@@ -201,7 +248,7 @@ public class AlamoParser {
 
     private String getMeshName() {
         position += 4;
-        long length = getChunkLength("Mesh Name");
+        long length = getChunkLength();
         if (length > 1000) {
             log.warning("High Chance of Parsing Failure detected!!! Length: " + length);
         }
@@ -268,7 +315,7 @@ public class AlamoParser {
 
     private void readMeshData(SubMeshChunk subMesh, boolean hasCollision) {
         position += 4;
-        long meshChunkLength = getChunkLength("Mesh Data");
+        long meshChunkLength = getChunkLength();
         long tempCopyPos = position;
         while (position < (tempCopyPos + meshChunkLength)) {
             try {
@@ -311,7 +358,7 @@ public class AlamoParser {
                     log.debug("Skipping Animation Mapping");
                     position += 4;
                     // Skip Chunk
-                    long chunkLength = getChunkLength("Animation");
+                    long chunkLength = getChunkLength();
                     log.debug("Size " + chunkLength);
                     position += chunkLength;
                 } else if (activeChunk.equals(VERTEX_BUFFER_2)) {
@@ -320,7 +367,7 @@ public class AlamoParser {
                 } else if (activeChunk.equals(COLLISION_BOX_TREE) && hasCollision) {
                     log.debug("Skipping Collision Box Tree");
                     // Skip Chunk
-                    long chunkLength = getChunkLength("Collision");
+                    long chunkLength = getChunkLength();
                     log.debug("Collision Size " + chunkLength + " of Mesh " + subMesh.getName());
                     position += chunkLength;
                 }
@@ -364,7 +411,7 @@ public class AlamoParser {
 
     private void readMaterialInfoChunk(SubMeshChunk subMesh) {
         position += 4;
-        long materialChunkLength = getChunkLength("Material Info");
+        long materialChunkLength = getChunkLength();
         long tempCopyPos = position;
         while (position < (tempCopyPos + materialChunkLength)) {
             // Skip the last few bytes if 4 or less remaining
@@ -599,9 +646,415 @@ public class AlamoParser {
         return result;
     }
 
-    /* BASIC */
+    // -----------
+    // Particle --
+    // -----------
 
-    private long getChunkLength(String origin) {
+    /**
+     * Parses a particle file from an input stream.
+     */
+    public ParticleFile parseParticle(InputStream in) throws IOException {
+        buffer = IOUtils.toByteArray(in);
+        in.close();
+
+        size = buffer.length;
+        if (size == 0) {
+            throw new IOException("Empty particle file");
+        }
+
+        log.debug("Parsing particle file: " + size + " bytes");
+        if (progressListener != null) {
+            progressListener.accept(0L, size);
+        }
+
+        String header = readByteString(4);
+        if (!header.equals(PARTICLE)) {
+            throw new IOException(String.format("Invalid particle file header: %s (expected %s)",
+                    header, PARTICLE));
+        }
+
+        long containerLength = getChunkLength();
+        ParticleFile particleFile = parseParticleSystem();
+
+        if (progressListener != null) {
+            progressListener.accept(size, size);
+        }
+
+        return particleFile;
+    }
+
+    /**
+     * Parses the particle system container.
+     */
+    private ParticleFile parseParticleSystem() throws IOException {
+        ParticleFile file = new ParticleFile();
+
+        while (position < size) {
+            int chunkId = readIntLE();
+
+            switch (chunkId) {
+                case CHUNK_NAME -> file.setName(readStringChunk());
+                case CHUNK_ID -> file.setId(readIntChunk());
+                case CHUNK_PERSIST -> file.setPersist(readByteChunk() != 0);
+                case CHUNK_EMITTERS -> parseEmittersContainer(file);
+                default -> skipChunk();
+            }
+        }
+
+        return file;
+    }
+
+    /**
+     * Parses the emitters container.
+     */
+    private void parseEmittersContainer(ParticleFile file) throws IOException {
+        long containerLength = getChunkLength();
+        long containerEnd = position + containerLength;
+
+        while (position < containerEnd) {
+            int chunkId = readIntLE();
+
+            if (chunkId == CHUNK_EMITTER) {
+                file.addEmitter(parseEmitter());
+            } else {
+                skipChunk();
+            }
+        }
+    }
+
+    /**
+     * Parses a single emitter.
+     */
+    private ParticleEmitter parseEmitter() throws IOException {
+        long emitterLength = getChunkLength();
+        long emitterEnd = position + emitterLength;
+
+        ParticleEmitter emitter = new ParticleEmitter();
+
+        while (position < emitterEnd) {
+            int chunkId = readIntLE();
+
+            switch (chunkId) {
+                case CHUNK_EMITTER_NAME -> emitter.setName(readStringChunk());
+                case CHUNK_COLOR_TEXTURE -> emitter.setColorTexture(readStringChunk());
+                case CHUNK_BUMP_DEPTH_TEXTURE -> emitter.setBumpDepthTexture(readStringChunk());
+                case CHUNK_PROPERTIES -> emitter.setProperties(parseProperties());
+                case CHUNK_PROPERTY_GROUPS -> emitter.setPropertyGroups(parsePropertyGroups());
+                case CHUNK_TRACKS -> emitter.setTracks(parseTracks());
+                case CHUNK_CONNECTIONS -> emitter.setConnections(parseConnections());
+                default -> skipChunk();
+            }
+        }
+
+        return emitter;
+    }
+
+    /**
+     * Parses emitter properties (45+ fields). Properties are stored as mini-chunks: [1 byte ID][1 byte length][data]
+     */
+    private EmitterProperties parseProperties() throws IOException {
+        long propsLength = getChunkLength();
+        long propsEnd = position + propsLength;
+
+        EmitterProperties props = new EmitterProperties();
+
+        while (position < propsEnd) {
+            if (position + 2 > propsEnd) break;
+
+            int miniChunkId = readByte() & 0xFF;
+            int dataLength = readByte() & 0xFF;
+
+            switch (miniChunkId) {
+                case 0x04 -> props.setShader(readIntLE());
+                case 0x05 -> props.setNumAdditionalVertices(readIntLE());
+                case 0x07 -> props.setInBursts(readByte() != 0);
+                case 0x08 -> props.setLinkToSystem(readByte() != 0);
+                case 0x09 -> props.setInwardSpeed(readVector3());
+                case 0x0A -> props.setAcceleration(readVector3());
+                case 0x0B -> props.setOutwardAcceleration(readFloatLE());
+                case 0x0C -> props.setGravity(readFloatLE());
+                case 0x0F -> props.setLifetime(readFloatLE());
+                case 0x10 -> props.setNumTextureElements(readIntLE());
+                case 0x12 -> props.setRandomizedScale(readFloatLE());
+                case 0x13 -> props.setRandomizedLifetime(readFloatLE());
+                case 0x14 -> props.setIndex(readIntLE());
+                case 0x17 -> props.setRandomizedRotation(readFloatLE());
+                case 0x23 -> props.setRotationDirection(readByte());
+                case 0x24 -> props.setInitialDelay(readFloatLE());
+                case 0x25 -> props.setBurstDelay(readFloatLE());
+                case 0x26 -> props.setNumParticlesPerBurst(readIntLE());
+                case 0x27 -> props.setNumBursts(readIntLE());
+                case 0x28 -> props.setEmitterSpeedMult(readFloatLE());
+                case 0x2A -> props.setNumParticlesPerSecond(readIntLE());
+                case 0x2C -> props.setRandomizedColor(readVector4());
+                case 0x2D -> props.setRandomizedIsGrayscale(readByte() != 0);
+                case 0x2E -> props.setNotBillboarded(readByte() != 0);
+                case 0x2F -> props.setGroundInteraction(readIntLE());
+                case 0x30 -> props.setBounciness(readFloatLE());
+                case 0x31 -> props.setAffectedByWind(readByte() != 0);
+                case 0x32 -> props.setFreezeTime(readFloatLE());
+                case 0x33 -> props.setSkipTime(readFloatLE());
+                case 0x34 -> props.setEmitMode(readIntLE());
+                case 0x35 -> props.setObjectSpaceAcceleration(readByte() != 0);
+                case 0x3B -> props.setHeatParticle(readByte() != 0);
+                case 0x3C -> props.setEmitOffset(readFloatLE());
+                case 0x3D -> props.setWeatherParticle(readByte() != 0);
+                case 0x3F -> props.setWeatherCubeSize(readFloatLE());
+                case 0x40 -> props.setWeatherFadeoutDistance(readFloatLE());
+                case 0x41 -> props.setHasTail(readByte() != 0);
+                case 0x42 -> props.setTailSize(readFloatLE());
+                case 0x43 -> props.setUseEmitterSpeedMult(readByte() != 0);
+                case 0x44 -> props.setWindDisturbance(readByte() != 0);
+                case 0x46 -> props.setNoDepthTest(readByte() != 0);
+                case 0x47 -> props.setWeatherCubeDistance(readFloatLE());
+                case 0x48 -> props.setRandomizedRotationDirection(readByte() != 0);
+                default -> {
+                    // Skip unknown property by advancing position by dataLength
+                    position += dataLength;
+                    /*log.warning("Unknown property mini-chunk: 0x%s (%d) length=%s at position %d".formatted(
+                            Integer.toHexString(miniChunkId), miniChunkId,
+                            dataLength,
+                            position - dataLength - 2
+                    ));*/
+                }
+            }
+        }
+
+        return props;
+    }
+
+    /**
+     * Parses property groups (position, initial speed, lifetime).
+     */
+    private PropertyGroupSet parsePropertyGroups() throws IOException {
+        long groupsLength = getChunkLength();
+        long groupsEnd = position + groupsLength;
+
+        PropertyGroupSet groupSet = new PropertyGroupSet();
+        int index = 0;
+
+        while (position < groupsEnd) {
+            int chunkId = readIntLE();
+
+            if (chunkId == CHUNK_PROPERTY_GROUP) {
+                PropertyGroup group = parsePropertyGroup();
+                if (index == 0) groupSet.setInitialSpeed(group);
+                else if (index == 2) groupSet.setPosition(group);
+                index++;
+            } else {
+                skipChunk();
+            }
+        }
+
+        return groupSet;
+    }
+
+    /**
+     * Parses a single property group.
+     */
+    private PropertyGroup parsePropertyGroup() throws IOException {
+        long groupLength = getChunkLength();
+        long groupEnd = position + groupLength;
+
+        PropertyGroup group = null;
+
+        while (position < groupEnd) {
+            int chunkId = readIntLE();
+
+            if (chunkId == CHUNK_PROPERTY_GROUP_DATA) {
+                long dataLength = getChunkLength();
+                int type = readIntLE();
+
+                float minX = readFloatLE();
+                float minY = readFloatLE();
+                float minZ = readFloatLE();
+                float maxX = readFloatLE();
+                float maxY = readFloatLE();
+                float maxZ = readFloatLE();
+                float sideLength = readFloatLE();
+                float sphereRadius = readFloatLE();
+                int sphereEdge = readIntLE();
+                float cylinderRadius = readFloatLE();
+                int cylinderEdge = readIntLE();
+                float cylinderHeight = readFloatLE();
+                float valX = readFloatLE();
+                float valY = readFloatLE();
+                float valZ = readFloatLE();
+
+                group = switch (type) {
+                    case 0 -> new ExactPropertyGroup(new Vector3f(valX, valY, valZ));
+                    case 1 -> new BoxPropertyGroup(
+                            new Vector3f(minX, minY, minZ),
+                            new Vector3f(maxX, maxY, maxZ)
+                    );
+                    case 2 -> new CubePropertyGroup(sideLength);
+                    case 3 -> new SpherePropertyGroup(sphereRadius, sphereEdge != 0);
+                    case 4 -> new CylinderPropertyGroup(cylinderRadius, cylinderHeight, cylinderEdge != 0);
+                    default -> throw new IOException("Unknown property group type: " + type);
+                };
+            } else {
+                skipChunk();
+            }
+        }
+
+        return group;
+    }
+
+    /**
+     * Parses all 7 tracks.
+     */
+    private TrackSet parseTracks() throws IOException {
+        long tracksLength = getChunkLength();
+
+        TrackSet trackSet = new TrackSet();
+
+        for (int index = 0; index < 7; index++) {
+            position += 4; // Skip header
+            Track<?> track = parseTrack(index);
+            switch (index) {
+                case 0 -> trackSet.setRed((ColorTrack) track);
+                case 1 -> trackSet.setGreen((ColorTrack) track);
+                case 2 -> trackSet.setBlue((ColorTrack) track);
+                case 3 -> trackSet.setAlpha((ColorTrack) track);
+                case 4 -> trackSet.setScale((FloatTrack) track);
+                case 5 -> trackSet.setTextureIndex((FloatTrack) track);
+                case 6 -> trackSet.setRotationSpeed((FloatTrack) track);
+            }
+        }
+
+        return trackSet;
+    }
+
+    /**
+     * Parses a single track (color or float).
+     */
+    private Track<?> parseTrack(int trackIndex) throws IOException {
+        long trackLength = getChunkLength();
+
+        boolean isColorTrack = trackIndex < 4;
+        Track<?> track = isColorTrack ? new ColorTrack() : new FloatTrack();
+
+        // First Key
+        position += 2; // Skip mini chunk header and length
+        if (isColorTrack) {
+            ((ColorTrack) track).setFirstKey(readByte() & 0xFF);
+        } else {
+            ((FloatTrack) track).setFirstKey(readFloatLE());
+        }
+        // Last Key
+        position += 2; // Skip mini chunk header and length
+        if (isColorTrack) {
+            ((ColorTrack) track).setLastKey(readByte() & 0xFF);
+        } else {
+            ((FloatTrack) track).setLastKey(readFloatLE());
+        }
+        // Interpolation
+        position += 2; // Skip mini chunk header and length
+        track.setInterpolation(InterpolationType.fromId(readIntLE()));
+
+        // Length Color: 2 + 1 + 2 + 1 + 2 + 4 = 12 bytes
+        // Length Scalar: 2 + 4 + 2 + 4 + 2 + 4 = 18 bytes
+
+        int subChunkId = readIntLE();
+        if (subChunkId == CHUNK_TRACK_DATA) {
+            parseKeyframes(track, isColorTrack);
+        }
+
+        return track;
+    }
+
+    /**
+     * Parses keyframes for a track.
+     */
+    @SuppressWarnings("unchecked")
+    private void parseKeyframes(Track<?> track, boolean isColorTrack) throws IOException {
+        long dataLength = getChunkLength();
+        long dataEnd = position + dataLength;
+
+        while (position < dataEnd) {
+            int miniChunkId = readByte() & 0xFF;
+            int miniLength = getMiniChunkLength();
+
+            float time = 0;
+            Number value = 0;
+
+            if (miniChunkId == MINI_KEYFRAME_TIME) {
+                value = readIntLE();
+                time = readFloatLE();
+            }
+
+            if (isColorTrack) {
+                ((Track<Integer>) track).addKeyframe(new Keyframe<>(time, value.intValue()));
+            } else {
+                ((Track<Float>) track).addKeyframe(new Keyframe<>(time, Float.intBitsToFloat(value.intValue())));
+            }
+        }
+    }
+
+    /**
+     * Parses emitter connections.
+     */
+    private EmitterConnections parseConnections() throws IOException {
+        long connectionsLength = getChunkLength();
+        long connectionsEnd = position + connectionsLength;
+
+        EmitterConnections connections = new EmitterConnections();
+
+        while (position < connectionsEnd) {
+            int miniChunkId = readByte() & 0xFF;
+            int dataLength = getMiniChunkLength();
+
+            switch (miniChunkId) {
+                case MINI_DEATH_EMITTER -> connections.setDeathEmitterIndex(readIntLE());
+                case MINI_BIRTH_EMITTER -> connections.setBirthEmitterIndex(readIntLE());
+                default -> position += dataLength;
+            }
+        }
+
+        return connections;
+    }
+
+    private String readStringChunk() throws IOException {
+        long length = getChunkLength();
+        if (length <= 0) return "";
+        byte[] bytes = readByteArray((int) (length - 1));
+        position += 1; // null terminator
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private int readIntChunk() throws IOException {
+        getChunkLength();
+        return readIntLE();
+    }
+
+    private byte readByteChunk() throws IOException {
+        getChunkLength();
+        return readByte();
+    }
+
+    private Vector3f readVector3() throws IOException {
+        return new Vector3f(readFloatLE(), readFloatLE(), readFloatLE());
+    }
+
+    private Vector4f readVector4() throws IOException {
+        return new Vector4f(readFloatLE(), readFloatLE(), readFloatLE(), readFloatLE());
+    }
+
+    private void skipChunk() {
+        long length = getChunkLength();
+        position += length;
+    }
+
+    // ------------------
+    // Generic Methods --
+    // ------------------
+
+    /**
+     * Gets the length of the chunk, in bytes. Including the 4 chunk length bytes as well.
+     *
+     * @return long
+     */
+    private long getChunkLength() {
         long length = 0;
         try {
             // length = readLongLE();
@@ -615,19 +1068,14 @@ public class AlamoParser {
         return length;
     }
 
-    public static File getFileFromStream(InputStream in) {
-        File tempFile;
+    private int getMiniChunkLength() {
+        int length = 0;
         try {
-            tempFile = File.createTempFile("tempALO", ".alo");
-            tempFile.deleteOnExit();
-            FileOutputStream out = new FileOutputStream(tempFile);
-            IOUtils.copy(in, out);
-            out.close();
-            return tempFile;
-        } catch (Exception e) {
+            length = ByteBuffer.wrap(readByteArray(1, 4)).order(ByteOrder.LITTLE_ENDIAN).getInt();
+        } catch (IOException e) {
             log.error(e);
-            return null;
         }
+        return Math.clamp(length, 0, 255);
     }
 
     public static void print4x4Matrix(double[] matrix) {
@@ -635,6 +1083,16 @@ public class AlamoParser {
         log.debug(matrix[1] + "," + matrix[5] + "," + matrix[9] + ",0");
         log.debug(matrix[2] + "," + matrix[6] + "," + matrix[10] + ",0");
         log.debug(matrix[3] + "," + matrix[7] + "," + matrix[11] + ",1");
+    }
+
+    private void dumpContent(int length) {
+        for (int i = 0; i < length; i += 16) {
+            System.out.printf("%04X: ", i);
+            for (int j = 0; j < 16 && i + j < length; j++) {
+                System.out.printf("%02X ", buffer[(int) position + (i + j)] & 0xFF);
+            }
+            System.out.println();
+        }
     }
 
     /*
