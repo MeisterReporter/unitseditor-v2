@@ -41,7 +41,7 @@ public class AlamoRenderer {
     private Vector3f lightPos = new Vector3f(5.0f, -5.0f, 5.0f).mul(1000);
     // TODO: Make light color configurable
     private Vector3f lightColor = new Vector3f(1.0f, 1.0f, 1.0f);
-    private Vector4f backgroundColor = new Vector4f(0.5f, 0.5f, 0.5f, 1.0f);
+    private Vector4f backgroundColor = new Vector4f(0.1f, 0.1f, 0.1f, 1.0f);
 
     /**
      * Initializes OpenGL context and renderer state.

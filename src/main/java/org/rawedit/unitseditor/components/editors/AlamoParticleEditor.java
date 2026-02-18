@@ -2,18 +2,22 @@ package org.rawedit.unitseditor.components.editors;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
-import org.rawedit.unitseditor.petroglyph.files.alamo.particle.renderer.ParticleDiagnostics;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Framebuffer;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
@@ -35,18 +39,21 @@ public class AlamoParticleEditor extends StackPane implements Editor {
 
     private static final Logger log = Logger.getClientInstance();
 
-    // -------------
-    // Components --
-    // -------------
+    // ─────────────
+    // Components ──
+    // ─────────────
 
     private ResourceBundle bundle;
 
+    @FXML
+    private AnchorPane renderContainer;
+    @FXML
     private ImageView imageView;
     private WritableImage renderTarget;
 
-    // -------------
-    // Attributes --
-    // -------------
+    // ─────────────
+    // Attributes ──
+    // ─────────────
 
     private File file;
 
@@ -82,20 +89,34 @@ public class AlamoParticleEditor extends StackPane implements Editor {
     }
 
     private void initUI() {
+        FXMLLoader loader = new FXMLLoader(
+                getClass().getClassLoader().getResource("org/rawedit/unitseditor/components/particle_editor.fxml")
+        );
         this.bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
                 Language.getLocale(), getClass().getClassLoader());
-        this.imageView = new ImageView();
+        loader.setResources(this.bundle);
+        loader.setController(this);
 
-        imageView.fitWidthProperty().bind(widthProperty());
-        imageView.fitHeightProperty().bind(heightProperty());
+        try {
+            Pane root = loader.load();
+            getChildren().setAll(root.getChildren());
+            getStyleClass().setAll(root.getStyleClass());
+            this.setMinWidth(100);
+            this.setMinHeight(0);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load UnitEditor.fxml", e);
+        }
+
+        imageView.fitWidthProperty().bind(renderContainer.widthProperty());
+        imageView.fitHeightProperty().bind(renderContainer.heightProperty());
 
         getChildren().add(imageView);
         setMinSize(0, 0);
 
         setupMouseControls();
 
-        widthProperty().addListener((obs, oldVal, newVal) -> handleResize());
-        heightProperty().addListener((obs, oldVal, newVal) -> handleResize());
+        renderContainer.widthProperty().addListener((obs, oldVal, newVal) -> handleResize());
+        renderContainer.heightProperty().addListener((obs, oldVal, newVal) -> handleResize());
 
         sceneProperty().addListener((obs, old, newScene) -> {
             if (renderer != null && renderLoop != null) {
@@ -167,11 +188,11 @@ public class AlamoParticleEditor extends StackPane implements Editor {
     }
 
     private void handleResize() {
-        if (getWidth() > 0 && getHeight() > 0) {
+        if (renderContainer.getWidth() > 0 && renderContainer.getHeight() > 0) {
             isResizing = true;
             rendererSetup = new CountDownLatch(1);
-            int newWidth = (int) getWidth();
-            int newHeight = (int) getHeight();
+            int newWidth = (int) renderContainer.getWidth();
+            int newHeight = (int) renderContainer.getHeight();
 
             if (newWidth != width || newHeight != height) {
                 width = newWidth;
@@ -234,9 +255,9 @@ public class AlamoParticleEditor extends StackPane implements Editor {
         });
     }
 
-    // -------------------
-    // Editor Functions --
-    // -------------------
+    // ───────────────────
+    // Editor Functions ──
+    // ───────────────────
 
     @Override
     public void loadFile(File file) {

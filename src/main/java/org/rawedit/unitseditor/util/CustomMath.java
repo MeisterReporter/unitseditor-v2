@@ -24,9 +24,9 @@ public final class CustomMath {
         return random.nextFloat(origin, bounds);
     }
 
-    // --------------
-    // Matrix Math --
-    // --------------
+    // ──────────────
+    // Matrix Math ──
+    // ──────────────
 
     public static double[][] multiplyMatrices(double[][] firstMatrix, double[][] secondMatrix) {
         double[][] result = new double[firstMatrix.length][secondMatrix[0].length];
@@ -88,10 +88,9 @@ public final class CustomMath {
         return nV;
     }
 
-    /////////////////////
-    // Quaternion Math //
-
-    /// //////////////////
+    // ──────────────────
+    // Quaternion Math ──
+    // ──────────────────
 
     public static double[] quaternionToEuler(Quaternion q1) {
         double sqw = q1.getQ0() * q1.getQ0();
@@ -141,6 +140,14 @@ public final class CustomMath {
         return in % max;
     }
 
+    public static double Clamp(double min, double val, double max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    // ─────────────────────
+    // Marked for Removal ──
+    // ─────────────────────
+
     @Deprecated
     public static float ClampRange(float in, float max, float min) {
         if (in > max) {
@@ -151,9 +158,4 @@ public final class CustomMath {
             return in;
         }
     }
-
-    public static double Clamp(double min, double val, double max) {
-        return Math.max(min, Math.min(max, val));
-    }
-
 }
