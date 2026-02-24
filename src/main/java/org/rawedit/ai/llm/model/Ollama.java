@@ -8,6 +8,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.rawedit.ai.agent.CopilotSystemPrompt;
 import org.rawedit.ai.chat.Chat;
 import org.rawedit.ai.chat.ChatMessage;
 import org.rawedit.ai.llm.LanguageModel;
@@ -27,8 +28,8 @@ public class Ollama extends LanguageModel {
     private final String baseUrl;
     private String model;
     private OllamaOptions options;
-    private final StreamCallback streamCallback;
-    private final boolean useStreaming;
+    private StreamCallback streamCallback;
+    private boolean useStreaming;
 
     private Ollama(String baseUrl, String model, OllamaOptions options, Chat chat,
                    StreamCallback streamCallback, boolean useStreaming) {
@@ -112,9 +113,9 @@ public class Ollama extends LanguageModel {
             String responseBody = response.body().string();
 
             // Add messages to chat history
-            addUserMessageToHistory(userInput);
+            if (saveInput) addUserMessageToHistory(userInput);
             String assistantText = getTextFromResponse(responseBody);
-            if (assistantText != null) {
+            if (assistantText != null && saveOutput) {
                 addAssistantMessageToHistory(assistantText);
             }
 
@@ -205,8 +206,8 @@ public class Ollama extends LanguageModel {
             }
 
             // Add messages to chat history
-            addUserMessageToHistory(userInput);
-            if (!fullResponse.isEmpty()) {
+            if (saveInput) addUserMessageToHistory(userInput);
+            if (!fullResponse.isEmpty() && saveOutput) {
                 addAssistantMessageToHistory(fullResponse.toString());
             }
 
@@ -320,6 +321,13 @@ public class Ollama extends LanguageModel {
         this.options = options;
     }
 
+    @Override
+    public void enableStreaming(StreamCallback callback) {
+        if (streamCallback != null) return;
+        this.useStreaming = true;
+        this.streamCallback = callback;
+    }
+
     // ---------
     // Getter --
     // ---------
@@ -327,6 +335,11 @@ public class Ollama extends LanguageModel {
     @Override
     public String getName() {
         return this.model.split(":")[0];
+    }
+
+    @Override
+    public String getSystemPrompt() {
+        return CopilotSystemPrompt.PROMPT;
     }
 
     // ----------------

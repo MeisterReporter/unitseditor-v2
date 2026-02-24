@@ -20,6 +20,7 @@ import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProgramSettings;
@@ -310,6 +311,11 @@ public class ProgramSettingsWindow extends BaseWindow {
 
         settings.save();
         saved = true;
+
+        // Refresh based on Settings
+        if (settings.getBool(ProgramSettings.KEY_ENABLE_AI)) {
+            Instance.loadKnowledgeBase();
+        }
     }
 
     // ---------

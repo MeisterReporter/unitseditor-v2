@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.window;
 
 import javafx.application.Platform;
+import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
@@ -15,7 +16,10 @@ import org.rawedit.unitseditor.util.file.FileWatcher;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 import java.util.Queue;
 
 public class SplashWindow extends BaseWindow {
@@ -45,6 +49,24 @@ public class SplashWindow extends BaseWindow {
                 .getList(ProgramSettings.KEY_RECENT_PROJECTS, String.class);
         lastProject = settingsManager.getGlobal().getString(ProgramSettings.KEY_LAST_OPEN_PROJECT);
         startupComplete = settingsManager.getGlobal().getBool(ProgramSettings.KEY_STARTUP_COMPLETE);
+        // Copy Documentation
+        Path builtinKnowledge = Instance.knowledge.resolve(KnowledgeBase.BUILTIN_CATEGORY);
+        File knowledge = builtinKnowledge.toFile();
+        if (knowledge.exists() && knowledge.listFiles() != null) {
+            for (File file : Objects.requireNonNullElse(knowledge.listFiles(), new File[0])) {
+                boolean b = file.delete();
+                if (!b) log.error("Failed to delete file: %s".formatted(file.getAbsolutePath()));
+            }
+        }
+        log.debug("Cleaned Knowledge Folder");
+        try {
+            FileUtil.extractResource("/org/rawedit/unitseditor/docs/eaw-lua-doc.xml", builtinKnowledge);
+            FileUtil.extractResource("/org/rawedit/unitseditor/docs/eaw-xml-doc.xml", builtinKnowledge);
+            FileUtil.extractResource("/org/rawedit/unitseditor/docs/eaw-xml-experimental.xml", builtinKnowledge);
+        } catch (IOException e) {
+            log.error("Failed to extract knowledge base to " + Instance.knowledge);
+            log.error(e);
+        }
         // Install file watcher if opening a project
         if ((lastProject != null && !lastProject.isEmpty()) || (openPath != null && !openPath.isEmpty())) {
             File projectDir = new File(openPath != null ? openPath : lastProject);

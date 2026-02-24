@@ -14,6 +14,9 @@ public abstract class LanguageModel {
 
     protected boolean useSystemPrompt = true;
 
+    protected boolean saveInput = true;
+    protected boolean saveOutput = true;
+
     public interface Builder<T extends LanguageModel> {
         T build();
     }
@@ -60,5 +63,15 @@ public abstract class LanguageModel {
 
     public void setUseSystemPrompt(boolean useSystemPrompt) {
         this.useSystemPrompt = useSystemPrompt;
+    }
+
+    public abstract void enableStreaming(StreamCallback callback);
+
+    public void setSaveInput(boolean saveInput) {
+        this.saveInput = saveInput;
+    }
+
+    public void setSaveOutput(boolean saveOutput) {
+        this.saveOutput = saveOutput;
     }
 }

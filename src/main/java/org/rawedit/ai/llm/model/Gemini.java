@@ -5,11 +5,14 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.rawedit.ai.agent.CopilotSystemPrompt;
 import org.rawedit.ai.chat.Chat;
 import org.rawedit.ai.chat.ChatMessage;
 import org.rawedit.ai.llm.LanguageModel;
+import org.rawedit.ai.llm.StreamCallback;
 import org.rawedit.logging.Logger;
 
 import java.io.IOException;
@@ -19,8 +22,12 @@ public class Gemini extends LanguageModel {
 
     private static final Logger log = Logger.getClientInstance();
     private static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=%s";
+    private static final String URL_STREAMING = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=%s";
 
     private final String apiKey;
+
+    private StreamCallback streamCallback;
+    private boolean useStreaming;
 
     private Gemini(String apiKey, Chat chat) {
         this.chat = chat;
@@ -48,6 +55,14 @@ public class Gemini extends LanguageModel {
     }
 
     public String query(String userInput) throws IOException {
+        if (useStreaming && streamCallback != null) {
+            return queryStreaming(userInput);
+        } else {
+            return queryNonStreaming(userInput);
+        }
+    }
+
+    private String queryNonStreaming(String userInput) throws IOException {
         // Load API key from config
         if (apiKey.isEmpty()) {
             log.error("Gemini API key not set");
@@ -101,9 +116,9 @@ public class Gemini extends LanguageModel {
                 String responseBody = response.body().string();
 
                 // Add messages to chat history
-                addUserMessageToHistory(userInput);
+                if (saveInput) addUserMessageToHistory(userInput);
                 String assistantText = getTextFromResponse(responseBody);
-                if (assistantText != null) {
+                if (assistantText != null && saveOutput) {
                     addAssistantMessageToHistory(assistantText);
                 }
 
@@ -112,9 +127,151 @@ public class Gemini extends LanguageModel {
         }
     }
 
+    private String queryStreaming(String userInput) throws IOException {
+        if (apiKey.isEmpty()) {
+            log.error("Gemini API key not set");
+            return null;
+        }
+        if (chat == null) {
+            chat = new Chat();
+        }
+
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(300, TimeUnit.SECONDS)
+                .build();
+
+        if (hasSystemPrompt()) {
+            ChatMessage personalityMessage = new ChatMessage();
+            personalityMessage.role = ChatMessage.Role.SYSTEM;
+            personalityMessage.message = getSystemPrompt();
+            chat.messages.addFirst(personalityMessage);
+        }
+        String json = chat.toRequestJson();
+
+        RequestBody body = RequestBody.create(json, MediaType.get("application/json"));
+        Request request = new Request.Builder()
+                .url(URL_STREAMING.formatted(apiKey))
+                .post(body)
+                .build();
+
+        StringBuilder fullResponse = new StringBuilder();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (hasSystemPrompt()) {
+                chat.messages.removeFirst();
+            }
+
+            if (!response.isSuccessful()) {
+                log.error("Gemini streaming request failed with code %d".formatted(response.code()));
+                String errorBody = response.body().string();
+                log.info(errorBody);
+                if (streamCallback != null) {
+                    streamCallback.onError(new IOException("Request failed: " + response.code()));
+                }
+                return errorBody;
+            }
+
+            if (streamCallback != null) {
+                streamCallback.onStart();
+            }
+
+            try (var source = response.body().source()) {
+                while (!source.exhausted()) {
+                    String line = source.readUtf8Line();
+                    if (line == null || !line.startsWith("data: ")) continue;
+
+                    String data = line.substring(6).trim();
+                    if (data.equals("[DONE]")) break;
+
+                    try {
+                        JSONObject chunk = new JSONObject(data);
+                        String token = extractTokenFromChunk(chunk);
+                        if (token != null && !token.isEmpty()) {
+                            fullResponse.append(token);
+                            if (streamCallback != null) {
+                                streamCallback.onToken(token);
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("Error parsing Gemini SSE chunk: " + e.getMessage());
+                        if (streamCallback != null) {
+                            streamCallback.onError(e);
+                        }
+                    }
+                }
+            }
+
+            if (streamCallback != null) {
+                streamCallback.onComplete(fullResponse.toString());
+            }
+
+            // Add messages to chat history
+            if (saveInput) addUserMessageToHistory(userInput);
+            if (!fullResponse.isEmpty() && saveOutput) {
+                addAssistantMessageToHistory(fullResponse.toString());
+            }
+
+            // Return in same shape as non-streaming so getTextFromResponse() works uniformly
+            JSONObject finalResponse = new JSONObject();
+            JSONArray candidates = new JSONArray();
+            JSONObject candidate = new JSONObject();
+            JSONObject content = new JSONObject();
+            JSONArray parts = new JSONArray();
+            JSONObject part = new JSONObject();
+            part.put("text", fullResponse.toString());
+            parts.put(part);
+            content.put("parts", parts);
+            content.put("role", "model");
+            candidate.put("content", content);
+            candidates.put(candidate);
+            finalResponse.put("candidates", candidates);
+
+            return finalResponse.toString();
+        }
+    }
+
+    /**
+     * Extracts the text token from a single Gemini SSE chunk. Gemini SSE chunks use the same structure as non-streaming
+     * candidates.
+     */
+    private String extractTokenFromChunk(JSONObject chunk) {
+        try {
+            JSONArray candidates = chunk.getJSONArray("candidates");
+            if (candidates.isEmpty()) return null;
+            JSONObject content = candidates.getJSONObject(0).getJSONObject("content");
+            JSONArray parts = content.getJSONArray("parts");
+            if (parts.isEmpty()) return null;
+            return parts.getJSONObject(0).optString("text", null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ─────────
+    // Getter ──
+    // ─────────
+
     @Override
     public String getName() {
         return "Gemini";
+    }
+
+    @Override
+    public String getSystemPrompt() {
+        return CopilotSystemPrompt.PROMPT;
+    }
+
+    // ─────────
+    // Setter ──
+    // ─────────
+
+    @Override
+    public void enableStreaming(StreamCallback callback) {
+        if (streamCallback != null) return;
+        this.useStreaming = true;
+        this.streamCallback = callback;
     }
 
     // ----------------

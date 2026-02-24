@@ -23,6 +23,7 @@ public class ProgramSettings extends Settings {
     public static final String KEY_AI_API_KEY = "aiApiKey";
     public static final String KEY_AI_MODEL = "aiModel";
     public static final String KEY_AI_MODEL_VARIANT = "aiModelVariant";
+    public static final String KEY_AI_MAX_TOOL_CALLS = "aiMaxToolCalls";
     public static final String KEY_STARTUP_COMPLETE = "startupComplete";
 
     public ProgramSettings() {
@@ -51,6 +52,7 @@ public class ProgramSettings extends Settings {
         properties.put(KEY_AI_API_KEY, "");
         properties.put(KEY_AI_MODEL, LargeLanguageModels.GEMINI.toString());
         properties.put(KEY_AI_MODEL_VARIANT, LargeLanguageModels.GEMINI.getSubModels().getFirst());
+        properties.put(KEY_AI_MAX_TOOL_CALLS, 10);
         // Completed Startup
         properties.put(KEY_STARTUP_COMPLETE, false);
     }

@@ -7,6 +7,7 @@ import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.settings.UnitEditorSettings;
 import org.rawedit.unitseditor.util.EaWUtils;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -19,7 +20,7 @@ public class Projectile {
 
     public static final int EMPTY = -2;
 
-    private final ProjectSettings settings;
+    private final UnitEditorSettings settings;
 
     private String name = "";
     private String model = "";
@@ -58,7 +59,7 @@ public class Projectile {
     public Damage damage;
 
     public Projectile(Node projectile) {
-        settings = SettingsManager.getInstance().getProject(ProjectSettings.class);
+        settings = SettingsManager.getInstance().getProject(UnitEditorSettings.class);
         if (projectile == null) {
             log.message("No Projectile Found");
             return;
@@ -199,8 +200,8 @@ public class Projectile {
             dmg = blastDamage;
         }
         damage = new Damage(dmg,
-                DATypeData.findModByDamageAndArmor(damageType, settings.getString(ProjectSettings.KEY_CALC_ARMOR)),
-                DATypeData.findModByDamageAndArmor(damageType, settings.getString(ProjectSettings.KEY_CALC_SHIELD))
+                DATypeData.findModByDamageAndArmor(damageType, settings.getString(UnitEditorSettings.KEY_CALC_ARMOR)),
+                DATypeData.findModByDamageAndArmor(damageType, settings.getString(UnitEditorSettings.KEY_CALC_SHIELD))
         );
         damage.setDoesHPDamage(hullDamage);
         damage.setDoesShieldDamage(shieldDamage);
@@ -464,7 +465,7 @@ public class Projectile {
     }
 
     public boolean isExcluded() {
-        List<String> excluded = settings.getList(ProjectSettings.KEY_EXCLUDED_PROJECTILES, String.class);
+        List<String> excluded = settings.getList(UnitEditorSettings.KEY_EXCLUDED_PROJECTILES, String.class);
         if (excluded == null || excluded.isEmpty()) {
             return false;
         }

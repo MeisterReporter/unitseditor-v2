@@ -123,6 +123,12 @@ dependencies {
     // Dom4J
     implementation("org.dom4j:dom4j:2.2.0")
 
+    // AI
+    implementation("ai.djl:api:0.31.1")
+    implementation("ai.djl.huggingface:tokenizers:0.31.0")
+    implementation("ai.djl.onnxruntime:onnxruntime-engine:0.31.0")
+    runtimeOnly("com.microsoft.onnxruntime:onnxruntime:1.19.2")
+
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")

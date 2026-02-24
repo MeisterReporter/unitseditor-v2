@@ -41,6 +41,8 @@ public class LanguageModelFactory {
                 case OLLAMA -> ((Ollama.Builder) builder)
                         .setModel(settings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT))
                         .enableStreaming(streamingCallback)
+                        // TODO: Make Context Size configurable
+                        .setOptions(new Ollama.OllamaOptions().contextSize(16384))
                         .build();
                 default -> builder.build();
             };

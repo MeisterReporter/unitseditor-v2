@@ -40,16 +40,19 @@ public final class FXUtil {
      * size.
      *
      * @param text           The Markdown text to render.
+     * @param useEmojis      Whether to parse emojis in the text. If true, emojis will be rendered as images using
+     *                       Twemoji.
      * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
      *
      * @return The WebView which contains the parsed Markdown text.
      */
-    public static WebView createMarkdownComponent(String text, String... customCssPaths) {
+    public static WebView createMarkdownComponent(String text, boolean useEmojis, String... customCssPaths) {
         WebView webView = new WebView();
+        webView.setMaxWidth(350);
         webView.getEngine().documentProperty().addListener((obs, oldDoc, newDoc) -> {
             new Thread(() -> {
                 try {
-                    Thread.sleep(100);
+                    Thread.sleep(250);
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
@@ -59,16 +62,9 @@ public final class FXUtil {
                             Object result = webView.getEngine().executeScript(
                                     "document.body.offsetHeight"
                             );
-                            Object widthResult = webView.getEngine().executeScript(
-                                    "document.body.offsetWidth"
-                            );
 
                             double height = ((Number) result).doubleValue();
-                            double width = ((Number) widthResult).doubleValue();
 
-                            width = Math.min(width, 350);
-
-                            webView.setPrefWidth(width);
                             webView.setPrefHeight(height);
                         } catch (Exception e) {
                             log.error(e);
@@ -77,7 +73,7 @@ public final class FXUtil {
                 }
             }).start();
         });
-        webView.getEngine().loadContent(renderHtmlFromMarkdown(text, customCssPaths), "text/html");
+        webView.getEngine().loadContent(renderHtmlFromMarkdown(text, useEmojis, customCssPaths), "text/html");
         return webView;
     }
 
@@ -90,6 +86,20 @@ public final class FXUtil {
      * @return The HTML text
      */
     public static String renderHtmlFromMarkdown(String text, String... customCssPaths) {
+        return renderHtmlFromMarkdown(text, false, customCssPaths);
+    }
+
+    /**
+     * Convert Markdown into renderable HTML.
+     *
+     * @param text           The Markdown to render
+     * @param useEmojis      Whether to parse emojis in the text. If true, emojis will be rendered as images using
+     *                       Twemoji.
+     * @param customCssPaths Paths to custom CSS files to style the resulting HTML. Must be resource paths.
+     *
+     * @return The HTML text
+     */
+    public static String renderHtmlFromMarkdown(String text, boolean useEmojis, String... customCssPaths) {
         Parser parser = Parser.builder().build();
         org.commonmark.node.Node document = parser.parse(text);
         HtmlRenderer renderer = HtmlRenderer.builder()
@@ -108,6 +118,17 @@ public final class FXUtil {
             ));
         }
 
+        final String EMOJI_SUPPORT = """
+                <script src="https://cdn.jsdelivr.net/npm/twemoji@latest/dist/twemoji.min.js"></script>
+                <script>
+                    twemoji.parse(document.body, {
+                        folder: 'svg',
+                        ext: '.svg',
+                        className: 'emoji'
+                    });
+                </script>
+                """;
+
         return """
                 <!DOCTYPE html>
                 <html>
@@ -121,7 +142,10 @@ public final class FXUtil {
                     <body>
                         %s
                         <script src="%s"></script>
-                        <script>hljs.highlightAll();</script>
+                        <script>
+                            hljs.highlightAll();
+                        </script>
+                        %s
                     </body>
                 </html>"""
                 .formatted(
@@ -129,7 +153,8 @@ public final class FXUtil {
                         FXMLUtils.loadCSS(DOCUMENTATION_CSS),
                         customCss.toString(),
                         html,
-                        FXMLUtils.loadCSS(HIGHLIGHT_JS)
+                        FXMLUtils.loadCSS(HIGHLIGHT_JS),
+                        useEmojis ? EMOJI_SUPPORT : ""
                 );
     }
 

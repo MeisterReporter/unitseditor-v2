@@ -6,6 +6,7 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.event.ActionEvent;
@@ -25,7 +26,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tab;
@@ -92,6 +95,7 @@ import org.rawedit.unitseditor.hardpoints.HardpointTypes;
 import org.rawedit.unitseditor.hardpoints.Inaccuracy;
 import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
+import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
 import org.rawedit.unitseditor.interfaces.TagContainer;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
@@ -102,12 +106,14 @@ import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.settings.UnitEditorSettings;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitCategory;
 import org.rawedit.unitseditor.unit.UnitParser;
 import org.rawedit.unitseditor.unit.UnitType;
 import org.rawedit.unitseditor.unit.abilities.UnitAbility;
 import org.rawedit.unitseditor.util.CustomMath;
+import org.rawedit.unitseditor.util.FXUtil;
 import org.rawedit.unitseditor.util.ImageUtil;
 import org.rawedit.unitseditor.util.StringUtil;
 import org.rawedit.unitseditor.util.file.FileUtil;
@@ -303,7 +309,7 @@ public class UnitEditor extends HBox implements Editor {
     private final HashMap<String, String> damagePerProjectile = new HashMap<>();
     private final List<Hardpoint> foundHardpoints = new ArrayList<>();
 
-    private ProjectSettings settings;
+    private UnitEditorSettings settings;
 
     private File file;
 
@@ -358,9 +364,8 @@ public class UnitEditor extends HBox implements Editor {
     @SuppressWarnings("unchecked")
     private void initialize() {
         // Load default Settings
-        settings = SettingsManager.getInstance().getProject(ProjectSettings.class);
-        shootTime = settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME);
-        useEnergyDamage = settings.getBool(ProjectSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE);
+        settings = SettingsManager.getInstance().getProject(UnitEditorSettings.class);
+        loadSettings();
         // Init Renderer
         rendererSpeed = new LayerRenderer(100, 100);
         rendererSpeed.setOnFrameCallback(() -> displaySpeedAndTurn.setImage(rendererSpeed.snapshot()));
@@ -726,6 +731,9 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     private void initSidebarItems() {
+        // ────────────────
+        // Changes Panel ──
+        // ────────────────
         ToggleButton infoButton = new ToggleButton();
         infoButton.getStyleClass().add("icon-button");
         infoButton.setStyle("-fx-padding: 4;");
@@ -734,13 +742,13 @@ public class UnitEditor extends HBox implements Editor {
         svgInfo.setFitHeight(16);
         svgInfo.setPath("/org/rawedit/unitseditor/assets/icons/track_changes.svg");
         infoButton.setGraphic(svgInfo);
-        infoButton.setTooltip(new Tooltip("Property Changes"));
+        infoButton.setTooltip(new Tooltip(bundle.getString("uniteditor.sidebar.property_changes")));
 
         VBox boxInfo = new VBox();
         boxInfo.setPadding(new Insets(8));
         boxInfo.setSpacing(8);
-        Label titleInfo = new Label("Changed Properties");
-        titleInfo.getStyleClass().add("section-header");
+        Label titleInfo = new Label(bundle.getString("uniteditor.sidebar.property_changes"));
+        titleInfo.getStyleClass().add("page-header");
         boxInfo.getChildren().add(titleInfo);
         changedPropertiesListView = new ListView<>();
         changedPropertiesListView.setCellFactory(view -> new PropertyChangeListCell<>());
@@ -749,6 +757,10 @@ public class UnitEditor extends HBox implements Editor {
 
         SidebarItem infoItem = new SidebarItem(infoButton, boxInfo, SidebarItem.RIGHT);
         this.items.add(infoItem);
+
+        // ─────────────────
+        // Problems Panel ──
+        // ─────────────────
 
         ToggleButton problemsButton = new ToggleButton();
         problemsButton.getStyleClass().add("icon-button");
@@ -773,13 +785,13 @@ public class UnitEditor extends HBox implements Editor {
         AnchorPane.setRightAnchor(problemsNumberLabel, -5.0);
         graphic.getChildren().add(problemsNumberLabel);
         problemsButton.setGraphic(graphic);
-        problemsButton.setTooltip(new Tooltip("Problems"));
+        problemsButton.setTooltip(new Tooltip(bundle.getString("uniteditor.sidebar.problems")));
 
         VBox boxProblems = new VBox();
         boxProblems.setPadding(new Insets(8));
         boxProblems.setSpacing(8);
-        Label titleProblems = new Label("Problems");
-        titleProblems.getStyleClass().add("section-header");
+        Label titleProblems = new Label(bundle.getString("uniteditor.sidebar.problems"));
+        titleProblems.getStyleClass().add("page-header");
         boxProblems.getChildren().add(titleProblems);
         problemsListView = new ListView<>();
         problemsListView.setCellFactory(view -> new ProblemListCell());
@@ -794,6 +806,186 @@ public class UnitEditor extends HBox implements Editor {
 
         SidebarItem problemsItem = new SidebarItem(problemsButton, boxProblems, SidebarItem.RIGHT);
         this.items.add(problemsItem);
+
+        // ─────────────────
+        // Settings Panel ──
+        // ─────────────────
+        ToggleButton settingsButton = new ToggleButton();
+        settingsButton.getStyleClass().add("icon-button");
+        settingsButton.setStyle("-fx-padding: 4;");
+        SvgImageView svgSettings = new SvgImageView();
+        svgSettings.setFitWidth(16);
+        svgSettings.setFitHeight(16);
+        svgSettings.setPath("/org/rawedit/unitseditor/assets/icons/settings.svg");
+        settingsButton.setGraphic(svgSettings);
+        settingsButton.setTooltip(new Tooltip(bundle.getString("uniteditor.sidebar.settings")));
+
+        VBox settings = new VBox(8);
+        settings.setPadding(new Insets(8));
+        Label labelSettingsTitle = new Label(bundle.getString("uniteditor.sidebar.settings"));
+        labelSettingsTitle.getStyleClass().add("page-header");
+        settings.getChildren().add(labelSettingsTitle);
+        ScrollPane settingsScroll = new ScrollPane();
+        settingsScroll.setFitToWidth(true);
+        VBox.setVgrow(settingsScroll, Priority.ALWAYS);
+        settings.getChildren().add(settingsScroll);
+
+        VBox options = new VBox(8);
+        settingsScroll.setContent(options);
+        Label labelCalculation = new Label(bundle.getString("uniteditor.sidebar.settings.damage_calc"));
+        labelCalculation.getStyleClass().add("section-header");
+
+        HBox shootTimeContainer = new HBox(8);
+        shootTimeContainer.setPadding(new Insets(8));
+        shootTimeContainer.setAlignment(Pos.CENTER_LEFT);
+        Spinner<Double> shootTimeInput = FXUtil.createDoubleSpinner(
+                0, Float.MAX_VALUE,
+                this.shootTime >= 60 ? this.shootTime / 60f : this.shootTime,
+                1
+        );
+        shootTimeInput.setPrefWidth(75);
+        ComboBox<String> shootTimeFormat = new ComboBox<>(FXCollections.observableArrayList(
+                bundle.getString("uniteditor.sidebar.settings.seconds"),
+                bundle.getString("uniteditor.sidebar.settings.minutes")
+        ));
+        shootTimeFormat.getSelectionModel().select(this.shootTime >= 60 ? 1 : 0);
+        shootTimeContainer.getChildren().addAll(
+                new Label(bundle.getString("uniteditor.sidebar.settings.shoot_time")),
+                shootTimeInput,
+                shootTimeFormat
+        );
+        shootTimeInput.getValueFactory().valueProperty().addListener(obs -> {
+            double factor = shootTimeFormat.getSelectionModel().getSelectedIndex() == 0 ? 1 : 60;
+            this.shootTime = (float) (shootTimeInput.getValue() * factor);
+            this.settings.set(UnitEditorSettings.KEY_CALC_SHOOT_TIME, this.shootTime);
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+        shootTimeFormat.valueProperty().addListener(obs -> {
+            double factor = shootTimeFormat.getSelectionModel().getSelectedIndex() == 0 ? 1 : 60;
+            this.shootTime = (float) (shootTimeInput.getValue() * factor);
+            this.settings.set(UnitEditorSettings.KEY_CALC_SHOOT_TIME, this.shootTime);
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+
+        HBox armorTypeContainer = new HBox(8);
+        armorTypeContainer.setPadding(new Insets(8));
+        armorTypeContainer.setAlignment(Pos.CENTER_LEFT);
+        ComboBox<String> armorType = new ComboBox<>(
+                FXCollections.observableArrayList(GameConstants.getDATypeData().getArmor())
+        );
+        armorType.setPrefWidth(150);
+        armorType.getSelectionModel().select(this.settings.getString(UnitEditorSettings.KEY_CALC_ARMOR));
+        armorType.getSelectionModel().selectedItemProperty().addListener(obs -> {
+            this.settings.set(UnitEditorSettings.KEY_CALC_ARMOR, armorType.getSelectionModel().getSelectedItem());
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+        armorTypeContainer.getChildren().addAll(
+                new Label(bundle.getString("uniteditor.sidebar.settings.armor_type")),
+                armorType
+        );
+        HBox shieldTypeContainer = new HBox(8);
+        shieldTypeContainer.setPadding(new Insets(8));
+        shieldTypeContainer.setAlignment(Pos.CENTER_LEFT);
+        ComboBox<String> shieldType = new ComboBox<>(
+                FXCollections.observableArrayList(GameConstants.getDATypeData().getArmor())
+        );
+        shieldType.setPrefWidth(150);
+        shieldType.getSelectionModel().select(this.settings.getString(UnitEditorSettings.KEY_CALC_SHIELD));
+        shieldType.getSelectionModel().selectedItemProperty().addListener(obs -> {
+            this.settings.set(UnitEditorSettings.KEY_CALC_SHIELD, shieldType.getSelectionModel().getSelectedItem());
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+        shieldTypeContainer.getChildren().addAll(
+                new Label(bundle.getString("uniteditor.sidebar.settings.shield_type")),
+                shieldType
+        );
+
+        options.getChildren().addAll(labelCalculation, shootTimeContainer, armorTypeContainer, shieldTypeContainer);
+        options.getChildren().add(new Separator());
+
+        CheckBox legacyMode = new CheckBox(bundle.getString("uniteditor.sidebar.settings.legacy_mode"));
+        legacyMode.setSelected(this.settings.getBool(UnitEditorSettings.KEY_CALC_LEGACY));
+        legacyMode.selectedProperty().addListener(obs -> {
+            this.settings.set(UnitEditorSettings.KEY_CALC_LEGACY, legacyMode.isSelected());
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+        CheckBox energyDamage = new CheckBox(bundle.getString("uniteditor.sidebar.settings.energy_damage"));
+        energyDamage.setSelected(this.settings.getBool(UnitEditorSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE));
+        energyDamage.selectedProperty().addListener(obs -> {
+            this.settings.set(UnitEditorSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE, energyDamage.isSelected());
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+
+        options.getChildren().addAll(legacyMode, energyDamage);
+        options.getChildren().add(new Separator());
+
+        HBox excludedProjectilesHeader = new HBox(8);
+        excludedProjectilesHeader.setPadding(new Insets(8));
+        excludedProjectilesHeader.setAlignment(Pos.CENTER_LEFT);
+        AutocompletionTextField projectileToAdd = new AutocompletionTextField();
+        projectileToAdd.getEntries().addAll(Instance.getProjectileData().getAllProjectileNames());
+        Button addProjectile = new Button("+");
+        Button removeProjectile = new Button("-");
+        excludedProjectilesHeader.getChildren().addAll(projectileToAdd, addProjectile, removeProjectile);
+        ListView<String> excludedProjectilesList = new ListView<>();
+        excludedProjectilesList.setMinHeight(0);
+        excludedProjectilesList.setMinWidth(0);
+        excludedProjectilesList.setPrefHeight(ListView.USE_COMPUTED_SIZE);
+        excludedProjectilesList.getItems().addAll(
+                this.settings.getList(UnitEditorSettings.KEY_EXCLUDED_PROJECTILES, String.class)
+        );
+        addProjectile.setOnAction(evt -> {
+            excludedProjectilesList.getItems().add(projectileToAdd.getText());
+            this.settings.set(UnitEditorSettings.KEY_EXCLUDED_PROJECTILES,
+                    new ArrayList<>(excludedProjectilesList.getItems()));
+            this.settings.save();
+            loadSettings();
+            updateDamageValues();
+        });
+        removeProjectile.setOnAction(evt -> {
+            if (excludedProjectilesList.getSelectionModel().getSelectedItem() != null) {
+                boolean success = excludedProjectilesList.getItems()
+                        .remove(excludedProjectilesList.getSelectionModel().getSelectedItem());
+                if (success) {
+                    this.settings.set(UnitEditorSettings.KEY_EXCLUDED_PROJECTILES,
+                            new ArrayList<>(excludedProjectilesList.getItems()));
+                    this.settings.save();
+                    loadSettings();
+                    updateDamageValues();
+                }
+            }
+        });
+        Label labelExcludedProjectiles = new Label(bundle.getString("uniteditor.sidebar.settings.excluded_projectile"));
+        labelExcludedProjectiles.getStyleClass().add("section-header");
+        Label labelExcludedProjectilesAdvice = new Label(
+                bundle.getString("uniteditor.sidebar.settings.excluded_projectile.advice")
+        );
+        labelExcludedProjectilesAdvice.setWrapText(true);
+        options.getChildren().addAll(
+                labelExcludedProjectiles,
+                labelExcludedProjectilesAdvice,
+                excludedProjectilesHeader,
+                excludedProjectilesList
+        );
+
+        options.widthProperty().addListener((obs, oldVal, newVal) -> {
+            labelExcludedProjectilesAdvice.setPrefWidth(newVal.doubleValue() - 16);
+        });
+
+        SidebarItem settingsItem = new SidebarItem(settingsButton, settings, SidebarItem.RIGHT);
+        this.items.add(settingsItem);
     }
 
     @SuppressWarnings("unchecked")
@@ -1448,6 +1640,7 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     private void updateDamageValues() {
+        if (units == null) return;
         if (damageCalculationTask != null && damageCalculationTask.isRunning()) {
             damageCalculationTask.cancel(true);
         }
@@ -1470,10 +1663,20 @@ public class UnitEditor extends HBox implements Editor {
                     if (hardpoint.getType() != null && !HardpointTypes.isNoWeapon(hardpoint.getType())) {
                         Projectile proj = hardpoint.getFireProjectile();
                         if (proj != null) {
+                            Damage dmg = proj.damage;
+                            if (dmg != null) {
+                                String damageType = proj.getDamageType();
+                                if (damageType == null || damageType.isEmpty()) damageType = Damage.DEFAULT_DAMAGE;
+                                dmg.recalculateMods(
+                                        DATypeData.findModByDamageAndArmor(damageType,
+                                                settings.getString(UnitEditorSettings.KEY_CALC_ARMOR)),
+                                        DATypeData.findModByDamageAndArmor(damageType,
+                                                settings.getString(UnitEditorSettings.KEY_CALC_SHIELD))
+                                );
+                            }
                             if (!proj.isExcluded()) {
                                 // Force Damage Recalculation
                                 hardpoint.recalculateDamagePerSecond(shootTime);
-                                Damage dmg = proj.damage;
                                 if (dmg != null) {
                                     hullDamage = hullDamage + dmg.getHullDamage();
                                     shieldDamage = shieldDamage + dmg.getShieldDamage();
@@ -1581,6 +1784,11 @@ public class UnitEditor extends HBox implements Editor {
         inputTacticalHealth.getValueFactory().setValue(health);
         inputTacticalHealth.setEditable(true);
         inputTacticalHealth.setDisable(health > 0);
+    }
+
+    private void loadSettings() {
+        shootTime = settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME);
+        useEnergyDamage = settings.getBool(UnitEditorSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE);
     }
 
     private void reloadXMLFromFile() {

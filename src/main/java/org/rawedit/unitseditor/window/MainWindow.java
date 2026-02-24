@@ -37,6 +37,8 @@ import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
+import org.rawedit.unitseditor.settings.ProgramSettings;
+import org.rawedit.unitseditor.settings.SettingsManager;
 import org.scenicview.ScenicView;
 
 import java.io.File;
@@ -54,6 +56,8 @@ public class MainWindow extends BaseWindow {
     private static final int DIVIDER_RECALIBRATION_DELAY = 50;
 
     private final HashMap<ToggleButton, SidebarItem> editorSidebarItems = new HashMap<>();
+
+    private final SettingsManager settings = SettingsManager.getInstance();
 
     @FXML
     private VBox root;
@@ -127,6 +131,9 @@ public class MainWindow extends BaseWindow {
         });
         // Initialize Instance
         Instance.loadResources();
+        if (settings.getGlobal().getBool(ProgramSettings.KEY_ENABLE_AI)) {
+            Instance.loadKnowledgeBase();
+        }
         Instance.addOpenEditorListener(this::openEditor);
         Instance.addForceOpenEditorListener(this::forceOpenEditor);
         // Initialize UI

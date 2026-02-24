@@ -19,6 +19,7 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.settings.UnitEditorSettings;
 import org.rawedit.unitseditor.unit.Unit;
 import org.rawedit.unitseditor.unit.UnitCategory;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -67,7 +68,7 @@ public class Hardpoint implements TagContainer, Problems {
     private final HashMap<String, Object> properties;
     public final ArrayList<String> changes;
     private final ArrayList<Consumer<Boolean>> changedCallbacks;
-    private final ProjectSettings settings;
+    private final UnitEditorSettings settings;
 
     private final Unit parent;
     private long parseTime = 0;
@@ -90,7 +91,7 @@ public class Hardpoint implements TagContainer, Problems {
         this.changedCallbacks = new ArrayList<>();
 
         SettingsManager manager = SettingsManager.getInstance();
-        this.settings = manager.getProject(ProjectSettings.class);
+        this.settings = manager.getProject(UnitEditorSettings.class);
 
         this.importName = null;
     }
@@ -257,7 +258,7 @@ public class Hardpoint implements TagContainer, Problems {
         }
 
         if (getFireProjectile() != null) {
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
         this.parseTime = System.currentTimeMillis() - startTime;
     }
@@ -877,7 +878,7 @@ public class Hardpoint implements TagContainer, Problems {
     public void setMinRechargeSeconds(double minRechargeSeconds) {
         setTag(Tags.FIRE_MIN_RECHARGE_SECONDS, minRechargeSeconds);
         if (getFireProjectile() != null) {
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
@@ -889,7 +890,7 @@ public class Hardpoint implements TagContainer, Problems {
     public void setMaxRechargeSeconds(double maxRechargeSeconds) {
         setTag(Tags.FIRE_MAX_RECHARGE_SECONDS, maxRechargeSeconds);
         if (getFireProjectile() != null) {
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
@@ -905,7 +906,7 @@ public class Hardpoint implements TagContainer, Problems {
     public void setFireDelay(double fireDelay) {
         setTag(Tags.FIRE_PULSE_DELAY_SECONDS, fireDelay);
         if (getFireProjectile() != null) {
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
@@ -953,7 +954,7 @@ public class Hardpoint implements TagContainer, Problems {
     public void setFireCount(int fireCount) {
         setTag(Tags.FIRE_PULSE_COUNT, fireCount);
         if (getFireProjectile() != null) {
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 
@@ -964,7 +965,7 @@ public class Hardpoint implements TagContainer, Problems {
     public void setFireProjectile(Projectile projectile) {
         if (projectile != null) {
             setTag(Tags.FIRE_PROJECTILE_TYPE, projectile);
-            recalculateDamagePerSecond(settings.getFloat(ProjectSettings.KEY_CALC_SHOOT_TIME));
+            recalculateDamagePerSecond(settings.getFloat(UnitEditorSettings.KEY_CALC_SHOOT_TIME));
         }
     }
 

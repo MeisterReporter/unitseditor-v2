@@ -1,15 +1,27 @@
 package org.rawedit.unitseditor.util.file;
 
+import org.rawedit.logging.Logger;
+
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class FileUtil {
+
+    private static final Logger log = Logger.getClientInstance();
 
     private FileUtil() {
     }
@@ -79,5 +91,26 @@ public final class FileUtil {
         }
 
         return path.toString();
+    }
+
+    /**
+     * Copies a Jar resource into a directory.
+     *
+     * @param resourcePath classpath file to copy
+     * @param targetDir    destination directory on disk (created if it doesn't exist)
+     */
+    public static void extractResource(String resourcePath, Path targetDir) throws IOException {
+        try (InputStream resourceUrl = FileUtil.class.getResourceAsStream(resourcePath)) {
+            if (resourceUrl == null) {
+                throw new IOException("Resource not found: " + resourcePath);
+            }
+            Files.createDirectories(targetDir);
+            Files.copy(
+                    resourceUrl,
+                    targetDir.resolve(List.of(resourcePath.split("/")).getLast()),
+                    StandardCopyOption.REPLACE_EXISTING
+            );
+            log.debug("Extracted resource: %s to %s".formatted(resourcePath, targetDir));
+        }
     }
 }

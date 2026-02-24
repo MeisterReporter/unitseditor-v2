@@ -1,6 +1,14 @@
 package org.rawedit;
 
-import org.joml.Vector2f;
+import org.rawedit.ai.rag.DocumentChunk;
+import org.rawedit.ai.rag.KnowledgeBase;
+import org.rawedit.ai.rag.SearchResult;
+import org.rawedit.unitseditor.Instance;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Test {
 
@@ -9,6 +17,10 @@ public class Test {
     public static int tilesY = 16;
 
     public static void main(String[] args) {
+        knowledgeBase();
+    }
+
+    private static void uvTest(String[] args) {
         int index = textureIndex;
         int totalTiles = tilesX * tilesY;
         index = Math.clamp(index, 0, totalTiles - 1);
@@ -23,5 +35,70 @@ public class Test {
 
         System.out.println("U " + (tileX * tileWidth * 2048));
         System.out.println("V " + (tileY * tileHeight * 2048));
+    }
+
+    private static final List<Pattern> TOOL_CALL_PATTERNS = List.of(
+            // Canonical: <n>name</n><params>{...}</params>
+            Pattern.compile("<tool_call>\\s*<n>(.*?)</n>\\s*<params>(.*?)</params>\\s*</tool_call>", Pattern.DOTALL),
+            // Freeform: tool_name on its own line, then JSON (what small models often produce)
+            Pattern.compile("<tool_call>\\s*([a-zA-Z_][a-zA-Z0-9_]*)\\s*(\\{.*?\\})\\s*<\\/tool_call>", Pattern.DOTALL),
+            // Full JSON: {"name":"tool","parameters":{...}}
+            Pattern.compile("<tool_call>\\s*([{].*?[}])\\s*</tool_call>", Pattern.DOTALL)
+    );
+
+    private static void toolCallPattern(String[] args) {
+        String responseText = """
+                <tool_call>
+                docs_lookup
+                {"query": "Fire_Bone hardpoint attribute", "max_results": 1}
+                </tool_call>
+                
+                Waiting for the tool result...""";
+
+        for (Pattern pattern : TOOL_CALL_PATTERNS) {
+            Matcher matcher = pattern.matcher(responseText);
+            System.out.println(matcher.find());
+        }
+    }
+
+    private static void knowledgeBase() {
+        try {
+            String query = "Fire_Bone hardpoint attribute";
+            KnowledgeBase base = new KnowledgeBase(
+                    Instance.knowledge,
+                    Instance.knowledgeIndex
+            );
+            base.initialize();
+            List<SearchResult> result = base.search(query, 5);
+            System.out.println("--- RESULTS ---");
+            System.out.println(formatResults(query, result));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static String formatResults(String query, List<SearchResult> results) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("## Documentation: ").append(query).append("\n\n");
+
+        for (int i = 0; i < results.size(); i++) {
+            SearchResult r = results.get(i);
+            DocumentChunk chunk = r.chunk();
+
+            sb.append("### ").append(i + 1).append(". ").append(chunk.title).append("\n");
+            sb.append("*Source: ").append(chunk.sourcePath).append("*\n\n");
+
+            String text = chunk.text;
+            if (text.length() > 1500) {
+                text = text.substring(0, 1500) + "\n... *(truncated)*";
+            }
+            sb.append(text).append("\n\n");
+
+            if (i < results.size() - 1) {
+                sb.append("---\n\n");
+            }
+        }
+
+        return sb.toString();
     }
 }

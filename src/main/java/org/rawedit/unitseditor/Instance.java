@@ -3,6 +3,7 @@ package org.rawedit.unitseditor;
 import javafx.application.Platform;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.tika.Tika;
+import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.data.IdentifierEntry;
 import org.rawedit.unitseditor.data.Project;
@@ -59,6 +60,7 @@ public class Instance {
     private static final String MEGA_TEXTURE_ID = "MEGA_TEXTURE";
     private static final String INDEXING_ID = "INDEXING";
     private static final String INDEX_UPDATE_ID = "INDEX_UPDATE";
+    private static final String LOAD_KNOWLEDGE_BASE = "LOAD_KNOWLEDGE_BASE";
 
     private static final String[] DOCS_XML = {
             "org/rawedit/unitseditor/docs/eaw-xml-doc.xml",
@@ -84,6 +86,8 @@ public class Instance {
     private static final Map<String, List<File>> factionIdentifierEntries = new HashMap<>();
 
     public static final Tika tika = new Tika();
+    public static final Path knowledge = Path.of(System.getProperty("user.home"), ".ue", "copilot", "knowledge");
+    public static final Path knowledgeIndex = Path.of(System.getProperty("user.home"), ".ue", "copilot", "index");
 
     public static Project project;
     public static FileWatcher fileWatcher;
@@ -94,6 +98,7 @@ public class Instance {
     private static GameObjectFiles gameObjectFiles;
     private static DATLanguageCollection datLanguageCollection;
     private static MegaTextureDirectory megaTextureDirectory;
+    private static KnowledgeBase knowledgeBase;
 
     private static EaWLuaParser luaParser = new EaWLuaParser();
 
@@ -562,6 +567,10 @@ public class Instance {
         return luaParser;
     }
 
+    public static KnowledgeBase getKnowledgeBase() {
+        return knowledgeBase;
+    }
+
     // ------------------
     // Loading Methods --
     // ------------------
@@ -757,6 +766,29 @@ public class Instance {
         }, "Index waiting thread");
         waiting.setDaemon(true);
         waiting.start();
+    }
+
+    public static void loadKnowledgeBase() {
+        ProgressNotification notification = ProgressNotificationManager.getInstance()
+                .createNotification(LOAD_KNOWLEDGE_BASE, "Indexing Knowledge...");
+        notification.setIndeterminate(true);
+
+        Thread loadThread = new Thread(() -> {
+            if (knowledgeBase == null)
+                knowledgeBase = new KnowledgeBase(Instance.knowledge, Instance.knowledgeIndex);
+            try {
+                knowledgeBase.initialize();
+            } catch (Exception e) {
+                log.error("Error during knowledge base initialization");
+                log.error(e);
+            }
+            Platform.runLater(() -> {
+                notification.setCompleted(true);
+                ProgressNotificationManager.getInstance().removeNotification(LOAD_KNOWLEDGE_BASE);
+            });
+        });
+        loadThread.setDaemon(true);
+        loadThread.start();
     }
 
     // -----------------
