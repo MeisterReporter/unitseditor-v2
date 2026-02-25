@@ -7,15 +7,20 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -24,14 +29,20 @@ import org.jetbrains.annotations.NotNull;
 import org.rawedit.ai.agent.AgentCallback;
 import org.rawedit.ai.agent.CopilotAgent;
 import org.rawedit.ai.agent.ToolCall;
+import org.rawedit.ai.agent.tools.FileReadTool;
+import org.rawedit.ai.agent.tools.FileSearchTool;
+import org.rawedit.ai.agent.tools.UnitFindTool;
+import org.rawedit.ai.agent.tools.UnitGetAttributeTool;
 import org.rawedit.ai.chat.Chat;
 import org.rawedit.ai.chat.ChatMessage;
 import org.rawedit.ai.chat.ChatStorage;
 import org.rawedit.ai.llm.LanguageModel;
 import org.rawedit.ai.llm.LanguageModelFactory;
 import org.rawedit.ai.agent.tools.DocsLookupTool;
+import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
@@ -39,6 +50,7 @@ import org.rawedit.unitseditor.util.FXUtil;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 
@@ -71,11 +83,11 @@ import java.util.function.Consumer;
  * The component uses JavaFX {@link ObjectProperty} instances to manage state
  * and trigger callbacks for various user actions, allowing for loose coupling
  * between the UI and application logic.</p>
+ * <p>
+ * TODO: Warn User about wrong AI Models (e.g. Mistral, 3B Models)
  *
- * @author Units Editor Team
- * @version 2.0
- * @see StackPane
- * @see ObjectProperty
+ * @author Meister Reporter
+ * @version 2.5
  */
 public class Copilot extends StackPane {
 
@@ -113,8 +125,12 @@ public class Copilot extends StackPane {
     private final ObjectProperty<Consumer<Void>> onAttachFile = new SimpleObjectProperty<>(this,
             "onAttachFile");
 
+    private Runnable onCollapseClicked;
+
     @FXML
     private Label chatNameLabel;
+    @FXML
+    private Label modelName;
     @FXML
     private StackPane contentStackPane;
     @FXML
@@ -136,6 +152,8 @@ public class Copilot extends StackPane {
 
     private final SettingsManager settingsManager = SettingsManager.getInstance();
     private final ChatStorage chatStorage;
+
+    private ResourceBundle bundle;
 
     private Chat currentChat;
     private CopilotAgent agent;
@@ -171,8 +189,9 @@ public class Copilot extends StackPane {
         FXMLLoader loader = new FXMLLoader(
                 getClass().getClassLoader().getResource("org/rawedit/unitseditor/components/copilot.fxml")
         );
-        loader.setResources(ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
-                Language.getLocale(), getClass().getClassLoader()));
+        bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader());
+        loader.setResources(bundle);
         loader.setController(this);
 
         try {
@@ -198,21 +217,32 @@ public class Copilot extends StackPane {
         chatNameLabel.setText(chatName.get());
 
         messageInputArea.setWrapText(true);
+
+        chatSearchField.textProperty().addListener((obs, oldVal, newVal) -> {
+            showChatHistory(newVal);
+        });
     }
 
     /**
      * Updates the large language model instance based on current settings.
      */
     public void updateLargeLanguageModel() {
-
         model = LanguageModelFactory.of(settingsManager.getGlobal());
         agent = new CopilotAgent.Builder(model)
                 .maxToolCalls(settingsManager.getGlobal().getInt(ProgramSettings.KEY_AI_MAX_TOOL_CALLS))
                 .registerTool(new DocsLookupTool(Instance.getKnowledgeBase()))
-                // .registerTool(new FileReadTool(projectRoot))   // add later
-                // .registerTool(new FileSearchTool(projectRoot))
-                // .registerTool(new DocsLookupTool(docsIndex))
+                .registerTool(new FileReadTool(Instance.project.data().toPath()))
+                .registerTool(new FileSearchTool(Instance.project.data().toPath()))
+                .registerTool(new UnitFindTool(Instance.project.data().toPath()))
+                .registerTool(new UnitGetAttributeTool(Instance.project.data().toPath()))
                 .build();
+
+        modelName.setText(model.getName());
+    }
+
+    public void onCollapse() {
+        if (onCollapseClicked != null)
+            onCollapseClicked.run();
     }
 
     // ---------------
@@ -225,6 +255,10 @@ public class Copilot extends StackPane {
      * <p>This method hides the active chat view and makes the history view visible.</p>
      */
     public void showChatHistory() {
+        showChatHistory("");
+    }
+
+    public void showChatHistory(String searchQuery) {
         chatViewPane.setVisible(false);
         chatViewPane.setManaged(false);
         chatHistoryPane.setVisible(true);
@@ -237,10 +271,11 @@ public class Copilot extends StackPane {
         // Show existing chat history from storage
         clearChatHistory();
         for (Chat chat : chatStorage.getChats()) {
-            this.addChatHistoryItem(chat);
+            if (searchQuery.isEmpty() || chat.name.contains(searchQuery))
+                this.addChatHistoryItem(chat);
         }
 
-        chatNameLabel.setText("History");
+        setChatName(bundle.getString("copilot.history"));
     }
 
     /**
@@ -265,7 +300,7 @@ public class Copilot extends StackPane {
                         addReceivedMessage("Copilot", message.message, "");
                     } else {
                         for (ToolCall call : toolCalls) {
-                            String statusMsg = getToolStatusMessage(call.toolName);
+                            String statusMsg = agent.getToolStatusMessage(call.toolName);
                             addReceivedMessage("Copilot", statusMsg, "");
                         }
                     }
@@ -285,7 +320,7 @@ public class Copilot extends StackPane {
      */
     public void addChatHistoryItem(Chat chat) {
         VBox chatItem = createChatHistoryItem(chat.name,
-                chat.messages.isEmpty() ? "..." : chat.messages.getLast().message);
+                chat.messages.isEmpty() ? "..." : chat.messages.getLast().message, chat);
         chatItem.setOnMouseClicked(evt -> Platform.runLater(() -> showChatView(chat)));
         chatHistoryContainer.getChildren().add(chatItem);
     }
@@ -313,7 +348,7 @@ public class Copilot extends StackPane {
      *
      * @return a styled VBox component representing the chat history item
      */
-    private VBox createChatHistoryItem(@NotNull String chatName, @NotNull String lastMessage) {
+    private VBox createChatHistoryItem(@NotNull String chatName, @NotNull String lastMessage, Chat chat) {
         VBox chatItem = new VBox();
         chatItem.setSpacing(4);
         chatItem.setPadding(new Insets(8, 10, 8, 10));
@@ -326,7 +361,55 @@ public class Copilot extends StackPane {
 
         Label nameLabel = new Label(chatName);
         nameLabel.setStyle("-fx-text-fill: -color-text-primary;");
-        headerBox.getChildren().add(nameLabel);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button deleteButton = new Button();
+        deleteButton.getStyleClass().add("icon-button");
+        deleteButton.setTooltip(new Tooltip(bundle.getString("copilot.delete_chat")));
+        SvgImageView deleteIcon = new SvgImageView();
+        deleteIcon.setPath("/org/rawedit/unitseditor/assets/icons/delete.svg");
+        deleteIcon.setFitWidth(20);
+        deleteIcon.setFitHeight(20);
+        deleteButton.setGraphic(deleteIcon);
+        deleteButton.setOnAction(event -> {
+            boolean b = chatStorage.removeChat(chat);
+            if (!b) log.error("Failed to delete %s".formatted(chatName));
+            chatStorage.save();
+        });
+
+        Button renameButton = new Button();
+        renameButton.getStyleClass().add("icon-button");
+        renameButton.setTooltip(new Tooltip(bundle.getString("copilot.rename_chat")));
+        SvgImageView renameIcon = new SvgImageView();
+        renameIcon.setPath("/org/rawedit/unitseditor/assets/icons/border_color.svg");
+        renameIcon.setFitWidth(20);
+        renameIcon.setFitHeight(20);
+        renameButton.setGraphic(renameIcon);
+        renameButton.setOnAction(event -> {
+            HBox renameBox = new HBox();
+            TextField nameField = new TextField();
+            HBox.setHgrow(nameField, Priority.ALWAYS);
+            renameBox.setAlignment(Pos.CENTER_LEFT);
+            renameBox.getChildren().add(nameField);
+            Alert alert = new DialogBuilder()
+                    .setTitle(bundle.getString("copilot.rename_chat"))
+                    .setHeaderText(bundle.getString("copilot.rename_chat.description"))
+                    .setContent(renameBox)
+                    .build();
+            alert.setWidth(350);
+            alert.getButtonTypes().addAll(ButtonType.APPLY, ButtonType.CANCEL);
+            alert.showAndWait().ifPresent(result -> {
+                if (result == ButtonType.APPLY) {
+                    String newName = nameField.getText();
+                    chat.name = newName;
+                    chatStorage.save();
+                    nameLabel.setText(newName);
+                }
+            });
+        });
+        headerBox.getChildren().addAll(nameLabel, spacer, renameButton, deleteButton);
 
         String msg = lastMessage.length() > 50 ? lastMessage.substring(0, 50) + "..." : lastMessage;
         WebView messageView = FXUtil.createMarkdownComponent(msg, true);
@@ -696,7 +779,10 @@ public class Copilot extends StackPane {
         // Add Sent message
         addSentMessage(message, "");
         // Add Loading message
-        addReceivedLoadingMessage("Copilot", "**%s** is loading...".formatted(model.getName()));
+        addReceivedLoadingMessage(
+                "Copilot",
+                bundle.getString("copilot.model_loading").formatted(model.getName())
+        );
 
         ChatMessage cm = new ChatMessage();
         cm.role = ChatMessage.Role.USER;
@@ -872,6 +958,10 @@ public class Copilot extends StackPane {
         return chatSearchField;
     }
 
+    public void setOnCollapseClicked(Runnable handler) {
+        onCollapseClicked = handler;
+    }
+
     // ──────────────────────────
     // Internal Agent Callback ──
     // ──────────────────────────
@@ -884,7 +974,10 @@ public class Copilot extends StackPane {
             if (intermediateMessage == null || intermediateMessage.isEmpty()) {
                 Platform.runLater(() -> {
                     messagesContainer.getChildren().removeLast();
-                    addReceivedLoadingMessage("Copilot", "**%s** is thinking...".formatted(model.getName()));
+                    addReceivedLoadingMessage(
+                            "Copilot",
+                            bundle.getString("copilot.model_thinking").formatted(model.getName())
+                    );
                 });
             }
             intermediateMessage = "...";
@@ -908,7 +1001,7 @@ public class Copilot extends StackPane {
 
         @Override
         public void onToolCall(ToolCall call) {
-            String statusMsg = getToolStatusMessage(call.toolName);
+            String statusMsg = agent.getToolStatusMessage(call.toolName);
             Platform.runLater(() -> {
                 // messagesContainer.getChildren().removeLast();
                 addReceivedLoadingMessage("Copilot", statusMsg);
@@ -960,17 +1053,6 @@ public class Copilot extends StackPane {
             });
         }
 
-    }
-
-    private String getToolStatusMessage(String toolName) {
-        return switch (toolName) {
-            case "read_file" -> "**Copilot** reads a file...";
-            case "search_file" -> "**Copilot** is searching...";
-            case "docs_lookup" -> "**Copilot** is looking up documentation...";
-            case "edit_file" -> "**Copilot** wants to edit a file...";
-            case "create_hardpoint" -> "**Copilot** wants to create a hardpoint...";
-            default -> "**Copilot** uses tool `" + toolName + "`...";
-        };
     }
 
     private String buildConfirmationDescription(ToolCall call) {

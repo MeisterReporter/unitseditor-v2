@@ -5,8 +5,10 @@ import org.rawedit.ai.agent.CopilotTool;
 import org.rawedit.ai.rag.DocumentChunk;
 import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.ai.rag.SearchResult;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.util.List;
+import java.util.ResourceBundle;
 
 /**
  * A {@link CopilotTool} that searches the EaW {@link KnowledgeBase} for relevant documentation and returns it as
@@ -68,6 +70,13 @@ public class DocsLookupTool implements CopilotTool {
                     "default": 3
                   }
                 }""";
+    }
+
+    @Override
+    public String getStatusMessage() {
+        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader());
+        return bundle.getString("copilot.tool.docs_lookup_tool");
     }
 
     @Override

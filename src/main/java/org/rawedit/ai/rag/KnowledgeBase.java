@@ -55,9 +55,7 @@ public class KnowledgeBase {
     private final EmbeddingEngine embeddingEngine = new EmbeddingEngine();
     private VectorIndex vectorIndex;
 
-    /**
-     * SHA-256 hashes of all indexed files. Loaded/saved to disk.
-     */
+    /** SHA-256 hashes of all indexed files. Loaded/saved to disk. */
     private final Map<String, String> fileHashes = new ConcurrentHashMap<>();
 
     private boolean initialized = false;
@@ -97,36 +95,46 @@ public class KnowledgeBase {
         try {
             embeddingEngine.initialize();
         } catch (Exception e) {
-            log.warning("KnowledgeBase: Embedding engine unavailable, using BM25 only.");
-            log.warning(e);
+            log.warning("KnowledgeBase: Embedding engine unavailable, using BM25 only. Reason: " + e.getMessage());
         }
         vectorIndex = new VectorIndex(embeddingEngine);
 
         // Load persisted data
         loadFileHashes();
-        loadVectorIndex();
+        Map<String, float[]> embeddingCache = loadEmbeddingCache();
 
         // Scan all knowledge directories
         List<DocumentChunk> allChunks = new ArrayList<>();
         allChunks.addAll(scanDirectory(knowledgeRoot.resolve(BUILTIN_CATEGORY), BUILTIN_CATEGORY));
         allChunks.addAll(scanDirectory(knowledgeRoot.resolve(USER_CATEGORY), USER_CATEGORY));
 
+        // Restore cached embeddings by chunk ID
+        int restored = 0;
+        for (DocumentChunk chunk : allChunks) {
+            float[] cached = embeddingCache.get(chunk.id);
+            if (cached != null) {
+                chunk.embedding = cached;
+                restored++;
+            }
+        }
+        log.info("KnowledgeBase: Restored %d / %d embeddings from cache".formatted(restored, allChunks.size()));
+
         // Build BM25 index (always in-memory, fast)
         bm25.addAll(allChunks);
 
-        // Ensure vector index contains all chunks (new ones get embedded, existing ones loaded from disk)
+        // Build vector index – only embed chunks that have no cached embedding
         if (embeddingEngine.isInitialized()) {
             try {
-                List<DocumentChunk> toEmbed = allChunks.stream()
-                        .filter(c -> c.embedding == null)
+                vectorIndex.addAll(allChunks); // VectorIndex.addAll skips chunks that already have embeddings
+                List<DocumentChunk> newlyEmbedded = allChunks.stream()
+                        .filter(c -> c.embedding != null)
                         .toList();
-                if (!toEmbed.isEmpty()) {
-                    vectorIndex.addAll(toEmbed);
-                    saveVectorIndex();
+                if (newlyEmbedded.size() > restored) {
+                    saveEmbeddingCache(allChunks);
                 }
             } catch (Exception e) {
-                log.error("KnowledgeBase: Failed to build vector index");
-                log.error(e);
+                log.error("KnowledgeBase: Failed to build vector index: " + e.getMessage());
+                log.error(e.toString());
             }
         }
 
@@ -137,8 +145,8 @@ public class KnowledgeBase {
     }
 
     /**
-     * Rescans all knowledge directories and re-indexes changed files. Call this after the user adds or modifies
-     * documents.
+     * Rescans all knowledge directories and re-indexes changed files.
+     * Call this after the user adds or modifies documents.
      */
     public synchronized void refresh() throws IOException {
         log.info("KnowledgeBase: Refreshing...");
@@ -160,7 +168,6 @@ public class KnowledgeBase {
      *
      * @param query the user's search query
      * @param topK  maximum number of results
-     *
      * @return ranked list of matching chunks
      */
     public List<SearchResult> search(String query, int topK) {
@@ -188,8 +195,8 @@ public class KnowledgeBase {
     // ----------------
 
     /**
-     * Scans a directory recursively for {@code .md} and {@code .xml} documentation files. Returns chunks for all files,
-     * using cached embeddings for unchanged files.
+     * Scans a directory recursively for {@code .md} and {@code .xml} documentation files.
+     * Returns chunks for all files, using cached embeddings for unchanged files.
      */
     private List<DocumentChunk> scanDirectory(Path dir, String category) throws IOException {
         List<DocumentChunk> result = new ArrayList<>();
@@ -237,7 +244,8 @@ public class KnowledgeBase {
     }
 
     /**
-     * Restores embeddings from the vector index for chunks that were loaded from disk. Matches by chunk ID.
+     * Restores embeddings from the vector index for chunks that were loaded from disk.
+     * Matches by chunk ID.
      */
     private void restoreEmbeddings(List<DocumentChunk> chunks) {
         // The vector index already loaded embeddings from disk via VectorIndex.loadFromDisk
@@ -274,21 +282,47 @@ public class KnowledgeBase {
         }
     }
 
-    private void loadVectorIndex() {
-        Path indexFile = indexRoot.resolve("vector_index.json");
+    /**
+     * Loads the embedding cache from disk.
+     * Returns a map of chunk ID → embedding vector.
+     */
+    private Map<String, float[]> loadEmbeddingCache() {
+        Path cacheFile = indexRoot.resolve("embedding_cache.json");
+        Map<String, float[]> cache = new java.util.HashMap<>();
+        if (!Files.exists(cacheFile)) return cache;
         try {
-            vectorIndex.loadFromDisk(indexFile);
+            JSONObject root = new JSONObject(Files.readString(cacheFile));
+            for (String id : root.keySet()) {
+                org.json.JSONArray arr = root.getJSONArray(id);
+                float[] vec = new float[arr.length()];
+                for (int i = 0; i < arr.length(); i++) vec[i] = (float) arr.getDouble(i);
+                cache.put(id, vec);
+            }
+            log.info("KnowledgeBase: Loaded embedding cache with %d entries".formatted(cache.size()));
         } catch (IOException e) {
-            log.warning("KnowledgeBase: Could not load vector index: " + e.getMessage());
+            log.warning("KnowledgeBase: Could not load embedding cache: " + e.getMessage());
         }
+        return cache;
     }
 
-    private void saveVectorIndex() {
-        Path indexFile = indexRoot.resolve("vector_index.json");
+    /**
+     * Saves all chunk embeddings to disk as a flat ID → vector map.
+     */
+    private void saveEmbeddingCache(List<DocumentChunk> chunks) {
+        Path cacheFile = indexRoot.resolve("embedding_cache.json");
         try {
-            vectorIndex.saveToDisk(indexFile);
+            Files.createDirectories(indexRoot);
+            JSONObject root = new JSONObject();
+            for (DocumentChunk chunk : chunks) {
+                if (chunk.embedding == null) continue;
+                org.json.JSONArray arr = new org.json.JSONArray();
+                for (float v : chunk.embedding) arr.put(v);
+                root.put(chunk.id, arr);
+            }
+            Files.writeString(cacheFile, root.toString());
+            log.info("KnowledgeBase: Saved embedding cache with %d entries".formatted(root.length()));
         } catch (IOException e) {
-            log.warning("KnowledgeBase: Could not save vector index: " + e.getMessage());
+            log.warning("KnowledgeBase: Could not save embedding cache: " + e.getMessage());
         }
     }
 

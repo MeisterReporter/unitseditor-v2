@@ -52,6 +52,8 @@ public interface CopilotTool {
      */
     String execute(JSONObject params) throws Exception;
 
+    String getStatusMessage();
+
     /**
      * Whether this tool modifies state and therefore requires user confirmation before execution. Defaults to
      * {@code false} (read-only).

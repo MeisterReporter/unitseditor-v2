@@ -136,6 +136,7 @@ public class MainWindow extends BaseWindow {
         }
         Instance.addOpenEditorListener(this::openEditor);
         Instance.addForceOpenEditorListener(this::forceOpenEditor);
+        Instance.addCloseSidePanelListener(this::closeCurrentSidePanel);
         // Initialize UI
         projectExplorer.setRootDirectory(Instance.project.data());
         projectExplorer.setContextMenuSupplier(this::createProjectExplorerContextMenu);
@@ -144,6 +145,7 @@ public class MainWindow extends BaseWindow {
         leftPanel = projectExplorer;
         copilot = new Copilot();
         copilot.setVisible(false);
+        copilot.setOnCollapseClicked(() -> openRightPanel(copilotButton, copilot));
         systemMonitor = new SystemMonitorComponent();
         systemMonitor.setVisible(false);
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
@@ -163,6 +165,20 @@ public class MainWindow extends BaseWindow {
             if (Instance.fileWatcher != null)
                 Instance.fileWatcher.stop();
         });
+    }
+
+    private void closeCurrentSidePanel(Boolean side) {
+        Node panel = side == SidebarItem.LEFT ? leftPanel : rightPanel;
+        editorSidebarItems.values().stream()
+                .filter(item -> item.side() == side && item.content() == panel)
+                .findFirst()
+                .ifPresent(trigger -> {
+                    if (side == SidebarItem.LEFT) {
+                        openLeftPanel(trigger.button(), trigger.content());
+                    } else {
+                        openRightPanel(trigger.button(), trigger.content());
+                    }
+                });
     }
 
     private void forceOpenEditor(File file, String s) {

@@ -105,6 +105,10 @@ public class CopilotAgent {
         }, "copilot-agent").start();
     }
 
+    public String getToolStatusMessage(String toolName) {
+        return registry.getToolStatusMessage(toolName).formatted(model.getName());
+    }
+
     // ----------------
     // Agent Loop -----
     // ----------------

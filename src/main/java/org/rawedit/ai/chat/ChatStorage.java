@@ -40,4 +40,11 @@ public class ChatStorage extends Settings {
         chats.add(chat);
         set(KEY_CHATS, chats);
     }
+
+    public boolean removeChat(Chat chat) {
+        List<Chat> chats = getChats();
+        boolean b = chats.remove(chat);
+        set(KEY_CHATS, chats);
+        return b;
+    }
 }

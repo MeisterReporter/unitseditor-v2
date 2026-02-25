@@ -1,11 +1,13 @@
 package org.rawedit.ai.agent;
 
 import org.json.JSONObject;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 /**
  * Registry for all {@link CopilotTool} instances available to the {@link CopilotAgent}.
@@ -120,6 +122,15 @@ public class ToolRegistry {
         }
 
         return sb.toString();
+    }
+
+    public String getToolStatusMessage(String toolName) {
+        for (CopilotTool tool : tools.values()) {
+            if (tool.getName().equals(toolName)) return tool.getStatusMessage();
+        }
+        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                Language.getLocale(), getClass().getClassLoader());
+        return bundle.getString("copilot.tool.not_found").formatted("%s", toolName);
     }
 
     // ----------------

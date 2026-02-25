@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class Instance {
 
@@ -77,6 +78,7 @@ public class Instance {
 
     private static final List<BiConsumer<File, Integer[]>> openEditorListeners = new ArrayList<>();
     private static final List<BiConsumer<File, String>> forceOpenEditorListeners = new ArrayList<>();
+    private static final List<Consumer<Boolean>> closeSidePanelListeners = new ArrayList<>();
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new HashMap<>();
 
     private static volatile Map<File, Map<String, List<IdentifierEntry>>> identifierEntries = new HashMap<>();
@@ -158,6 +160,12 @@ public class Instance {
         }
     }
 
+    public static void closeSidebarPanel(boolean side) {
+        for (Consumer<Boolean> listener : closeSidePanelListeners) {
+            listener.accept(side);
+        }
+    }
+
     /**
      * Adds a listener that is called when an editor should be opened.
      * <p>
@@ -180,6 +188,14 @@ public class Instance {
 
     public static void removeForceOpenEditorListener(BiConsumer<File, String> listener) {
         forceOpenEditorListeners.remove(listener);
+    }
+
+    public static void addCloseSidePanelListener(Consumer<Boolean> listener) {
+        closeSidePanelListeners.add(listener);
+    }
+
+    public static void removeCloseSidePanelListener(Consumer<Boolean> listener) {
+        closeSidePanelListeners.remove(listener);
     }
 
     // -------------------
