@@ -6,24 +6,32 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.ColorInput;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.SteamGameLauncher;
 import org.rawedit.unitseditor.components.Copilot;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
@@ -45,7 +53,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Queue;
 
-public class MainWindow extends BaseWindow {
+public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/main_window.fxml";
     public static final String BUNDLE = "org.rawedit.unitseditor.bundle.main";
@@ -59,6 +67,10 @@ public class MainWindow extends BaseWindow {
 
     private final SettingsManager settings = SettingsManager.getInstance();
 
+    private final SteamGameLauncher steamLauncher = new SteamGameLauncher();
+    // private final GameLauncher gameLauncher;
+    private Thread gameThread = null;
+
     @FXML
     private VBox root;
     private IslandsTitleBar titleBar;
@@ -67,6 +79,8 @@ public class MainWindow extends BaseWindow {
     private BorderPane borderPane;
     @FXML
     private MenuBar menuBar;
+    private Button playButton;
+    private Button stopButton;
 
     @FXML
     private SplitPane main;
@@ -92,12 +106,11 @@ public class MainWindow extends BaseWindow {
     private Node rightPanel;
     // Status Bar
     @FXML
+    private HBox bottomBarContent;
+    @FXML
     private ProgressNotificationCenter progressCenter;
     @FXML
     private EditorArea tabPane;
-    // Bottom Bar
-    @FXML
-    private HBox bottomBarContent;
 
     @Override
     public void putArguments(Queue<Object> args) {
@@ -170,6 +183,8 @@ public class MainWindow extends BaseWindow {
             if (Instance.fileWatcher != null)
                 Instance.fileWatcher.stop();
         });
+        steamLauncher.setCallback(this);
+        steamLauncher.setModPath(Instance.project.modPath());
     }
 
     private void closeCurrentSidePanel(Boolean side) {
@@ -255,11 +270,84 @@ public class MainWindow extends BaseWindow {
         settingsButton.setStyle("-fx-padding: 4px");
         settingsButton.setOnAction(this::openProgramSettings);
 
+        Label projectNameLabel = new Label();
+        projectNameLabel.setText(Instance.project.modPath());
+        projectNameLabel.getStyleClass().add("section-header");
+
+        playButton = new Button();
+        playButton.getStyleClass().add("icon-button");
+        playButton.setGraphic(createPlayGraphic(false));
+        playButton.setStyle("-fx-padding: 2px");
+        playButton.setOnAction(this::playGame);
+
+        stopButton = new Button();
+        stopButton.getStyleClass().add("icon-button");
+        stopButton.setGraphic(createStopGraphic(false));
+        stopButton.setStyle("-fx-padding: 2px");
+        stopButton.setOnAction(this::stopGame);
+        stopButton.setVisible(false);
+        stopButton.setManaged(false);
+
+        Region spacer20px = new Region();
+        spacer20px.setPrefWidth(20);
+
         return new Node[]{
                 menuBar,
                 spacer,
+                projectNameLabel,
+                playButton,
+                stopButton,
+                spacer20px,
                 settingsButton
         };
+    }
+
+    private Node createPlayGraphic(boolean filled) {
+        SvgImageView play = new SvgImageView();
+        play.setFitHeight(24);
+        play.setFitWidth(24);
+        play.setPath("/org/rawedit/unitseditor/assets/icons/play_arrow.svg");
+        if (!filled) {
+            play.setEffect(new Blend(
+                    BlendMode.MULTIPLY,
+                    new ColorAdjust(),
+                    new ColorInput(
+                            0, 0,
+                            play.getFitWidth(), play.getFitHeight(),
+                            Color.web("#57965c")
+                    )
+            ));
+            SvgImageView playClip = new SvgImageView();
+            playClip.setFitWidth(24);
+            playClip.setFitHeight(24);
+            playClip.setPath("/org/rawedit/unitseditor/assets/icons/play_arrow.svg");
+            play.setClip(playClip);
+        }
+        return play;
+    }
+
+    private Node createStopGraphic(boolean filled) {
+        SvgImageView stop = new SvgImageView();
+        stop.setFitHeight(24);
+        stop.setFitWidth(24);
+        stop.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
+        if (!filled) {
+            stop.setEffect(new Blend(
+                    BlendMode.MULTIPLY,
+                    new ColorAdjust(),
+                    new ColorInput(
+                            0, 0,
+                            stop.getFitWidth(), stop.getFitHeight(),
+                            Color.web("#ea6d6d")
+                    )
+            ));
+            SvgImageView stopClip = new SvgImageView();
+            stopClip.setFitWidth(24);
+            stopClip.setFitHeight(24);
+            stopClip.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
+            stop.setClip(stopClip);
+        }
+        return stop;
     }
 
     // -----------------
@@ -411,6 +499,48 @@ public class MainWindow extends BaseWindow {
         });
     }
 
+    private void playGame(ActionEvent evt) {
+        if (gameThread == null) {
+            ProgressIndicator progressIndicator = new ProgressIndicator();
+            progressIndicator.getStyleClass().add("white");
+            progressIndicator.setPrefWidth(24);
+            progressIndicator.setPrefHeight(24);
+            playButton.setGraphic(progressIndicator);
+            playButton.getStyleClass().add("success");
+            stopButton.setVisible(true);
+            stopButton.setManaged(true);
+            gameThread = new Thread(() -> {
+                int vendor = settings.getGlobal().getInt(ProgramSettings.KEY_GAME_VENDOR);
+                if (vendor == 0) {
+                    try {
+                        steamLauncher.launchGame();
+                    } catch (SteamGameLauncher.GameLaunchException e) {
+                        log.error(e);
+                        Platform.runLater(() -> stopGame(null));
+                    }
+                } else if (vendor == 1) {
+                    // TODO: Start game by .exe
+                }
+                Platform.runLater(() -> stopGame(null));
+            });
+            gameThread.start();
+        }
+    }
+
+    private void stopGame(ActionEvent evt) {
+        playButton.setGraphic(createPlayGraphic(false));
+        playButton.getStyleClass().remove("success");
+        stopButton.setGraphic(createStopGraphic(false));
+        stopButton.getStyleClass().remove("error");
+        stopButton.setVisible(false);
+        stopButton.setManaged(false);
+        if (gameThread != null) {
+            steamLauncher.stopGame();
+            gameThread.interrupt();
+            gameThread = null;
+        }
+    }
+
     @FXML
     private void closeProgram() {
         hideWindow();
@@ -472,5 +602,18 @@ public class MainWindow extends BaseWindow {
         if (editor != null) {
             addSidePanels(editor);
         }
+    }
+
+    // ──────────────────────────
+    // Steam Launcher Callback ──
+    // ──────────────────────────
+
+    @Override
+    public void onGameStarted() {
+        Platform.runLater(() -> {
+            playButton.setGraphic(createPlayGraphic(true));
+            stopButton.setGraphic(createStopGraphic(true));
+            stopButton.getStyleClass().add("error");
+        });
     }
 }

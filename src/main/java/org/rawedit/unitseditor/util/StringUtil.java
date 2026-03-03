@@ -8,6 +8,15 @@ public final class StringUtil {
             "^[+-]?((\\d+\\.\\d*)|(\\d*\\.\\d+)|(\\d+))(?:[eE][+-]?\\d+)?$");
     private static final Pattern INTEGER_PATTERN = Pattern.compile("^[+-]?\\d+$");
 
+    public static boolean containsOneOf(String string, String... needles) {
+        for (String needle : needles) {
+            if (string.contains(needle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String formatTagSnakeCase(String tagName) {
         if (tagName == null || tagName.isEmpty()) return tagName;
         String[] parts = tagName.split("_");

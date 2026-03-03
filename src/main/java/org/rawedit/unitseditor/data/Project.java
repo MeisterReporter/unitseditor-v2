@@ -26,6 +26,20 @@ public record Project(String path, String name, GameType gameType) {
         return data().getAbsolutePath();
     }
 
+    public String modPath() {
+        String path = path();
+        if (path.toLowerCase().contains("mods")) {
+            String[] parts = path.split("(Mods|mods)");
+            if (parts.length > 1) {
+                String firstPart = null;
+                if (path.contains("Mods")) firstPart = "Mods";
+                if (path.contains("mods")) firstPart = "mods";
+                if (firstPart != null) return firstPart + parts[1];
+            }
+        }
+        return path;
+    }
+
     public static Project fromPath(String path) {
         String[] parts = path.split(Pattern.quote(File.separator));
         String name = parts[parts.length - 1];
@@ -58,5 +72,4 @@ public record Project(String path, String name, GameType gameType) {
         }
         return new Project(path, name, gameType);
     }
-
 }

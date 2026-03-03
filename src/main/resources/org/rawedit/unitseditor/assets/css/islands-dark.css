@@ -65,8 +65,10 @@
     -color-tab-text-selected: #6DA3EA; /* Selected tab text */
 
     -color-error: #ea6d6d;
+    -color-error-light: #ED9191;
     -color-warning: #eac26d;
     -color-success: #8cea6d;
+    -color-success-muted: #57965c;
 
     /* ============================================================================
        TEXT COLORS
@@ -251,6 +253,22 @@
 .button.titlebar-button:focused {
     -fx-border-color: transparent;
     -fx-border-width: 0;
+}
+
+.button.success {
+    -fx-background-color: -color-success-muted;
+}
+
+.button:hover.success {
+    -fx-background-color: -color-success;
+}
+
+.button.error {
+    -fx-background-color: -color-error;
+}
+
+.button:hover.error {
+    -fx-background-color: -color-error-light;
 }
 
 /* ================================================================================
@@ -1637,6 +1655,10 @@
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-width: 0;
+}
+
+.progress-indicator:indeterminate.white .segment {
+    -fx-background-color: -color-text-primary;
 }
 
 /* ================================================================================

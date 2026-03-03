@@ -4,6 +4,7 @@ import org.rawedit.ai.rag.DocumentChunk;
 import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.ai.rag.SearchResult;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.SteamGameLauncher;
 import org.rawedit.unitseditor.parser.EaWLuaParser;
 import org.rawedit.unitseditor.util.FuzzySearchUtil;
 
@@ -20,7 +21,7 @@ public class Test {
     public static int tilesY = 16;
 
     public static void main(String[] args) {
-        forEachModification();
+        luaTypeInference();
     }
 
     private static void uvTest(String[] args) {
@@ -148,5 +149,14 @@ public class Test {
         parser.parse(luaCode);
 
         System.out.println(parser.generalizeExpression("unit.Get_Position()"));
+    }
+
+    private static void steamTest() {
+        SteamGameLauncher launcher = new SteamGameLauncher();
+        try {
+            launcher.launchGame();
+        } catch (SteamGameLauncher.GameLaunchException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
