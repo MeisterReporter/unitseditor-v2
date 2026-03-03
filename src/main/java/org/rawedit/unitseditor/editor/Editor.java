@@ -34,6 +34,10 @@ public interface Editor {
         return new SidebarItem[0];
     }
 
+    default Node[] bottomBarItems() {
+        return new Node[0];
+    }
+
     /**
      * Checks if there are unsaved changes
      */

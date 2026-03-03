@@ -84,7 +84,7 @@ public class Gemini extends LanguageModel {
         if (hasSystemPrompt()) {
             // Give the AI a system prompt / personality
             ChatMessage personalityMessage = new ChatMessage();
-            personalityMessage.role = ChatMessage.Role.SYSTEM;
+            personalityMessage.role = ChatMessage.Role.USER;
             personalityMessage.message = getSystemPrompt();
             // It is advised to set the personality message at the start of the conversation
             chat.messages.addFirst(personalityMessage);
@@ -144,7 +144,7 @@ public class Gemini extends LanguageModel {
 
         if (hasSystemPrompt()) {
             ChatMessage personalityMessage = new ChatMessage();
-            personalityMessage.role = ChatMessage.Role.SYSTEM;
+            personalityMessage.role = ChatMessage.Role.USER;
             personalityMessage.message = getSystemPrompt();
             chat.messages.addFirst(personalityMessage);
         }
@@ -272,6 +272,12 @@ public class Gemini extends LanguageModel {
         if (streamCallback != null) return;
         this.useStreaming = true;
         this.streamCallback = callback;
+    }
+
+    @Override
+    public void disableStreaming() {
+        this.useStreaming = false;
+        this.streamCallback = null;
     }
 
     // ----------------

@@ -81,7 +81,7 @@
 
                         <!-- Message Input -->
                         <HBox alignment="BOTTOM_RIGHT" spacing="8">
-                            <Button onAction="#sendMessage" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <Button fx:id="sendButton" onAction="#sendMessage" style="-fx-padding: 4px;" styleClass="icon-button">
                                 <graphic>
                                     <SvgImageView fitHeight="24" fitWidth="24" path="/org/rawedit/unitseditor/assets/icons/send.svg" />
                                 </graphic>

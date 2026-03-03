@@ -22,4 +22,11 @@ public class ChatMessage {
     public Role role;
     public String message;
 
+    public static ChatMessage create(Role role, String message) {
+        ChatMessage chatMessage = new ChatMessage();
+        chatMessage.role = role;
+        chatMessage.message = message;
+        return chatMessage;
+    }
+
 }

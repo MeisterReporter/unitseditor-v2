@@ -16,14 +16,20 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Tooltip;
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.ColorInput;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 import org.jetbrains.annotations.NotNull;
 import org.rawedit.ai.agent.AgentCallback;
@@ -42,7 +48,6 @@ import org.rawedit.ai.agent.tools.DocsLookupTool;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
@@ -50,7 +55,6 @@ import org.rawedit.unitseditor.util.FXUtil;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Consumer;
 
@@ -94,6 +98,13 @@ public class Copilot extends StackPane {
     private static final Logger log = Logger.getClientInstance();
 
     private static final String CUSTOM_CSS = "/org/rawedit/unitseditor/assets/css/message.css";
+    private static final String IS_WEBVIEW_SCROLLABLE_JS = """
+            (function() {
+                var el = document.documentElement;
+                var max = el.scrollHeight - el.clientHeight;
+                return max > 0 && document.body.scrollTop > 0 && document.body.scrollTop < max;
+            })()
+            """;
 
     /**
      * Observable property for the current chat name. This property is displayed in the chat name label and can be bound
@@ -149,6 +160,8 @@ public class Copilot extends StackPane {
     private TextField chatSearchField;
     @FXML
     private VBox chatHistoryContainer;
+    @FXML
+    private Button sendButton;
 
     private final SettingsManager settingsManager = SettingsManager.getInstance();
     private final ChatStorage chatStorage;
@@ -159,6 +172,7 @@ public class Copilot extends StackPane {
     private CopilotAgent agent;
     private LanguageModel model;
 
+    private boolean indeterminate;
     private String intermediateMessage = "";
     private HBox intermediateMessageBox;
 
@@ -236,6 +250,7 @@ public class Copilot extends StackPane {
                 .registerTool(new UnitFindTool(Instance.project.data().toPath()))
                 .registerTool(new UnitGetAttributeTool(Instance.project.data().toPath()))
                 .build();
+        agent.setChat(currentChat);
 
         modelName.setText(model.getName());
     }
@@ -271,8 +286,10 @@ public class Copilot extends StackPane {
         // Show existing chat history from storage
         clearChatHistory();
         for (Chat chat : chatStorage.getChats()) {
-            if (searchQuery.isEmpty() || chat.name.contains(searchQuery))
+            if (!chat.name.startsWith(CopilotAgent.AGENT_CHAT_PREFIX) &&
+                    (searchQuery.isEmpty() || chat.name.contains(searchQuery))) {
                 this.addChatHistoryItem(chat);
+            }
         }
 
         setChatName(bundle.getString("copilot.history"));
@@ -293,23 +310,15 @@ public class Copilot extends StackPane {
         if (chat != null) {
             for (ChatMessage message : chat.messages) {
                 if (message.role == ChatMessage.Role.USER) {
-                    addSentMessage(message.message, "");
+                    addSentMessage(message, "");
                 } else {
-                    List<ToolCall> toolCalls = CopilotAgent.parseToolCalls(message.message);
-                    if (toolCalls.isEmpty()) {
-                        addReceivedMessage("Copilot", message.message, "");
-                    } else {
-                        for (ToolCall call : toolCalls) {
-                            String statusMsg = agent.getToolStatusMessage(call.toolName);
-                            addReceivedMessage("Copilot", statusMsg, "");
-                        }
-                    }
+                    addReceivedMessage("Copilot", message.message, "");
                 }
             }
 
             setChatName(chat.name);
             currentChat = chat;
-            model.setChat(chat);
+            agent.setChat(chat);
         }
     }
 
@@ -376,6 +385,7 @@ public class Copilot extends StackPane {
         deleteButton.setOnAction(event -> {
             boolean b = chatStorage.removeChat(chat);
             if (!b) log.error("Failed to delete %s".formatted(chatName));
+            showChatHistory();
             chatStorage.save();
         });
 
@@ -443,7 +453,7 @@ public class Copilot extends StackPane {
      * @param message   the message content
      * @param timestamp when the message was sent
      */
-    public void addSentMessage(@NotNull String message, @NotNull String timestamp) {
+    public void addSentMessage(@NotNull ChatMessage message, @NotNull String timestamp) {
         HBox messageBox = createSentMessageBox(message, timestamp);
         messagesContainer.getChildren().add(messageBox);
         scrollToBottom();
@@ -459,7 +469,7 @@ public class Copilot extends StackPane {
      * @param timestamp when the message was sent
      * @param isSent    true if this message was sent by the user, false if received
      */
-    public void addMessageWithAttachment(@NotNull String userName, @NotNull String message,
+    public void addMessageWithAttachment(@NotNull String userName, @NotNull ChatMessage message,
                                          @NotNull String fileName, @NotNull String fileSize,
                                          @NotNull String timestamp, boolean isSent) {
         HBox messageBox = createMessageWithAttachmentBox(userName, message, fileName, fileSize, timestamp, isSent);
@@ -520,12 +530,19 @@ public class Copilot extends StackPane {
         WebView messageLabel = FXUtil.createMarkdownComponent(message, true, CUSTOM_CSS);
         messageLabel.setOnScroll(evt -> {
             evt.consume();
-            messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            Object result = messageLabel.getEngine().executeScript(IS_WEBVIEW_SCROLLABLE_JS);
+            if (Boolean.FALSE.equals(result)) {
+                messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            }
         });
         messageLabel.getStyleClass().addAll("message-bubble", "received");
 
         Label timeLabel = new Label(timestamp);
         timeLabel.setStyle("-fx-text-fill: -color-text-muted; -fx-font-size: 11;");
+        if (timestamp.isBlank()) {
+            timeLabel.setVisible(false);
+            timeLabel.setManaged(false);
+        }
 
         contentBox.getChildren().addAll(userLabel, messageLabel, timeLabel);
         messageBox.getChildren().addAll(contentBox, new Region());
@@ -551,7 +568,7 @@ public class Copilot extends StackPane {
      *
      * @return a styled HBox component representing the sent message
      */
-    private HBox createSentMessageBox(@NotNull String message, @NotNull String timestamp) {
+    private HBox createSentMessageBox(@NotNull ChatMessage message, @NotNull String timestamp) {
         HBox messageBox = new HBox();
         messageBox.setSpacing(8);
         messageBox.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
@@ -567,17 +584,24 @@ public class Copilot extends StackPane {
         Label userLabel = new Label("You");
         userLabel.setStyle("-fx-text-fill: -color-success; -fx-font-weight: bold; -fx-font-size: 12;");
 
-        WebView messageLabel = FXUtil.createMarkdownComponent(message, true, CUSTOM_CSS);
+        WebView messageLabel = FXUtil.createMarkdownComponent(message.message, true, CUSTOM_CSS);
         messageLabel.setOnScroll(evt -> {
             evt.consume();
-            messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            Object result = messageLabel.getEngine().executeScript(IS_WEBVIEW_SCROLLABLE_JS);
+            if (Boolean.FALSE.equals(result)) {
+                messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            }
         });
         messageLabel.getStyleClass().addAll("message-bubble", "sent");
 
         Label timeLabel = new Label(timestamp);
         timeLabel.setStyle("-fx-text-fill: -color-text-muted; -fx-font-size: 11;");
+        if (timestamp.isBlank()) {
+            timeLabel.setVisible(false);
+            timeLabel.setManaged(false);
+        }
 
-        contentBox.getChildren().addAll(userLabel, messageLabel, timeLabel);
+        contentBox.getChildren().addAll(userLabel, messageLabel, timeLabel, createContextActions(message));
         messageBox.getChildren().add(contentBox);
 
         return messageBox;
@@ -598,7 +622,7 @@ public class Copilot extends StackPane {
      *
      * @return a styled HBox component representing the message with attachment
      */
-    private HBox createMessageWithAttachmentBox(@NotNull String userName, @NotNull String message,
+    private HBox createMessageWithAttachmentBox(@NotNull String userName, @NotNull ChatMessage message,
                                                 @NotNull String fileName, @NotNull String fileSize,
                                                 @NotNull String timestamp, boolean isSent) {
         HBox messageBox = new HBox();
@@ -626,10 +650,13 @@ public class Copilot extends StackPane {
         attachmentContainer.setStyle(
                 "-fx-background-color: -color-panel-gray; -fx-padding: 8px 12px; -fx-background-radius: 8;");
 
-        WebView messageLabel = FXUtil.createMarkdownComponent(message, true, CUSTOM_CSS);
+        WebView messageLabel = FXUtil.createMarkdownComponent(message.message, true, CUSTOM_CSS);
         messageLabel.setOnScroll(evt -> {
             evt.consume();
-            messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            Object result = messageLabel.getEngine().executeScript(IS_WEBVIEW_SCROLLABLE_JS);
+            if (Boolean.FALSE.equals(result)) {
+                messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            }
         });
         messageLabel.getStyleClass().addAll("message-bubble", "sent");
 
@@ -661,6 +688,12 @@ public class Copilot extends StackPane {
         Label timeLabel = new Label(timestamp);
         timeLabel.setStyle("-fx-text-fill: -color-text-muted; -fx-font-size: 11;");
         contentBox.getChildren().add(timeLabel);
+        if (timestamp.isBlank()) {
+            timeLabel.setVisible(false);
+            timeLabel.setManaged(false);
+        }
+
+        if (isSent) contentBox.getChildren().add(createContextActions(message));
 
         messageBox.getChildren().add(contentBox);
         if (!isSent) {
@@ -714,7 +747,10 @@ public class Copilot extends StackPane {
         messageLabel.setMaxWidth(messageLabel.getMaxWidth() - 32);
         messageLabel.setOnScroll(evt -> {
             evt.consume();
-            messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            Object result = messageLabel.getEngine().executeScript(IS_WEBVIEW_SCROLLABLE_JS);
+            if (Boolean.FALSE.equals(result)) {
+                messageLabel.getParent().fireEvent(evt.copyFor(messageLabel.getParent(), messageLabel.getParent()));
+            }
         });
         messageLabel.getStyleClass().addAll("message-bubble", "received");
         loadingBox.getChildren().addAll(loadingIndicator, messageLabel);
@@ -724,6 +760,51 @@ public class Copilot extends StackPane {
         HBox.setHgrow(messageBox.getChildren().get(1), javafx.scene.layout.Priority.ALWAYS);
 
         return messageBox;
+    }
+
+    private HBox createContextActions(ChatMessage message) {
+        HBox contextActions = new HBox(8);
+        contextActions.setPadding(new Insets(4));
+        contextActions.setAlignment(Pos.CENTER_RIGHT);
+
+        Button deleteMsg = new Button();
+        deleteMsg.getStyleClass().add("icon-button");
+        SvgImageView deleteIcon = new SvgImageView();
+        deleteIcon.setFitWidth(16);
+        deleteIcon.setFitHeight(16);
+        deleteIcon.setPath("/org/rawedit/unitseditor/assets/icons/delete.svg");
+        deleteMsg.setGraphic(deleteIcon);
+        deleteMsg.setOnAction(event -> {
+            int index = currentChat.messages.indexOf(message);
+            if (index >= 0) {
+                // Remove the send message
+                currentChat.messages.remove(index);
+                messagesContainer.getChildren().remove(index);
+                // Remove the answer if existing
+                if (index < currentChat.messages.size()) {
+                    currentChat.messages.remove(index);
+                    messagesContainer.getChildren().remove(index);
+                }
+            }
+        });
+
+        Button copyMsg = new Button();
+        copyMsg.getStyleClass().add("icon-button");
+        SvgImageView copyIcon = new SvgImageView();
+        copyIcon.setFitWidth(16);
+        copyIcon.setFitHeight(16);
+        copyIcon.setPath("/org/rawedit/unitseditor/assets/icons/content_copy.svg");
+        copyMsg.setGraphic(copyIcon);
+        copyMsg.setOnAction(event -> {
+            Clipboard clipboard = Clipboard.getSystemClipboard();
+            ClipboardContent content = new ClipboardContent();
+            content.putString(message.message);
+            clipboard.setContent(content);
+        });
+
+        contextActions.getChildren().addAll(copyMsg, deleteMsg);
+
+        return contextActions;
     }
 
     /**
@@ -742,6 +823,7 @@ public class Copilot extends StackPane {
         VBox content = (VBox) messageBox.getChildren().get(sent ? 1 : 0);
         WebView messageLabel = (WebView) content.getChildren().get(1);
         messageLabel.getEngine().loadContent(FXUtil.renderHtmlFromMarkdown(msg, true, CUSTOM_CSS));
+        scrollToBottom();
     }
 
     // ---------------
@@ -771,30 +853,40 @@ public class Copilot extends StackPane {
      */
     @FXML
     private void sendMessage() {
-        String message = messageInputArea.getText().trim();
-        if (message.isEmpty()) return;
-        intermediateMessageBox = null;
-        intermediateMessage = "";
-        clearMessageInput();
-        // Add Sent message
-        addSentMessage(message, "");
-        // Add Loading message
-        addReceivedLoadingMessage(
-                "Copilot",
-                bundle.getString("copilot.model_loading").formatted(model.getName())
-        );
+        if (sendButton.getGraphic().getId() != null
+                && sendButton.getGraphic().getId().equalsIgnoreCase("stop")) {
+            agent.stop();
+            enableSendButton(true);
+            if (indeterminate) messagesContainer.getChildren().removeLast(); // Remove loading indicator
+            messagesContainer.getChildren().removeLast(); // Remove intermediate message
+            addReceivedMessage("Copilot", "Message was interrupted", "");
+        } else {
+            String message = messageInputArea.getText().trim();
+            if (message.isEmpty()) return;
+            intermediateMessageBox = null;
+            intermediateMessage = "";
+            clearMessageInput();
+            // Add Message to storage
+            ChatMessage cm = new ChatMessage();
+            cm.role = ChatMessage.Role.USER;
+            cm.message = message;
+            currentChat.messages.add(cm);
+            chatStorage.save();
+            // Add Sent message
+            addSentMessage(cm, "");
+            // Add Loading message
+            addReceivedLoadingMessage(
+                    "Copilot",
+                    bundle.getString("copilot.model_loading").formatted(model.getName())
+            );
 
-        ChatMessage cm = new ChatMessage();
-        cm.role = ChatMessage.Role.USER;
-        cm.message = message;
-        currentChat.messages.add(cm);
-        chatStorage.save();
+            agent.run(message, new CopilotAgentCallback());
 
-        agent.run(message, new CopilotAgentCallback());
-
-        if (onSendMessage.get() != null) {
-            onSendMessage.get().accept(message);
-            messageInputArea.clear();
+            if (onSendMessage.get() != null) {
+                onSendMessage.get().accept(message);
+                messageInputArea.clear();
+            }
+            enableSendButton(false);
         }
     }
 
@@ -962,11 +1054,46 @@ public class Copilot extends StackPane {
         onCollapseClicked = handler;
     }
 
+    private void enableSendButton(boolean enable) {
+        if (enable) {
+            SvgImageView svgImageView = new SvgImageView();
+            svgImageView.setFitHeight(24);
+            svgImageView.setFitWidth(24);
+            svgImageView.setPath("/org/rawedit/unitseditor/assets/icons/send.svg");
+            svgImageView.setId("send");
+            sendButton.setGraphic(svgImageView);
+        } else {
+            SvgImageView svgImageView = new SvgImageView();
+            svgImageView.setFitHeight(24);
+            svgImageView.setFitWidth(24);
+            svgImageView.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
+            svgImageView.setId("stop");
+            SvgImageView clip = new SvgImageView();
+            clip.setFitHeight(24);
+            clip.setFitWidth(24);
+            clip.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
+            svgImageView.setClip(clip);
+            svgImageView.setEffect(new Blend(
+                    BlendMode.MULTIPLY,
+                    new ColorAdjust(),
+                    new ColorInput(
+                            0, 0,
+                            svgImageView.getFitWidth(), svgImageView.getFitHeight(),
+                            Color.RED
+                    )
+            ));
+            sendButton.setGraphic(svgImageView);
+        }
+    }
+
     // ──────────────────────────
     // Internal Agent Callback ──
     // ──────────────────────────
 
     public class CopilotAgentCallback implements AgentCallback {
+
+        private String lastToolCall;
+        private String toolCalls;
 
         @Override
         public void onStart() {
@@ -980,7 +1107,9 @@ public class Copilot extends StackPane {
                     );
                 });
             }
+            indeterminate = false;
             intermediateMessage = "...";
+            toolCalls = "";
         }
 
         @Override
@@ -993,6 +1122,8 @@ public class Copilot extends StackPane {
                     messagesContainer.getChildren().removeLast();
                     intermediateMessageBox = createReceivedMessageBox("Copilot", intermediateMessage, "");
                     messagesContainer.getChildren().add(intermediateMessageBox);
+                    addReceivedLoadingMessage("", "Answer in progress...");
+                    indeterminate = true;
                 });
             }
             intermediateMessage += token;
@@ -1002,18 +1133,53 @@ public class Copilot extends StackPane {
         @Override
         public void onToolCall(ToolCall call) {
             String statusMsg = agent.getToolStatusMessage(call.toolName);
-            Platform.runLater(() -> {
-                // messagesContainer.getChildren().removeLast();
-                addReceivedLoadingMessage("Copilot", statusMsg);
-                intermediateMessage = "...";
-                intermediateMessageBox = null;
-            });
+            if (intermediateMessage.equalsIgnoreCase("...")) {
+                Platform.runLater(() -> {
+                    messagesContainer.getChildren().removeLast();
+                    intermediateMessageBox = createReceivedMessageBox("Copilot", intermediateMessage, "");
+                    messagesContainer.getChildren().add(intermediateMessageBox);
+                    addReceivedLoadingMessage("", "Answer in progress...");
+                    indeterminate = true;
+                });
+                intermediateMessage = "## Tool Calls\n";
+                toolCalls = "## Tool Calls\n";
+            }
+            lastToolCall = "- %s \n".formatted(statusMsg);
+            intermediateMessage += lastToolCall;
+            toolCalls += lastToolCall;
+            Platform.runLater(() -> setMessageIn(intermediateMessageBox, intermediateMessage, false));
         }
 
         @Override
         public void onToolResult(ToolCall call, String result) {
-            // TODO: Maybe add to UI
             log.debug("Tool '%s' result: %s".formatted(call.toolName, result));
+            boolean error = result.toLowerCase().startsWith("error");
+            String successString = "✅";
+            String errorString = "❌";
+            int l = lastToolCall.length();
+            // NOTE: The empty line at the end is required for Markdown to render correctly, do not trim or remove it.
+            String toolResult = """
+                    <details>
+                      <summary>%s %s</summary>
+                      <pre><code>%s</code></pre>
+                      <hr>
+                      <pre><code>%s</code></pre>
+                    </details>
+                    
+                    """
+                    .formatted(
+                            error ? errorString : successString,
+                            lastToolCall.substring(2, l - 1)
+                                    .replaceFirst("\\*\\*", "<b>")
+                                    .replaceFirst("\\*\\*", "</b>"),
+                            FXUtil.convertMarkdownToHTML(call.params.toString(4)),
+                            FXUtil.convertMarkdownToHTML(result)
+                    );
+            intermediateMessage = intermediateMessage.substring(0, intermediateMessage.length() - l) + toolResult;
+            toolCalls = toolCalls.substring(0, toolCalls.length() - l) + toolResult;
+            if (intermediateMessageBox != null) {
+                Platform.runLater(() -> setMessageIn(intermediateMessageBox, intermediateMessage, false));
+            }
         }
 
         @Override
@@ -1022,23 +1188,27 @@ public class Copilot extends StackPane {
             Platform.runLater(() -> {
                 messagesContainer.getChildren().removeLast();
                 addConfirmationMessage(description, confirm);
-                intermediateMessage = "...";
-                intermediateMessageBox = null;
             });
         }
 
         @Override
         public void onComplete(String finalResponse) {
             Platform.runLater(() -> {
+                if (indeterminate) messagesContainer.getChildren().removeLast(); // Remove loading indicator
                 if (intermediateMessageBox != null) {
-                    setMessageIn(intermediateMessageBox, finalResponse, false);
+                    setMessageIn(intermediateMessageBox, toolCalls + finalResponse, false);
                 } else {
-                    messagesContainer.getChildren().removeLast();
-                    addReceivedMessage("Copilot", finalResponse, "");
+                    messagesContainer.getChildren().removeLast(); // Remove intermediate message
+                    addReceivedMessage("Copilot", toolCalls + finalResponse, "");
                 }
                 intermediateMessage = "";
                 intermediateMessageBox = null;
+                enableSendButton(true);
             });
+            ChatMessage message = new ChatMessage();
+            message.role = ChatMessage.Role.ASSISTANT;
+            message.message = toolCalls + finalResponse;
+            currentChat.messages.add(message);
             chatStorage.save();
         }
 
@@ -1046,13 +1216,14 @@ public class Copilot extends StackPane {
         public void onError(Exception e) {
             log.error(e);
             Platform.runLater(() -> {
-                messagesContainer.getChildren().removeLast();
+                if (indeterminate) messagesContainer.getChildren().removeLast(); // Remove loading indicator
+                messagesContainer.getChildren().removeLast(); // Remove intermediate indicator
                 addReceivedMessage("Copilot", "❌ " + e.getMessage(), "");
                 intermediateMessage = "";
                 intermediateMessageBox = null;
+                enableSendButton(true);
             });
         }
-
     }
 
     private String buildConfirmationDescription(ToolCall call) {

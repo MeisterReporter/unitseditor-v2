@@ -1,11 +1,18 @@
 package org.rawedit.ai.agent;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+import org.rawedit.ai.chat.Chat;
+import org.rawedit.ai.chat.ChatMessage;
+import org.rawedit.ai.chat.ChatStorage;
 import org.rawedit.ai.llm.LanguageModel;
 import org.rawedit.ai.llm.StreamCallback;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.data.OneOf;
+import org.rawedit.unitseditor.settings.SettingsManager;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +48,8 @@ public class CopilotAgent {
 
     private static final Logger log = Logger.getClientInstance();
 
+    public static final String AGENT_CHAT_PREFIX = "4G3NT_";
+
     /**
      * Ordered fallback patterns for parsing tool calls from LLM responses. Small models often deviate from the
      * canonical format, so we try multiple patterns.
@@ -55,12 +64,15 @@ public class CopilotAgent {
      */
     private static final List<Pattern> TOOL_CALL_PATTERNS = List.of(
             // Canonical: <n>name</n><params>{...}</params>
-            Pattern.compile("<tool_call>\\s*<name>(.*?)<\\/name>\\s*<params>(.*?)<\\/params>\\s*<\\/tool_call>", Pattern.DOTALL),
+            Pattern.compile("<tool_call>\\s*<name>(.*?)<\\/name>\\s*<params>(.*?)<\\/params>\\s*<\\/tool_call>",
+                    Pattern.DOTALL),
             // Freeform: tool_name on its own line, then JSON (what small models often produce)
             Pattern.compile("<tool_call>\\s*([a-zA-Z_][a-zA-Z0-9_]*)\\s*(\\{.*?\\})\\s*<\\/tool_call>", Pattern.DOTALL),
             // Full JSON: {"name":"tool","parameters":{...}}
             Pattern.compile("<tool_call>\\s*([{].*?[}])\\s*<\\/tool_call>", Pattern.DOTALL)
     );
+
+    private static final Pattern JSON_ARRAY_PATTERN = Pattern.compile("\\[.*?\\]", Pattern.DOTALL);
 
     private final LanguageModel model;
     private final ToolRegistry registry;
@@ -69,6 +81,15 @@ public class CopilotAgent {
      * Maximum tool invocations per agent run. 0 = unlimited.
      */
     private int maxToolCalls;
+
+    private boolean interrupted;
+    private Thread runThread;
+
+    private ChatStorage chatStorage;
+    /**
+     * A separate chat of the agent to track results and tool calls without polluting the user's chat history.
+     */
+    private Chat agentChat;
 
     // ----------------
     // Constructor ----
@@ -94,15 +115,23 @@ public class CopilotAgent {
      * @param callback  UI callback to receive events
      */
     public void run(String userInput, AgentCallback callback) {
-        new Thread(() -> {
+        this.runThread = new Thread(() -> {
             try {
                 callback.onStart();
+                interrupted = false;
                 runLoop(userInput, callback);
             } catch (Exception e) {
                 log.error("CopilotAgent fatal error: " + e.getMessage());
                 callback.onError(e);
             }
-        }, "copilot-agent").start();
+        }, "copilot-agent");
+        this.runThread.start();
+    }
+
+    public void stop() {
+        this.interrupted = true;
+        this.runThread.interrupt();
+        this.model.disableStreaming();
     }
 
     public String getToolStatusMessage(String toolName) {
@@ -116,52 +145,174 @@ public class CopilotAgent {
     private void runLoop(String userInput, AgentCallback callback) throws Exception {
         // Inject tool documentation into the system prompt via a wrapper model
         AgentLanguageModelWrapper wrappedModel = new AgentLanguageModelWrapper(model, registry);
+        // Save users input to chat
+        this.agentChat.messages.add(ChatMessage.create(ChatMessage.Role.USER, userInput));
+        this.chatStorage.save();
 
         String currentInput = userInput;
-        int toolCallCount = 0;
+        int reActCount = 0;
 
-        while (true) {
-            // Query the LLM
-            String rawResponse = wrappedModel.query(currentInput, new StreamCallbackAdapter(callback));
-            String responseText = model.getTextFromResponse(rawResponse);
+        AgentRunState state = AgentRunState.PLAN;
 
-            if (responseText == null || responseText.isBlank()) {
-                callback.onComplete("");
-                return;
+        int numPlannedTools = 0;
+        List<String> plannedTools = new ArrayList<>();
+        List<ToolResult> toolResults = new ArrayList<>();
+
+        while (!interrupted) {
+            if (maxToolCalls > 0 && reActCount >= maxToolCalls) {
+                log.warning("Max ReAct count reached. Aborting");
+                break;
             }
 
-            // Parse tool calls from the response
-            List<ToolCall> toolCalls = parseToolCalls(responseText);
-
-            if (toolCalls.isEmpty()) {
-                // No tool calls – this is the final answer
-                String cleanResponse = stripThinkingTags(responseText);
-                callback.onComplete(cleanResponse);
-                return;
-            }
-
-            // Execute tool calls
-            StringBuilder toolResults = new StringBuilder();
-            for (ToolCall call : toolCalls) {
-
-                // Check iteration limit
-                if (maxToolCalls > 0 && toolCallCount >= maxToolCalls) {
-                    log.warning("CopilotAgent reached max tool calls limit (" + maxToolCalls + ")");
-                    toolResults.append(buildToolResult(call.toolName,
-                            "Error: Maximum tool call limit reached. Please summarize what you have so far."));
-                    break;
+            if (state == AgentRunState.PLAN) {
+                // Plan out Steps
+                if (!registry.isEmpty()) {
+                    plannedTools = new ArrayList<>(planToolCalls(currentInput));
+                    numPlannedTools = plannedTools.size();
+                    log.message("Copilot's plan: " + plannedTools);
                 }
+                state = AgentRunState.TOOL_CALL;
+            } else if (state == AgentRunState.TOOL_CALL) {
+                // Execute Steps
+                List<String> removeTools = new ArrayList<>();
+                for (String toolName : plannedTools) {
+                    CopilotTool tool = registry.get(toolName);
+                    if (tool == null) {
+                        log.warning("CopilotAgent: planned tool not found: " + toolName);
+                        numPlannedTools--;
+                        removeTools.add(toolName); // Remove tool that was not found
+                        continue;
+                    }
 
-                callback.onToolCall(call);
-                String result = executeWithConfirmation(call, callback);
-                callback.onToolResult(call, result);
-                toolResults.append(buildToolResult(call.toolName, result));
-                toolCallCount++;
+                    OneOf<ToolCall, String> buildCall = buildToolCall(currentInput, tool);
+                    if (buildCall.hasA()) {
+                        ToolCall call = buildCall.getA();
+                        callback.onToolCall(call);
+                        String result = executeWithConfirmation(call, callback);
+                        callback.onToolResult(call, result);
+                        toolResults.add(new ToolResult(toolName, call.params, result));
+                        // Remove executed tool
+                        removeTools.add(toolName);
+                        // Save Tool Call and Result
+                        this.agentChat.messages.add(ChatMessage.create(
+                                ChatMessage.Role.ASSISTANT,
+                                CopilotSystemPrompt.RESULT_TOOL_CALL.formatted(toolName, result)
+                        ));
+                        this.chatStorage.save();
+                    } else if (buildCall.hasB()) {
+                        log.warning("CopilotAgent: model produced no valid call for: " + toolName);
+                        log.error(buildCall.getB());
+                        if (endsWith(buildCall.getB(), "[skip]")) {
+                            log.info("Tool Call no longer required, skipping");
+                            removeTools.add(toolName);
+                            numPlannedTools--;
+                        }
+                    } else {
+                        throw new IllegalStateException("OneOf must have either ToolCall or Response, " +
+                                "something must have gone terribly wrong");
+                    }
+                }
+                plannedTools.removeAll(removeTools); // Remove tools that were executed or not found
+                if (toolResults.size() == numPlannedTools) { // Check if tool execution is finished
+                    state = AgentRunState.VERIFY;
+                }
+            } else if (state == AgentRunState.VERIFY) {
+                // Finalize
+                String raw = wrappedModel.query(buildFinalizePrompt(currentInput, toolResults),
+                        new StreamCallbackAdapter(callback));
+                String text = model.getTextFromResponse(raw);
+                // Save response
+                this.agentChat.messages.add(ChatMessage.create(ChatMessage.Role.ASSISTANT, text));
+                this.chatStorage.save();
+                currentInput = text;
+                if (endsWith(text, "[continue]")) {
+                    state = AgentRunState.PLAN;
+                } else break;
             }
 
-            // Feed results back to the LLM
-            currentInput = toolResults.toString();
+            reActCount++;
         }
+
+        if (!interrupted) callback.onComplete(currentInput);
+    }
+
+    // -------------------------
+    // Phase 1: Plan -----------
+    // -------------------------
+
+    private List<String> planToolCalls(String userInput) throws Exception {
+        model.disableStreaming();
+        model.setSaveInput(true);
+        model.setSaveOutput(true);
+        String raw = model.query(buildPlanPrompt(userInput));
+        String text = stripThinkingTags(model.getTextFromResponse(raw));
+
+        return parseJsonArrayResponse(text).stream()
+                .map(String::trim)
+                .filter(name -> registry.get(name) != null)
+                .distinct()
+                .limit(maxToolCalls)
+                .toList();
+    }
+
+    private String buildPlanPrompt(String userInput) {
+        StringBuilder sb = new StringBuilder();
+        for (CopilotTool tool : registry.getAll()) {
+            sb.append("- ").append(tool.getName()).append(": ").append(tool.getDescription()).append("\n");
+        }
+        return CopilotSystemPrompt.PROMPT_PLAN.formatted(sb.toString(), userInput);
+    }
+
+    private List<String> parseJsonArrayResponse(String text) {
+        Matcher m = JSON_ARRAY_PATTERN.matcher(text);
+        if (!m.find()) return List.of();
+        try {
+            JSONArray arr = new JSONArray(m.group());
+            List<String> result = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) result.add(arr.getString(i));
+            return result;
+        } catch (Exception e) {
+            log.warning("CopilotAgent: failed to parse plan: " + text);
+            return List.of();
+        }
+    }
+
+    // -------------------------
+    // Phase 2: Execute --------
+    // -------------------------
+
+    private OneOf<ToolCall, String> buildToolCall(String userInput, CopilotTool tool) throws Exception {
+        model.disableStreaming();
+        model.setSaveInput(true);
+        model.setSaveOutput(true);
+        String input = buildExecutePrompt(userInput, tool);
+        String raw = model.query(input);
+        String text = stripThinkingTags(model.getTextFromResponse(raw));
+        List<ToolCall> calls = parseToolCalls(text);
+        return calls.isEmpty() ? OneOf.b(text) : OneOf.a(calls.getFirst());
+    }
+
+    private String buildExecutePrompt(String userInput, CopilotTool tool) {
+        return CopilotSystemPrompt.PROMPT_TOOL.formatted(tool.getName(), tool.getParameterSchema(), userInput);
+    }
+
+    // -------------------------
+    // Phase 3: Finalize -------
+    // -------------------------
+
+    private String buildFinalizePrompt(String userInput, List<ToolResult> toolResults) {
+        /*StringBuilder sbTools = new StringBuilder();
+        for (CopilotTool tool : registry.getAll()) {
+            sbTools.append("- ").append(tool.getName()).append(": ").append(tool.getDescription()).append("\n");
+        }*/
+
+        StringBuilder sbResults = new StringBuilder();
+        for (ToolResult r : toolResults) {
+            sbResults.append("## ").append(r.toolName).append("\n");
+            sbResults.append(r.result).append("\n\n");
+        }
+
+        return CopilotSystemPrompt.PROMPT_FINALIZE.formatted(sbResults.toString(), userInput);
     }
 
     // ----------------
@@ -310,16 +461,6 @@ public class CopilotAgent {
         }
     }
 
-    private record ParsedToolCall(String name, JSONObject params) {
-    }
-
-    /**
-     * Formats a tool result for injection into the next LLM query.
-     */
-    private String buildToolResult(String toolName, String result) {
-        return "<tool_result>\n  <n>" + toolName + "</n>\n  <output>" + result + "</output>\n</tool_result>\n";
-    }
-
     /**
      * Removes {@code <think>...</think>} tags that reasoning models (e.g. DeepSeek-R1, QwQ) include in their output
      * before the final response.
@@ -328,9 +469,42 @@ public class CopilotAgent {
         return text.replaceAll("(?s)<think>.*?</think>\\s*", "").trim();
     }
 
-    // ----------------
-    // Builder --------
-    // ----------------
+    private boolean endsWith(String response, String needle) {
+        List<String> lines = Arrays.asList(response.split("\n"));
+        String line = lines.getLast().toLowerCase();
+        return line.contains(needle.toLowerCase());
+    }
+
+    // ─────────
+    // Setter ──
+    // ─────────
+
+    public void setChat(Chat chat) {
+        if (chat == null) {
+            return;
+        }
+        SettingsManager manager = SettingsManager.getInstance();
+        chatStorage = manager.getProject(ChatStorage.class);
+        String agenticChat = AGENT_CHAT_PREFIX + chat.uuid;
+        chatStorage.getChats().stream()
+                .filter(c -> c.name.equals(agenticChat))
+                .findFirst()
+                .ifPresentOrElse(
+                        c -> {
+                            this.agentChat = c;
+                        },
+                        () -> {
+                            this.agentChat = Chat.createNewChat(agenticChat);
+                            this.chatStorage.addChat(this.agentChat);
+                            this.chatStorage.save();
+                        }
+                );
+        model.setChat(this.agentChat);
+    }
+
+    // ──────────
+    // Builder ──
+    // ──────────
 
     public static class Builder {
 
@@ -358,6 +532,26 @@ public class CopilotAgent {
         public CopilotAgent build() {
             return new CopilotAgent(this);
         }
+    }
+
+    // ─────────────────
+    // Internal Enums ──
+    // ─────────────────
+
+    private enum AgentRunState {
+        PLAN,
+        TOOL_CALL,
+        VERIFY,
+    }
+
+    // -------------------------
+    // Internal Records --------
+    // -------------------------
+
+    private record ParsedToolCall(String name, JSONObject params) {
+    }
+
+    private record ToolResult(String toolName, JSONObject params, String result) {
     }
 
     // --------------------------------
@@ -412,11 +606,7 @@ public class CopilotAgent {
             model.enableStreaming(streamCallback);
             model.setUseSystemPrompt(true);
             model.setSaveInput(false);
-            if (!registry.isEmpty()) {
-                // Prepend tool docs to the input so even models without system prompt support see them
-                String toolBlock = registry.buildSystemPromptBlock();
-                input = toolBlock + "\n---\n" + input;
-            }
+            model.setSaveOutput(false);
             // Note: streaming callback is set externally on the model before run() is called
             return model.query(input);
         }

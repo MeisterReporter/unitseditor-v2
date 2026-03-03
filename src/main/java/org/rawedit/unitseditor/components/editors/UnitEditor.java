@@ -13,6 +13,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
@@ -104,7 +105,6 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
 import org.rawedit.unitseditor.settings.Language;
-import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.settings.UnitEditorSettings;
 import org.rawedit.unitseditor.unit.Unit;
@@ -158,7 +158,8 @@ public class UnitEditor extends HBox implements Editor {
     // Components --
     // -------------
 
-    private final List<SidebarItem> items = new ArrayList<>();
+    private final List<SidebarItem> sidebarItems = new ArrayList<>();
+    private final List<Node> bottomBarItems = new ArrayList<>();
     private final List<TreeItem<String>> editableItems = new ArrayList<>();
 
     private LayerRenderer rendererSpeed;
@@ -299,6 +300,13 @@ public class UnitEditor extends HBox implements Editor {
     private VBox pageDeathClone;
     @FXML
     private TreeView<String> fileLayout;
+    // Bottom Bar
+    private Label bbTotalHealth;
+    private Label bbTotalHardpoints;
+    private Label bbHullDamage;
+    private Label bbShieldDamage;
+    private Label bbEnergyDamage;
+    private Label bbAverageDamage;
 
     // -------------
     // Attributes --
@@ -472,27 +480,38 @@ public class UnitEditor extends HBox implements Editor {
         // Bind Properties
         totalHealthProperty.addListener((obs, oldVal, newVal) -> {
             totalHealth.setText(bundle.getString("uniteditor.label.total_health").formatted(newVal));
+            bbTotalHealth.setText(bundle.getString("uniteditor.label.total_health").formatted(newVal));
         });
         hardpointCountProperty.addListener((obs, oldVal, newVal) -> {
             totalHardpoints.setText(bundle.getString("uniteditor.label.hardpoint_count").formatted(newVal));
+            bbTotalHardpoints.setText(bundle.getString("uniteditor.label.hardpoint_count").formatted(newVal));
         });
         hullDamageProperty.addListener((obs, oldVal, newVal) -> {
             hullDamage.setText(bundle.getString("uniteditor.label.hull_damage").formatted(newVal));
+            bbHullDamage.setText(bundle.getString("uniteditor.label.hull_damage").formatted(newVal));
         });
         shieldDamageProperty.addListener((obs, oldVal, newVal) -> {
             shieldDamage.setText(bundle.getString("uniteditor.label.shield_damage").formatted(newVal));
+            bbShieldDamage.setText(bundle.getString("uniteditor.label.shield_damage").formatted(newVal));
         });
         energyDamageProperty.addListener((obs, oldVal, newVal) -> {
             energyDamage.setText(bundle.getString("uniteditor.label.energy_damage").formatted(newVal));
+            bbEnergyDamage.setText(bundle.getString("uniteditor.label.energy_damage").formatted(newVal));
         });
         averageDamageProperty.addListener((obs, oldVal, newVal) -> {
             averageDamage.setText(bundle.getString("uniteditor.label.average_damage").formatted(newVal));
+            bbAverageDamage.setText(bundle.getString("uniteditor.label.average_damage").formatted(newVal));
         });
         displayHardpoints.setSelectionModel(new NoSelectionModel<>());
         // Initialize main GUI
         initGUI();
         initSidebarItems();
+        initBottomBarItems();
     }
+
+    // ──────────────
+    // Creating UI ──
+    // ──────────────
 
     private void initGUI() {
         // ---------------
@@ -756,7 +775,7 @@ public class UnitEditor extends HBox implements Editor {
         boxInfo.getChildren().add(changedPropertiesListView);
 
         SidebarItem infoItem = new SidebarItem(infoButton, boxInfo, SidebarItem.RIGHT);
-        this.items.add(infoItem);
+        this.sidebarItems.add(infoItem);
 
         // ─────────────────
         // Problems Panel ──
@@ -805,7 +824,7 @@ public class UnitEditor extends HBox implements Editor {
         boxProblems.getChildren().add(problemsListView);
 
         SidebarItem problemsItem = new SidebarItem(problemsButton, boxProblems, SidebarItem.RIGHT);
-        this.items.add(problemsItem);
+        this.sidebarItems.add(problemsItem);
 
         // ─────────────────
         // Settings Panel ──
@@ -985,7 +1004,37 @@ public class UnitEditor extends HBox implements Editor {
         });
 
         SidebarItem settingsItem = new SidebarItem(settingsButton, settings, SidebarItem.RIGHT);
-        this.items.add(settingsItem);
+        this.sidebarItems.add(settingsItem);
+    }
+
+    private void initBottomBarItems() {
+        bbTotalHealth = new Label();
+        bbTotalHealth.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbTotalHealth, Priority.ALWAYS);
+        bbTotalHardpoints = new Label();
+        bbTotalHardpoints.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbTotalHardpoints, Priority.ALWAYS);
+        bbHullDamage = new Label();
+        bbHullDamage.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbHullDamage, Priority.ALWAYS);
+        bbShieldDamage = new Label();
+        bbShieldDamage.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbShieldDamage, Priority.ALWAYS);
+        bbEnergyDamage = new Label();
+        bbEnergyDamage.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbEnergyDamage, Priority.ALWAYS);
+        bbAverageDamage = new Label();
+        bbAverageDamage.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bbAverageDamage, Priority.ALWAYS);
+
+        bottomBarItems.addAll(List.of(
+                bbTotalHealth, new Separator(Orientation.VERTICAL),
+                bbTotalHardpoints, new Separator(Orientation.VERTICAL),
+                bbHullDamage, new Separator(Orientation.VERTICAL),
+                bbShieldDamage, new Separator(Orientation.VERTICAL),
+                bbEnergyDamage, new Separator(Orientation.VERTICAL),
+                bbAverageDamage
+        ));
     }
 
     @SuppressWarnings("unchecked")
@@ -1113,6 +1162,10 @@ public class UnitEditor extends HBox implements Editor {
         }
         return null;
     }
+
+    // ──────────────
+    // Updating UI ──
+    // ──────────────
 
     private void updateGUI() {
         Element rootElement = UnitParser.getRoot(file);
@@ -2548,6 +2601,11 @@ public class UnitEditor extends HBox implements Editor {
 
     @Override
     public SidebarItem[] sidebarItems() {
-        return this.items.toArray(SidebarItem[]::new);
+        return this.sidebarItems.toArray(SidebarItem[]::new);
+    }
+
+    @Override
+    public Node[] bottomBarItems() {
+        return this.bottomBarItems.toArray(Node[]::new);
     }
 }

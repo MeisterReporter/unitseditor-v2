@@ -328,6 +328,12 @@ public class Ollama extends LanguageModel {
         this.streamCallback = callback;
     }
 
+    @Override
+    public void disableStreaming() {
+        this.useStreaming = false;
+        this.streamCallback = null;
+    }
+
     // ---------
     // Getter --
     // ---------

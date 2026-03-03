@@ -1,94 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.collections.FXCollections?>
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Accordion?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.CheckBox?>
-<?import javafx.scene.control.CheckMenuItem?>
-<?import javafx.scene.control.ChoiceBox?>
-<?import javafx.scene.control.ColorPicker?>
-<?import javafx.scene.control.ComboBox?>
-<?import javafx.scene.control.DatePicker?>
-<?import javafx.scene.control.Hyperlink?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ListView?>
-<?import javafx.scene.control.Menu?>
-<?import javafx.scene.control.MenuBar?>
-<?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.control.Pagination?>
-<?import javafx.scene.control.PasswordField?>
-<?import javafx.scene.control.ProgressBar?>
-<?import javafx.scene.control.RadioButton?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.Separator?>
-<?import javafx.scene.control.SeparatorMenuItem?>
-<?import javafx.scene.control.Slider?>
-<?import javafx.scene.control.Spinner?>
-<?import javafx.scene.control.SplitPane?>
-<?import javafx.scene.control.Tab?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TabPane?>
-<?import javafx.scene.control.TextArea?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.TitledPane?>
-<?import javafx.scene.control.ToggleButton?>
-<?import javafx.scene.control.ToggleGroup?>
-<?import javafx.scene.control.ToolBar?>
-<?import javafx.scene.control.Tooltip?>
-<?import javafx.scene.control.TreeItem?>
-<?import javafx.scene.control.TreeView?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.VBox?>
-<?import java.lang.String?>
-<BorderPane prefHeight="700.0" prefWidth="900.0" stylesheets="@../assets/css/islands-dark.css"
-            xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="org.rawedit.unitseditor.window.DemoWindow">
+<?import java.lang.*?>
+<?import javafx.collections.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefHeight="700.0" prefWidth="900.0" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.DemoWindow">
 
     <!-- MenuBar oben -->
     <top>
         <VBox>
             <MenuBar>
                 <Menu text="Datei">
-                    <MenuItem text="Neu"/>
-                    <MenuItem text="Öffnen"/>
-                    <SeparatorMenuItem/>
-                    <MenuItem text="Speichern"/>
-                    <MenuItem text="Speichern unter..."/>
-                    <SeparatorMenuItem/>
-                    <MenuItem text="Beenden"/>
+                    <MenuItem text="Neu" />
+                    <MenuItem text="Öffnen" />
+                    <SeparatorMenuItem />
+                    <MenuItem text="Speichern" />
+                    <MenuItem text="Speichern unter..." />
+                    <SeparatorMenuItem />
+                    <MenuItem text="Beenden" />
                 </Menu>
                 <Menu text="Bearbeiten">
-                    <MenuItem text="Rückgängig"/>
-                    <MenuItem text="Wiederholen"/>
-                    <SeparatorMenuItem/>
-                    <MenuItem text="Ausschneiden"/>
-                    <MenuItem text="Kopieren"/>
-                    <MenuItem text="Einfügen"/>
+                    <MenuItem text="Rückgängig" />
+                    <MenuItem text="Wiederholen" />
+                    <SeparatorMenuItem />
+                    <MenuItem text="Ausschneiden" />
+                    <MenuItem text="Kopieren" />
+                    <MenuItem text="Einfügen" />
                 </Menu>
                 <Menu text="Ansicht">
-                    <CheckMenuItem selected="true" text="Toolbar anzeigen"/>
-                    <CheckMenuItem selected="true" text="Statusleiste anzeigen"/>
+                    <CheckMenuItem selected="true" text="Toolbar anzeigen" />
+                    <CheckMenuItem selected="true" text="Statusleiste anzeigen" />
                 </Menu>
                 <Menu text="Hilfe">
-                    <MenuItem text="Dokumentation"/>
-                    <MenuItem text="Über"/>
+                    <MenuItem text="Dokumentation" />
+                    <MenuItem text="Über" />
                 </Menu>
             </MenuBar>
 
             <!-- Toolbar -->
             <ToolBar styleClass="inset">
-                <Button text="Neu"/>
-                <Button text="Öffnen"/>
-                <Button text="Speichern"/>
-                <Separator orientation="VERTICAL"/>
-                <Button text="Rückgängig"/>
-                <Button text="Wiederholen"/>
-                <Separator orientation="VERTICAL"/>
-                <Button defaultButton="true" text="Ausführen"/>
+                <Button text="Neu" />
+                <Button text="Öffnen" />
+                <Button text="Speichern" />
+                <Separator orientation="VERTICAL" />
+                <Button text="Rückgängig" />
+                <Button text="Wiederholen" />
+                <Separator orientation="VERTICAL" />
+                <Button defaultButton="true" text="Ausführen" />
             </ToolBar>
         </VBox>
     </top>
@@ -101,91 +61,94 @@
                 <ScrollPane fitToHeight="true" fitToWidth="true">
                     <VBox spacing="20">
 
+                        <HBox spacing="8">
+                            <ProgressIndicator maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="48" prefWidth="48" />
+                            <ProgressIndicator progress="0.4" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="48" prefWidth="48" />
+                        </HBox>
+
                         <!-- Textfelder Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Texteingabe"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Texteingabe" />
+                            <Separator />
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Name:"/>
-                                <TextField prefWidth="250" promptText="Geben Sie Ihren Namen ein"/>
+                                <Label minWidth="120" text="Name:" />
+                                <TextField prefWidth="250" promptText="Geben Sie Ihren Namen ein" />
                             </HBox>
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="E-Mail:"/>
-                                <TextField prefWidth="250" promptText="beispiel@email.de"/>
+                                <Label minWidth="120" text="E-Mail:" />
+                                <TextField prefWidth="250" promptText="beispiel@email.de" />
                             </HBox>
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Passwort:"/>
-                                <PasswordField prefWidth="250" promptText="Passwort eingeben"/>
+                                <Label minWidth="120" text="Passwort:" />
+                                <PasswordField prefWidth="250" promptText="Passwort eingeben" />
                             </HBox>
                         </VBox>
 
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Datum &amp; Farbe"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Datum &amp; Farbe" />
+                            <Separator />
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Geburtsdatum:"/>
-                                <DatePicker promptText="Datum auswählen" prefWidth="250"/>
+                                <Label minWidth="120" text="Geburtsdatum:" />
+                                <DatePicker prefWidth="250" promptText="Datum auswählen" />
                             </HBox>
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Markierungsfarbe:"/>
-                                <ColorPicker prefWidth="250"/>
+                                <Label minWidth="120" text="Markierungsfarbe:" />
+                                <ColorPicker prefWidth="250" />
                             </HBox>
                         </VBox>
 
                         <!-- TextArea Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Mehrzeiliger Text"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Mehrzeiliger Text" />
+                            <Separator />
 
                             <VBox spacing="5">
-                                <Label text="Beschreibung:"/>
-                                <TextArea maxHeight="1.7976931348623157E308" minHeight="-Infinity" prefHeight="75.0"
-                                          prefRowCount="5" promptText="Geben Sie eine ausführliche Beschreibung ein..."
-                                          wrapText="true"/>
+                                <Label text="Beschreibung:" />
+                                <TextArea maxHeight="1.7976931348623157E308" minHeight="-Infinity" prefHeight="75.0" prefRowCount="5" promptText="Geben Sie eine ausführliche Beschreibung ein..." wrapText="true" />
                             </VBox>
                         </VBox>
 
                         <!-- ComboBox und ChoiceBox Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Auswahl-Elemente"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Auswahl-Elemente" />
+                            <Separator />
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Sprache:"/>
+                                <Label minWidth="120" text="Sprache:" />
                                 <ComboBox prefWidth="250">
                                     <items>
                                         <FXCollections fx:factory="observableArrayList">
-                                            <String fx:value="Deutsch"/>
-                                            <String fx:value="Englisch"/>
-                                            <String fx:value="Französisch"/>
-                                            <String fx:value="Spanisch"/>
-                                            <String fx:value="Italienisch"/>
+                                            <String fx:value="Deutsch" />
+                                            <String fx:value="Englisch" />
+                                            <String fx:value="Französisch" />
+                                            <String fx:value="Spanisch" />
+                                            <String fx:value="Italienisch" />
                                         </FXCollections>
                                     </items>
                                     <value>
-                                        <String fx:value="Deutsch"/>
+                                        <String fx:value="Deutsch" />
                                     </value>
                                 </ComboBox>
                             </HBox>
 
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label minWidth="120" text="Theme:"/>
+                                <Label minWidth="120" text="Theme:" />
                                 <ChoiceBox prefWidth="250">
                                     <items>
                                         <FXCollections fx:factory="observableArrayList">
-                                            <String fx:value="Islands Dark"/>
-                                            <String fx:value="Islands Light"/>
-                                            <String fx:value="Darcula"/>
-                                            <String fx:value="High Contrast"/>
+                                            <String fx:value="Islands Dark" />
+                                            <String fx:value="Islands Light" />
+                                            <String fx:value="Darcula" />
+                                            <String fx:value="High Contrast" />
                                         </FXCollections>
                                     </items>
                                     <value>
-                                        <String fx:value="Islands Dark"/>
+                                        <String fx:value="Islands Dark" />
                                     </value>
                                 </ChoiceBox>
                             </HBox>
@@ -193,91 +156,90 @@
 
                         <!-- CheckBox und RadioButton Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Optionen"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Optionen" />
+                            <Separator />
 
                             <VBox spacing="8">
-                                <CheckBox selected="true" text="Benachrichtigungen aktivieren"/>
-                                <CheckBox selected="true" text="Auto-Speichern aktivieren"/>
-                                <CheckBox selected="true" text="Dark Mode verwenden"/>
-                                <CheckBox text="Erweiterte Optionen anzeigen"/>
+                                <CheckBox selected="true" text="Benachrichtigungen aktivieren" />
+                                <CheckBox selected="true" text="Auto-Speichern aktivieren" />
+                                <CheckBox selected="true" text="Dark Mode verwenden" />
+                                <CheckBox text="Erweiterte Optionen anzeigen" />
                             </VBox>
 
-                            <Label style="-fx-padding: 10 0 5 0;" text="Exportformat:"/>
+                            <Label style="-fx-padding: 10 0 5 0;" text="Exportformat:" />
                             <VBox spacing="8">
                                 <RadioButton selected="true" text="PDF">
                                     <toggleGroup>
-                                        <ToggleGroup fx:id="exportGroup"/>
+                                        <ToggleGroup fx:id="exportGroup" />
                                     </toggleGroup>
                                 </RadioButton>
-                                <RadioButton text="HTML" toggleGroup="$exportGroup"/>
-                                <RadioButton text="Markdown" toggleGroup="$exportGroup"/>
-                                <RadioButton text="Plain Text" toggleGroup="$exportGroup"/>
+                                <RadioButton text="HTML" toggleGroup="$exportGroup" />
+                                <RadioButton text="Markdown" toggleGroup="$exportGroup" />
+                                <RadioButton text="Plain Text" toggleGroup="$exportGroup" />
                             </VBox>
 
-                            <Hyperlink text="Datenschutzerklärung online lesen..."/>
+                            <Hyperlink text="Datenschutzerklärung online lesen..." />
                         </VBox>
 
                         <!-- Slider und ProgressBar Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Fortschritts-Elemente"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Fortschritts-Elemente" />
+                            <Separator />
 
                             <VBox spacing="5">
-                                <Label text="Lautstärke: 75%"/>
-                                <Slider blockIncrement="10" majorTickUnit="25" max="100" min="0" minorTickCount="5"
-                                        showTickLabels="true" showTickMarks="true" value="75"/>
+                                <Label text="Lautstärke: 75%" />
+                                <Slider blockIncrement="10" majorTickUnit="25" max="100" min="0" minorTickCount="5" showTickLabels="true" showTickMarks="true" value="75" />
                             </VBox>
 
                             <VBox spacing="5">
-                                <Label text="Download-Fortschritt:"/>
-                                <ProgressBar prefWidth="400" progress="0.65"/>
+                                <Label text="Download-Fortschritt:" />
+                                <ProgressBar prefWidth="400" progress="0.65" />
                             </VBox>
 
                             <VBox spacing="5">
-                                <Label text="Verarbeitung läuft..."/>
-                                <ProgressBar prefWidth="400"/>
+                                <Label text="Verarbeitung läuft..." />
+                                <ProgressBar prefWidth="400" />
                             </VBox>
                         </VBox>
 
                         <!-- Buttons Section -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Schaltflächen"/>
-                            <Separator/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Schaltflächen" />
+                            <Separator />
 
                             <HBox spacing="10">
-                                <Button text="Standard Button"/>
-                                <Button defaultButton="true" text="Default Button"/>
-                                <Button cancelButton="true" text="Abbrechen Button"/>
-                                <Button disable="true" text="Deaktiviert"/>
+                                <Button text="Standard Button" />
+                                <Button defaultButton="true" text="Default Button" />
+                                <Button cancelButton="true" text="Abbrechen Button" />
+                                <Button disable="true" text="Deaktiviert" />
                             </HBox>
 
-                            <HBox spacing="10" alignment="CENTER_LEFT">
-                                <Label text="Toggle Buttons:"/>
-                                <ToggleButton text="Fett"/>
-                                <ToggleButton text="Kursiv" selected="true"/>
-                                <ToggleButton text="Unterstrichen"/>
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="Toggle Buttons:" />
+                                <ToggleButton text="Fett" />
+                                <ToggleButton selected="true" text="Kursiv" />
+                                <ToggleButton text="Unterstrichen" />
                             </HBox>
 
                             <HBox spacing="10">
-                                <Button prefWidth="120" text="Kleine Aktion"/>
-                                <Button prefWidth="150" text="Mittlere Aktion"/>
-                                <Button prefWidth="200" text="Große Aktion"/>
+                                <Button prefWidth="120" text="Kleine Aktion" />
+                                <Button prefWidth="150" text="Mittlere Aktion" />
+                                <Button prefWidth="200" text="Große Aktion" />
                             </HBox>
 
                             <Button text="Hier hin!">
                                 <tooltip>
-                                    <Tooltip text="Schweben macht spaß oder?"/>
+                                    <Tooltip text="Schweben macht spaß oder?" />
                                 </tooltip>
                             </Button>
 
-                            <HBox spacing="10" alignment="CENTER_LEFT">
-                                <Label text="Dialoge:"/>
-                                <Button onAction="#showInformationDialog" text="Info"/>
-                                <Button onAction="#showWarningDialog" text="Warning"/>
-                                <Button onAction="#showErrorDialog" text="Error"/>
-                                <Button onAction="#showConfirmationDialog" text="Confirm"/>
-                                <Button onAction="#showCustomDialog" text="Custom"/>
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="Dialoge:" />
+                                <Button onAction="#showInformationDialog" text="Info" />
+                                <Button onAction="#showWarningDialog" text="Warning" />
+                                <Button onAction="#showErrorDialog" text="Error" />
+                                <Button onAction="#showConfirmationDialog" text="Confirm" />
+                                <Button onAction="#showCustomDialog" text="Custom" />
                             </HBox>
                         </VBox>
                     </VBox>
@@ -290,22 +252,22 @@
                     <!-- ListView Links -->
                     <VBox spacing="10">
 
-                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Projekt-Explorer"/>
+                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Projekt-Explorer" />
                         <ListView prefHeight="500">
                             <items>
                                 <FXCollections fx:factory="observableArrayList">
-                                    <String fx:value="📁 src"/>
-                                    <String fx:value="  📁 main"/>
-                                    <String fx:value="    📁 java"/>
-                                    <String fx:value="      📄 Main.java"/>
-                                    <String fx:value="      📄 Controller.java"/>
-                                    <String fx:value="    📁 resources"/>
-                                    <String fx:value="      📄 styles.css"/>
-                                    <String fx:value="      📄 layout.fxml"/>
-                                    <String fx:value="  📁 test"/>
-                                    <String fx:value="📁 target"/>
-                                    <String fx:value="📄 pom.xml"/>
-                                    <String fx:value="📄 README.md"/>
+                                    <String fx:value="📁 src" />
+                                    <String fx:value="  📁 main" />
+                                    <String fx:value="    📁 java" />
+                                    <String fx:value="      📄 Main.java" />
+                                    <String fx:value="      📄 Controller.java" />
+                                    <String fx:value="    📁 resources" />
+                                    <String fx:value="      📄 styles.css" />
+                                    <String fx:value="      📄 layout.fxml" />
+                                    <String fx:value="  📁 test" />
+                                    <String fx:value="📁 target" />
+                                    <String fx:value="📄 pom.xml" />
+                                    <String fx:value="📄 README.md" />
                                 </FXCollections>
                             </items>
                         </ListView>
@@ -314,20 +276,20 @@
                     <!-- TableView Rechts -->
                     <VBox spacing="10">
 
-                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Datei-Informationen"/>
+                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Datei-Informationen" />
                         <TableView>
                             <columns>
-                                <TableColumn prefWidth="150" text="Name"/>
-                                <TableColumn prefWidth="100" text="Typ"/>
-                                <TableColumn prefWidth="100" text="Größe"/>
-                                <TableColumn prefWidth="150" text="Geändert"/>
+                                <TableColumn prefWidth="150" text="Name" />
+                                <TableColumn prefWidth="100" text="Typ" />
+                                <TableColumn prefWidth="100" text="Größe" />
+                                <TableColumn prefWidth="150" text="Geändert" />
                             </columns>
                             <items>
-                                <FXCollections fx:factory="observableArrayList"/>
+                                <FXCollections fx:factory="observableArrayList" />
                             </items>
                         </TableView>
 
-                        <Pagination pageCount="10" currentPageIndex="0" maxPageIndicatorCount="5"/>
+                        <Pagination currentPageIndex="0" maxPageIndicatorCount="5" pageCount="10" />
                     </VBox>
                 </SplitPane>
             </Tab>
@@ -339,25 +301,25 @@
 
                         <!-- TreeView -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Hierarchische Ansicht"/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Hierarchische Ansicht" />
                             <TreeView prefHeight="200" showRoot="true" styleClass="elevated">
                                 <root>
                                     <TreeItem expanded="true" value="Root">
                                         <children>
                                             <TreeItem expanded="true" value="Kategorie 1">
                                                 <children>
-                                                    <TreeItem value="Element 1.1"/>
-                                                    <TreeItem value="Element 1.2"/>
-                                                    <TreeItem value="Element 1.3"/>
+                                                    <TreeItem value="Element 1.1" />
+                                                    <TreeItem value="Element 1.2" />
+                                                    <TreeItem value="Element 1.3" />
                                                 </children>
                                             </TreeItem>
                                             <TreeItem expanded="false" value="Kategorie 2">
                                                 <children>
-                                                    <TreeItem value="Element 2.1"/>
-                                                    <TreeItem value="Element 2.2"/>
+                                                    <TreeItem value="Element 2.1" />
+                                                    <TreeItem value="Element 2.2" />
                                                 </children>
                                             </TreeItem>
-                                            <TreeItem value="Kategorie 3"/>
+                                            <TreeItem value="Kategorie 3" />
                                         </children>
                                     </TreeItem>
                                 </root>
@@ -366,24 +328,24 @@
 
                         <!-- TitledPanes (Accordion) -->
                         <VBox spacing="10">
-                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Gruppierte Einstellungen"/>
+                            <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Gruppierte Einstellungen" />
 
                             <Accordion>
                                 <panes>
                                     <TitledPane expanded="true" text="Allgemeine Einstellungen">
                                         <VBox spacing="10">
                                             <padding>
-                                                <Insets bottom="10" left="10" right="10" top="10"/>
+                                                <Insets bottom="10" left="10" right="10" top="10" />
                                             </padding>
-                                            <CheckBox text="Beim Start öffnen"/>
-                                            <CheckBox text="Automatische Updates"/>
+                                            <CheckBox text="Beim Start öffnen" />
+                                            <CheckBox text="Automatische Updates" />
                                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                                <Label text="Sprache:"/>
+                                                <Label text="Sprache:" />
                                                 <ComboBox>
                                                     <items>
                                                         <FXCollections fx:factory="observableArrayList">
-                                                            <String fx:value="Deutsch"/>
-                                                            <String fx:value="Englisch"/>
+                                                            <String fx:value="Deutsch" />
+                                                            <String fx:value="Englisch" />
                                                         </FXCollections>
                                                     </items>
                                                 </ComboBox>
@@ -394,14 +356,13 @@
                                     <TitledPane text="Editor-Einstellungen">
                                         <VBox spacing="10">
                                             <padding>
-                                                <Insets bottom="10" left="10" right="10" top="10"/>
+                                                <Insets bottom="10" left="10" right="10" top="10" />
                                             </padding>
-                                            <CheckBox selected="true" text="Zeilennummern anzeigen"/>
-                                            <CheckBox text="Whitespace anzeigen"/>
+                                            <CheckBox selected="true" text="Zeilennummern anzeigen" />
+                                            <CheckBox text="Whitespace anzeigen" />
                                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                                <Label text="Tab-Größe:"/>
-                                                <Spinner editable="true" initialValue="4" max="8" min="2"
-                                                         prefWidth="80"/>
+                                                <Label text="Tab-Größe:" />
+                                                <Spinner editable="true" initialValue="4" max="8" min="2" prefWidth="80" />
                                             </HBox>
                                         </VBox>
                                     </TitledPane>
@@ -409,14 +370,13 @@
                                     <TitledPane styleClass="last-titled-pane" text="Erscheinungsbild">
                                         <VBox spacing="10">
                                             <padding>
-                                                <Insets bottom="10" left="10" right="10" top="10"/>
+                                                <Insets bottom="10" left="10" right="10" top="10" />
                                             </padding>
-                                            <CheckBox selected="true" text="Dark Mode"/>
-                                            <CheckBox text="Animationen aktivieren"/>
+                                            <CheckBox selected="true" text="Dark Mode" />
+                                            <CheckBox text="Animationen aktivieren" />
                                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                                <Label text="Schriftgröße:"/>
-                                                <Slider majorTickUnit="2" max="20" min="10" prefWidth="200"
-                                                        showTickLabels="true" value="14"/>
+                                                <Label text="Schriftgröße:" />
+                                                <Slider majorTickUnit="2" max="20" min="10" prefWidth="200" showTickLabels="true" value="14" />
                                             </HBox>
                                         </VBox>
                                     </TitledPane>
@@ -434,13 +394,13 @@
     <!-- Statusleiste unten -->
     <bottom>
         <HBox styleClass="status-bar">
-            <Label text="Bereit"/>
-            <Separator orientation="VERTICAL"/>
-            <Label text="Zeile: 42, Spalte: 15"/>
-            <Separator orientation="VERTICAL"/>
-            <Label text="UTF-8"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label text="Islands Dark Theme"/>
+            <Label text="Bereit" />
+            <Separator orientation="VERTICAL" />
+            <Label text="Zeile: 42, Spalte: 15" />
+            <Separator orientation="VERTICAL" />
+            <Label text="UTF-8" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label text="Islands Dark Theme" />
         </HBox>
     </bottom>
 

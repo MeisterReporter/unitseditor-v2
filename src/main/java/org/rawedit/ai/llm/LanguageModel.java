@@ -67,6 +67,8 @@ public abstract class LanguageModel {
 
     public abstract void enableStreaming(StreamCallback callback);
 
+    public abstract void disableStreaming();
+
     public void setSaveInput(boolean saveInput) {
         this.saveInput = saveInput;
     }

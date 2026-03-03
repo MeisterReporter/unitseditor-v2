@@ -1,5 +1,7 @@
 package org.rawedit.ai.rag;
 
+import org.rawedit.logging.Logger;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +25,8 @@ import java.util.regex.Pattern;
  * LUA functions, and guide sections.</p>
  */
 public class MarkdownChunker {
+
+    private static final Logger log = Logger.getClientInstance();
 
     /**
      * Maximum characters per chunk (~500 tokens at ~4 chars/token).
@@ -53,7 +57,9 @@ public class MarkdownChunker {
         String content = Files.readString(filePath);
         String relativePath = filePath.toString().replace("\\", "/");
         String fileName = filePath.getFileName().toString();
-        return chunkContent(content, relativePath, fileName, category);
+        List<DocumentChunk> chunks = chunkContent(content, relativePath, fileName, category);
+        log.info("MarkdownChunker: Parsed %d chunks from %s".formatted(chunks.size(), filePath.getFileName()));
+        return chunks;
     }
 
     /**

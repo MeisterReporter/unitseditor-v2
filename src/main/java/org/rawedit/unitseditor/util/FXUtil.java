@@ -100,14 +100,7 @@ public final class FXUtil {
      * @return The HTML text
      */
     public static String renderHtmlFromMarkdown(String text, boolean useEmojis, String... customCssPaths) {
-        Parser parser = Parser.builder().build();
-        org.commonmark.node.Node document = parser.parse(text);
-        HtmlRenderer renderer = HtmlRenderer.builder()
-                .escapeHtml(false)
-                .softbreak("<br/>")
-                .attributeProviderFactory(c -> new CodeBlockAttributeProvider())
-                .build();
-        String html = renderer.render(document);
+        String html = convertMarkdownToHTML(text);
         html = EmojiParser.parseToHtmlHexadecimal(html);
 
         // Construct custom CSS paths
@@ -156,6 +149,17 @@ public final class FXUtil {
                         FXMLUtils.loadCSS(HIGHLIGHT_JS),
                         useEmojis ? EMOJI_SUPPORT : ""
                 );
+    }
+
+    public static String convertMarkdownToHTML(String text) {
+        Parser parser = Parser.builder().build();
+        org.commonmark.node.Node document = parser.parse(text);
+        HtmlRenderer renderer = HtmlRenderer.builder()
+                .escapeHtml(false)
+                .softbreak("<br/>")
+                .attributeProviderFactory(c -> new CodeBlockAttributeProvider())
+                .build();
+        return renderer.render(document);
     }
 
     public static Popup showPopup(Node owner, double screenX, double screenY, Node content) {

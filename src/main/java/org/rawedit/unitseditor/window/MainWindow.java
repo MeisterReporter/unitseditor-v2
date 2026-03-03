@@ -95,6 +95,9 @@ public class MainWindow extends BaseWindow {
     private ProgressNotificationCenter progressCenter;
     @FXML
     private EditorArea tabPane;
+    // Bottom Bar
+    @FXML
+    private HBox bottomBarContent;
 
     @Override
     public void putArguments(Queue<Object> args) {
@@ -151,10 +154,12 @@ public class MainWindow extends BaseWindow {
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal instanceof EditorTab tab) {
                 addSidePanels(tab.getEditor());
+                addBottomBarContent(tab.getEditor());
             } else {
                 editorSidebarItems.clear();
                 rightSidebar.getChildren().clear();
                 leftSidebar.getChildren().clear();
+                bottomBarContent.getChildren().clear();
             }
         });
         setOnCloseEvent(event -> {
@@ -227,6 +232,12 @@ public class MainWindow extends BaseWindow {
                 rightSidebar.getChildren().add(b);
             }
         }
+    }
+
+    private void addBottomBarContent(Editor editor) {
+        bottomBarContent.getChildren().clear();
+        Node[] nodes = editor.bottomBarItems();
+        bottomBarContent.getChildren().addAll(nodes);
     }
 
     private Node[] createTitleBarContent() {

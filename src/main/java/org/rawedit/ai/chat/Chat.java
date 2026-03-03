@@ -8,17 +8,20 @@ import org.rawedit.logging.Logger;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class Chat {
 
     private static final Logger log = Logger.getClientInstance();
 
     public String name;
+    public String uuid;
     public List<ChatMessage> messages = new ArrayList<>();
 
     public static Chat createNewChat(String name) {
         Chat chat = new Chat();
         chat.name = name;
+        chat.uuid = UUID.randomUUID().toString();
         return chat;
     }
 

@@ -1630,6 +1630,16 @@
 }
 
 /* ================================================================================
+   PROGRESS INDICATOR
+   ================================================================================ */
+
+.progress-indicator:indeterminate > .spinner {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+/* ================================================================================
    SLIDER
    ================================================================================
    Component: Slider control (javafx.scene.control.Slider)

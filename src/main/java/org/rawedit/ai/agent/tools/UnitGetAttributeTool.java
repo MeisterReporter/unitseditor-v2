@@ -2,13 +2,16 @@ package org.rawedit.ai.agent.tools;
 
 import org.json.JSONObject;
 import org.rawedit.ai.agent.CopilotTool;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.settings.Language;
+import org.rawedit.unitseditor.util.FuzzySearchUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,8 +23,7 @@ import java.util.stream.Stream;
  * Reads specific XML tag values from a named GameObject in the project.
  *
  * <p>More targeted than {@link FileReadTool} – instead of returning the whole file,
- * it extracts only the requested tag(s) from the named unit, keeping the LLM
- * context lean.</p>
+ * it extracts only the requested tag(s) from the named unit, keeping the LLM context lean.</p>
  *
  * <p>Example use: "What is the Hull_Points of the Imperial_Star_Destroyer?"</p>
  */
@@ -41,8 +43,8 @@ public class UnitGetAttributeTool implements CopilotTool {
     @Override
     public String getDescription() {
         return "Reads specific XML tag values from a named GameObject in the project. " +
-               "Use this instead of file_read when you only need one or a few attributes from a unit " +
-               "(e.g. Hull_Points, Affiliation, Space_Layer, hardpoint list).";
+                "Use this instead of file_read when you only need one or a few attributes from a unit " +
+                "(e.g. Hull_Points, Affiliation, Space_Layer, hardpoint list).";
     }
 
     @Override
@@ -91,33 +93,61 @@ public class UnitGetAttributeTool implements CopilotTool {
             if (!Files.exists(searchRoot)) return "Error: Directory not found: " + directory;
         }
 
+        List<String> results = new ArrayList<>();
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
         DocumentBuilder builder = factory.newDocumentBuilder();
         builder.setErrorHandler(null);
 
         try (Stream<Path> paths = Files.walk(searchRoot)) {
-            List<Path> xmlFiles = paths
+            List<File> xmlFiles = paths
                     .filter(Files::isRegularFile)
                     .filter(p -> p.toString().endsWith(".xml"))
+                    .map(Path::toFile)
                     .toList();
+            List<File> visited = new ArrayList<>();
 
-            for (Path xmlFile : xmlFiles) {
-                try {
-                    Document doc = builder.parse(xmlFile.toFile());
-                    doc.getDocumentElement().normalize();
+            List<String> matches = FuzzySearchUtil.findMatches(
+                    new ArrayList<>(Instance.getUnitIdentifier().keySet()),
+                    unitQuery,
+                    s -> s,
+                    0.4
+            );
+            for (String match : matches) {
+                List<File> files = Instance.lookupUnitIdentifier(match);
+                ArrayList<File> difference = new ArrayList<>(xmlFiles);
+                difference.removeAll(files);
+                // Match!
+                if (difference.size() != xmlFiles.size()) {
+                    for (File file : files) {
+                        if (xmlFiles.contains(file) && !visited.contains(file)) {
+                            try {
+                                Document doc = builder.parse(file);
+                                doc.getDocumentElement().normalize();
 
-                    Element unit = findUnit(doc, unitQuery);
-                    if (unit == null) continue;
+                                Element unit = findUnit(doc, match);
+                                if (unit == null) continue;
 
-                    String relPath = projectRoot.relativize(xmlFile).toString().replace("\\", "/");
-                    return formatUnit(unit, relPath, requestedTags);
-
-                } catch (Exception ignored) {}
+                                String relPath = projectRoot.relativize(file.toPath()).toString().replace("\\", "/");
+                                results.add(formatUnit(unit, relPath, requestedTags));
+                                visited.add(file);
+                            } catch (Exception ignored) {
+                                // Skip unparseable XML files silently
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        return "No GameObject found with name matching: \"" + unitQuery + "\"";
+        if (results.isEmpty()) {
+            return "No GameObject found with name matching: \"" + unitQuery + "\"";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Found %d result(s):\n\n".formatted(results.size()));
+        for (String r : results) sb.append(r).append("\n");
+        return sb.toString().trim();
     }
 
     private Element findUnit(Document doc, String query) {

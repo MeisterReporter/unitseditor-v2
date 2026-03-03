@@ -6,10 +6,10 @@ import org.rawedit.unitseditor.settings.ProgramSettings;
 
 public class LanguageModelFactory {
 
-    public static LanguageModel.Builder<?> of(ModelProvider provider, LargeLanguageModels model) {
+    public static LanguageModel.Builder<?> of(ModelProvider provider, LargeLanguageModels model, String apiKey) {
         if (provider == ModelProvider.EXTERNAL) {
             return switch (model) {
-                case GEMINI -> new Gemini.Builder();
+                case GEMINI -> new Gemini.Builder().setApiKey(apiKey);
                 // Add other external models here
                 default -> null;
             };
@@ -34,7 +34,7 @@ public class LanguageModelFactory {
         } catch (Exception e) {
             model = LargeLanguageModels.GPT;
         }
-        LanguageModel.Builder<?> builder = of(provider, model);
+        LanguageModel.Builder<?> builder = of(provider, model, settings.getString(ProgramSettings.KEY_AI_API_KEY));
         if (builder != null) {
             return switch (provider) {
                 case EXTERNAL -> builder.build();
@@ -42,7 +42,7 @@ public class LanguageModelFactory {
                         .setModel(settings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT))
                         .enableStreaming(streamingCallback)
                         // TODO: Make Context Size configurable
-                        .setOptions(new Ollama.OllamaOptions().contextSize(16384))
+                        .setOptions(new Ollama.OllamaOptions().contextSize(8 * 1024))
                         .build();
                 default -> builder.build();
             };

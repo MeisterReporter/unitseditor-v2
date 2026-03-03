@@ -10,6 +10,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.window.BaseWindow;
+import org.scenicview.ScenicView;
 
 import java.util.Optional;
 
@@ -22,7 +23,7 @@ public class DemoWindow extends BaseWindow {
     public void windowOpened() {
         super.windowOpened();
         // Debug the window with ScenicView
-        // ScenicView.show(scene);
+        ScenicView.show(scene);
     }
 
     // Information Dialog

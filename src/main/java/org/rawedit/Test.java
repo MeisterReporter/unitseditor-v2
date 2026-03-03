@@ -4,8 +4,11 @@ import org.rawedit.ai.rag.DocumentChunk;
 import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.ai.rag.SearchResult;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.parser.EaWLuaParser;
+import org.rawedit.unitseditor.util.FuzzySearchUtil;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,7 +20,7 @@ public class Test {
     public static int tilesY = 16;
 
     public static void main(String[] args) {
-        knowledgeBase();
+        forEachModification();
     }
 
     private static void uvTest(String[] args) {
@@ -63,7 +66,7 @@ public class Test {
 
     private static void knowledgeBase() {
         try {
-            String query = "Fire_Bone hardpoint attribute";
+            String query = "Heavy Laser Hardpoint XML Example";
             KnowledgeBase base = new KnowledgeBase(
                     Instance.knowledge,
                     Instance.knowledgeIndex
@@ -100,5 +103,50 @@ public class Test {
         }
 
         return sb.toString();
+    }
+
+    private static void fuzzySearch() {
+        List<String> list = List.of("Generic_Star_Destroyer", "Star_Destroyer", "Legacy_II_Star_Destroyer",
+                "Legacy_Star_Destroyer", "StarDestroyer", "Sternenzerstörer", "Venator", "Star_Defender");
+
+        List<String> matches = FuzzySearchUtil.findMatches(list, "Imperial_Star_Destroyer", s -> s, 0.4);
+        System.out.println(matches);
+    }
+
+    private static void forEachModification() {
+        List<Integer> numbers = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9));
+        List<Integer> remove = new ArrayList<>();
+        for (int n : numbers) {
+            System.out.println(n);
+            remove.add(n);
+        }
+        numbers.removeAll(remove);
+        System.out.println(numbers);
+    }
+
+    private static void luaTypeInference() {
+        EaWLuaParser parser = new EaWLuaParser();
+
+        // Example LUA code
+        String luaCode =
+                "obj = Find_First_Object(\"Archammer\")\n" +
+                        "obj.Get_Bone_Position(bone)\n" +
+                        "Find_First_Object(\"Archammer\").Get_Bone_Position(bone)\n" +
+                        "\n" +
+                        "player = Find_Player(\"EMPIRE\")\n" +
+                        "credits = player.Get_Credits()\n" +
+                        "\n" +
+                        "units = Find_All_Objects_Of_Type(\"X-Wing_Squadron\")\n" +
+                        "for _, unit in pairs(units) do\n" +
+                        "    pos = unit.Get_Position()\n" +
+                        "end\n";
+
+        System.out.println("Analyzing LUA code:\n" + luaCode);
+        System.out.println("\nType Inference Results:");
+        System.out.println("=".repeat(60));
+
+        parser.parse(luaCode);
+
+        System.out.println(parser.generalizeExpression("unit.Get_Position()"));
     }
 }

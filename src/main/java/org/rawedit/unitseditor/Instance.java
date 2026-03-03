@@ -587,6 +587,10 @@ public class Instance {
         return knowledgeBase;
     }
 
+    public static Map<String, List<File>> getUnitIdentifier() {
+        return unitIdentifierEntries;
+    }
+
     // ------------------
     // Loading Methods --
     // ------------------
