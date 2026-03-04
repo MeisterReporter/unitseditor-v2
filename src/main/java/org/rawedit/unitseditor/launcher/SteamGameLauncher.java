@@ -1,4 +1,4 @@
-package org.rawedit.unitseditor;
+package org.rawedit.unitseditor.launcher;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -22,6 +22,7 @@ public class SteamGameLauncher {
     private static final long STEAM_STOP_TIMEOUT_MS = 15_000;
     private static final long STEAM_START_TIMEOUT_MS = 30_000;
     private static final long STEAM_POLL_INTERVAL_MS = 500;
+    private static final long LOG_POLL_INTERVAL_MS = 500;
     private static final long GAME_PROCESS_FIND_TIMEOUT_MS = 2 * 60_000;
 
     private static final List<String> GAME_EXECUTABLES = List.of("runme.exe", "runme2.exe");
@@ -33,6 +34,8 @@ public class SteamGameLauncher {
     private String modPath;
     private Callback callback;
     private ProcessHandle gameHandle;
+
+    private int logLine = 0;
 
     /**
      * Initializes the launcher and registers a shutdown hook to restore the original Steam launch options when the
@@ -229,7 +232,14 @@ public class SteamGameLauncher {
         log.message("[SteamGameLauncher] Game started (reaper PID " + gameHandle.pid() + "). Waiting for exit...");
 
         // Stream stderr of the reaper process to capture any crash output
-        attachToProcessOutput(gameHandle.pid());
+        if (getOS().equals("linux")) {
+            try {
+                pollProtonLog(gameHandle);
+            } catch (InterruptedException | IOException e) {
+                log.error(e);
+            }
+        }
+        attachToProcessOutput("Game", gameHandle.pid());
 
         // Block until the reaper exits
         gameHandle.onExit().join();
@@ -318,12 +328,82 @@ public class SteamGameLauncher {
     }
 
     /**
+     * Polls the Proton log file for new content at a fixed interval and prints it to the console. Runs in a background
+     * daemon thread until the provided {@link ProcessHandle} exits.
+     *
+     * @param reaperHandle the reaper process handle — polling stops when it exits
+     *
+     * @throws InterruptedException if the thread is interrupted while waiting
+     */
+    private void pollProtonLog(ProcessHandle reaperHandle)
+            throws InterruptedException, IOException {
+        String home = System.getProperty("user.home");
+        Path protonLog = isFlatpakSteamInstalled() ?
+                Path.of(home, ".var", "app", "com.valvesoftware.Steam", "steam-" + STEAM_APP_ID + ".log")
+                : Path.of(System.getProperty("user.home"), "steam-" + STEAM_APP_ID + ".log");
+        log.message("Looking for Log at: " + protonLog);
+        // Delete log at startup (clear)
+        if (Files.exists(protonLog)) {
+            Files.delete(protonLog);
+            log.message("Deleted existing log.");
+        }
+
+        // Wait until Proton creates the log file
+        long deadline = System.currentTimeMillis() + GAME_PROCESS_FIND_TIMEOUT_MS;
+        while (!Files.exists(protonLog)) {
+            if (System.currentTimeMillis() > deadline) {
+                log.error("Proton log file not found within timeout: " + protonLog);
+                return;
+            }
+            Thread.sleep(STEAM_POLL_INTERVAL_MS);
+        }
+
+        log.message("Polling Proton log: " + protonLog);
+
+        Thread pollingThread = new Thread(() -> {
+            int lastLine = 0;
+
+            while (reaperHandle.isAlive()) {
+                try {
+                    List<String> lines = Files.readAllLines(protonLog);
+
+                    if (lines.size() > lastLine) {
+                        lines.subList(lastLine, lines.size())
+                                .forEach(line -> log.message("[Proton] " + line));
+                        lastLine = lines.size();
+                    }
+
+                    Thread.sleep(LOG_POLL_INTERVAL_MS);
+                } catch (IOException | InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+
+            // Final read after process exits to catch remaining output
+            try {
+                List<String> lines = Files.readAllLines(protonLog);
+                if (lines.size() > lastLine) {
+                    lines.subList(lastLine, lines.size())
+                            .forEach(line -> log.message("[Proton] " + line));
+                }
+            } catch (IOException e) {
+                log.error("Failed to read final log output: " + e.getMessage());
+            }
+
+        }, "proton-log-poll");
+
+        pollingThread.setDaemon(true);
+        pollingThread.start();
+    }
+
+    /**
      * Attaches to the stderr of a process via /proc/<pid>/fd/2 in a background thread to capture crash output. Silently
      * skips if the file descriptor is not accessible, which can happen inside Flatpak sandboxes.
      *
      * @param pid the PID of the process to monitor
      */
-    private void attachToProcessOutput(long pid) {
+    private void attachToProcessOutput(String name, long pid) {
         Path stderrPath = Path.of("/proc", String.valueOf(pid), "fd", "2");
 
         if (!Files.exists(stderrPath)) {
@@ -340,7 +420,7 @@ public class SteamGameLauncher {
                                     .getInputStream()))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    log.error("[Game] " + line);
+                    log.error("[%s] ".formatted(name) + line);
                 }
             } catch (IOException e) {
                 log.error("[SteamGameLauncher] Lost connection to game process output: " + e.getMessage());
@@ -349,6 +429,38 @@ public class SteamGameLauncher {
 
         outputThread.setDaemon(true);
         outputThread.start();
+    }
+
+    /**
+     * Checks whether the running Steam process has PROTON_LOG=1 set in its environment by reading /proc/<pid>/environ.
+     *
+     * @return true if PROTON_LOG=1 is set in the Steam process environment
+     */
+    private boolean isSteamProtonLogEnabled() {
+        Optional<ProcessHandle> steamProcess = ProcessHandle.allProcesses()
+                .filter(p -> p.info().command()
+                        .map(cmd -> cmd.contains("steam"))
+                        .orElse(false))
+                .findFirst();
+
+        if (steamProcess.isEmpty()) {
+            return false;
+        }
+
+        Path environ = Path.of("/proc", String.valueOf(steamProcess.get().pid()), "environ");
+
+        if (!Files.exists(environ)) {
+            return false;
+        }
+
+        try {
+            // /proc/<pid>/environ is null-byte separated
+            byte[] bytes = Files.readAllBytes(environ);
+            String content = new String(bytes);
+            return content.contains("PROTON_LOG=1");
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -370,7 +482,8 @@ public class SteamGameLauncher {
             log.debug("Original: %s <-> Wanted: %s"
                     .formatted(originalLaunchOptions, MOD_LAUNCH_OPTIONS.formatted(modPath)));
             // Only change launch options if they differ
-            if (originalLaunchOptions == null || !originalLaunchOptions.equals(MOD_LAUNCH_OPTIONS.formatted(modPath))) {
+            if (originalLaunchOptions == null || !originalLaunchOptions.equals(MOD_LAUNCH_OPTIONS.formatted(modPath))
+                    || !isSteamProtonLogEnabled()) {
                 stopSteam();
                 List<String> modified = setLaunchOptions(lines, MOD_LAUNCH_OPTIONS.formatted(modPath));
                 Files.write(vdfPath, modified);
@@ -707,9 +820,10 @@ public class SteamGameLauncher {
             pb = new ProcessBuilder(steamExe.toString(), command);
         } else {
             if (isFlatpakSteamInstalled()) {
-                pb = new ProcessBuilder("flatpak", "run", "com.valvesoftware.Steam", command);
+                pb = new ProcessBuilder("flatpak", "run", "--env=PROTON_LOG=1", "com.valvesoftware.Steam", command);
             } else {
                 pb = new ProcessBuilder("steam", command);
+                pb.environment().put("PROTON_LOG", "1");
             }
         }
         return pb;

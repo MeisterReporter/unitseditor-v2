@@ -4,7 +4,8 @@ import org.rawedit.ai.rag.DocumentChunk;
 import org.rawedit.ai.rag.KnowledgeBase;
 import org.rawedit.ai.rag.SearchResult;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.SteamGameLauncher;
+import org.rawedit.unitseditor.launcher.GameLauncher;
+import org.rawedit.unitseditor.launcher.SteamGameLauncher;
 import org.rawedit.unitseditor.parser.EaWLuaParser;
 import org.rawedit.unitseditor.util.FuzzySearchUtil;
 
@@ -21,7 +22,7 @@ public class Test {
     public static int tilesY = 16;
 
     public static void main(String[] args) {
-        luaTypeInference();
+        retailTest();
     }
 
     private static void uvTest(String[] args) {
@@ -158,5 +159,12 @@ public class Test {
         } catch (SteamGameLauncher.GameLaunchException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static void retailTest() {
+        GameLauncher launcher = new GameLauncher();
+        launcher.setGameDir("/home/meisterreporter/Programme/Star Wars - Empire At War Gold");
+        launcher.setModPath("Mods/RAWEdit");
+        launcher.launchGame();
     }
 }

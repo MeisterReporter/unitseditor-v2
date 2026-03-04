@@ -31,7 +31,8 @@ import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.SteamGameLauncher;
+import org.rawedit.unitseditor.launcher.GameLauncher;
+import org.rawedit.unitseditor.launcher.SteamGameLauncher;
 import org.rawedit.unitseditor.components.Copilot;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
@@ -53,7 +54,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Queue;
 
-public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback {
+public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback, GameLauncher.Callback {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/main_window.fxml";
     public static final String BUNDLE = "org.rawedit.unitseditor.bundle.main";
@@ -68,7 +69,7 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private final SettingsManager settings = SettingsManager.getInstance();
 
     private final SteamGameLauncher steamLauncher = new SteamGameLauncher();
-    // private final GameLauncher gameLauncher;
+    private final GameLauncher gameLauncher = new GameLauncher();
     private Thread gameThread = null;
 
     @FXML
@@ -185,6 +186,8 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         });
         steamLauncher.setCallback(this);
         steamLauncher.setModPath(Instance.project.modPath());
+        gameLauncher.setCallback(this);
+        gameLauncher.setModPath(Instance.project.modPath());
     }
 
     private void closeCurrentSidePanel(Boolean side) {
@@ -519,7 +522,8 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
                         Platform.runLater(() -> stopGame(null));
                     }
                 } else if (vendor == 1) {
-                    // TODO: Start game by .exe
+                    // Start game by .exe
+                    gameLauncher.launchGame();
                 }
                 Platform.runLater(() -> stopGame(null));
             });
@@ -535,7 +539,12 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         stopButton.setVisible(false);
         stopButton.setManaged(false);
         if (gameThread != null) {
-            steamLauncher.stopGame();
+            int vendor = settings.getGlobal().getInt(ProgramSettings.KEY_GAME_VENDOR);
+            if (vendor == 0) {
+                steamLauncher.stopGame();
+            } else if (vendor == 1) {
+                gameLauncher.stopGame();
+            }
             gameThread.interrupt();
             gameThread = null;
         }
