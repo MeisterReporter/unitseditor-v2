@@ -224,7 +224,9 @@ public class SteamGameLauncher {
     private void waitForGameProcess() throws GameLaunchException {
         log.message("[SteamGameLauncher] Waiting for game process (" + STEAM_APP_ID + ")...");
 
-        gameHandle = getOS().equals("windows")
+        String os = getOS();
+
+        gameHandle = os.equals("windows")
                 ? findGameProcessWindows()
                 : findReaperProcess();
         if (callback != null) callback.onGameStarted();
@@ -232,14 +234,14 @@ public class SteamGameLauncher {
         log.message("[SteamGameLauncher] Game started (reaper PID " + gameHandle.pid() + "). Waiting for exit...");
 
         // Stream stderr of the reaper process to capture any crash output
-        if (getOS().equals("linux")) {
+        if (os.equals("linux")) {
             try {
                 pollProtonLog(gameHandle);
             } catch (InterruptedException | IOException e) {
                 log.error(e);
             }
+            attachToProcessOutput("Game", gameHandle.pid());
         }
-        attachToProcessOutput("Game", gameHandle.pid());
 
         // Block until the reaper exits
         gameHandle.onExit().join();
@@ -429,6 +431,24 @@ public class SteamGameLauncher {
 
         outputThread.setDaemon(true);
         outputThread.start();
+    }
+
+    private Thread readProcessOutput(String prefix, final Process p) {
+        Thread outputThread = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(p.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log.message("[%s] ".formatted(prefix) + line);
+                }
+            } catch (IOException e) {
+                log.error("[%s] Output stream closed: ".formatted(prefix) + e.getMessage());
+                log.error(e);
+            }
+        }, "game-output-stream");
+        outputThread.setDaemon(true);
+        outputThread.start();
+        return outputThread;
     }
 
     /**

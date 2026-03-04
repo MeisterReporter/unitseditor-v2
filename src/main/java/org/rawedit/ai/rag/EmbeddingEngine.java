@@ -180,7 +180,7 @@ public class EmbeddingEngine implements AutoCloseable {
 
         @Override
         public void prepare(TranslatorContext ctx) throws IOException {
-            tokenizer = HuggingFaceTokenizer.newInstance("sentence-transformers/all-MiniLM-L6-v2",
+            tokenizer = HuggingFaceTokenizer.newInstance(ctx.getModel().getModelPath(),
                     java.util.Map.of("padding", "true", "truncation", "true", "maxLength", "512"));
         }
 

@@ -134,7 +134,7 @@ public class KnowledgeBase {
                 }
             } catch (Exception e) {
                 log.error("KnowledgeBase: Failed to build vector index: " + e.getMessage());
-                log.error(e.toString());
+                log.error(e);
             }
         }
 
