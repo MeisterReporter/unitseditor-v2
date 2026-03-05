@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.canvas.Canvas?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.rawedit.unitseditor.editor.mtd.MTDEditorController"
+            stylesheets="@mtd-editor.css">
+
+    <!-- Top Toolbar -->
+    <top>
+        <HBox styleClass="toolbar" spacing="8" alignment="CENTER_LEFT">
+            <padding><Insets topRightBottomLeft="8"/></padding>
+
+            <Label text="MTD Editor" styleClass="editor-title"/>
+            <Separator orientation="VERTICAL"/>
+
+            <Label fx:id="entryCountLabel" styleClass="count-label" text="0 entries"/>
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button fx:id="importButton"  text="⬆ Import Texture" styleClass="action-btn"/>
+            <Button fx:id="deleteButton"  text="🗑 Delete Entry"   styleClass="danger-btn" disable="true"/>
+            <Separator orientation="VERTICAL"/>
+            <Button fx:id="saveButton"    text="💾 Save"           styleClass="save-btn"/>
+        </HBox>
+    </top>
+
+    <!-- Main Content -->
+    <center>
+        <SplitPane dividerPositions="0.35, 0.68">
+
+            <!-- Left: Entry List -->
+            <VBox styleClass="list-panel">
+                <HBox styleClass="list-header" alignment="CENTER_LEFT" spacing="6">
+                    <padding><Insets top="8" right="8" bottom="6" left="8"/></padding>
+                    <Label text="ENTRIES" styleClass="panel-title"/>
+                </HBox>
+
+                <ListView fx:id="entryList" styleClass="entry-list" VBox.vgrow="ALWAYS">
+                    <placeholder>
+                        <Label text="No entries" styleClass="placeholder-label"/>
+                    </placeholder>
+                </ListView>
+            </VBox>
+
+            <!-- Center: TGA Preview Canvas -->
+            <VBox styleClass="preview-panel">
+                <HBox styleClass="preview-header" alignment="CENTER_LEFT" spacing="8">
+                    <padding><Insets top="8" right="8" bottom="6" left="8"/></padding>
+                    <Label text="TEXTURE ATLAS" styleClass="panel-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="atlasInfoLabel" text="" styleClass="count-label"/>
+                    <Separator orientation="VERTICAL"/>
+                    <Label text="Zoom:" styleClass="toolbar-label"/>
+                    <Slider fx:id="zoomSlider" min="0.25" max="4.0" value="1.0"
+                            prefWidth="100" styleClass="zoom-slider"/>
+                    <Label fx:id="zoomLabel" text="100%" styleClass="count-label"/>
+                </HBox>
+
+                <ScrollPane fx:id="previewScroll" styleClass="preview-scroll"
+                            fitToWidth="false" fitToHeight="false"
+                            VBox.vgrow="ALWAYS">
+                    <content>
+                        <Pane fx:id="previewPane" styleClass="preview-pane">
+                            <Canvas fx:id="previewCanvas"/>
+                        </Pane>
+                    </content>
+                </ScrollPane>
+            </VBox>
+
+            <!-- Right: Entry Detail -->
+            <VBox styleClass="detail-panel" spacing="12">
+                <padding><Insets topRightBottomLeft="16"/></padding>
+
+                <Label text="ENTRY DETAILS" styleClass="panel-title"/>
+                <Separator/>
+
+                <Label text="Name" styleClass="field-label"/>
+                <Label fx:id="nameLabel" text="–" styleClass="meta-value"/>
+
+                <GridPane hgap="16" vgap="8">
+                    <Label text="X"      styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <Label text="Y"      styleClass="field-label" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label fx:id="xLabel" text="–" styleClass="meta-value" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                    <Label fx:id="yLabel" text="–" styleClass="meta-value" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                    <Label text="Width"  styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                    <Label text="Height" styleClass="field-label" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label fx:id="wLabel" text="–" styleClass="meta-value" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                    <Label fx:id="hLabel" text="–" styleClass="meta-value" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                </GridPane>
+
+                <Label text="Alpha" styleClass="field-label"/>
+                <Label fx:id="alphaLabel" text="–" styleClass="meta-value"/>
+
+                <Separator/>
+
+                <!-- Texture preview of just the selected entry -->
+                <Label text="PREVIEW" styleClass="panel-title"/>
+                <Pane styleClass="entry-preview-pane">
+                    <Canvas fx:id="entryPreviewCanvas" width="220" height="120"/>
+                </Pane>
+
+                <Region VBox.vgrow="ALWAYS"/>
+                <Separator/>
+
+                <Button fx:id="replaceButton" text="⬆ Replace Texture"
+                        styleClass="action-btn" disable="true" maxWidth="Infinity"/>
+            </VBox>
+
+        </SplitPane>
+    </center>
+
+    <!-- Status Bar -->
+    <bottom>
+        <HBox styleClass="status-bar" spacing="12" alignment="CENTER_LEFT">
+            <padding><Insets top="4" right="12" bottom="4" left="12"/></padding>
+            <Label fx:id="statusLabel" text="No file loaded" styleClass="status-text"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="unsavedIndicator" text="● Unsaved changes" styleClass="unsaved-indicator"
+                   visible="false" managed="false"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>

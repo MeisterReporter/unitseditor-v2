@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<?import org.rawedit.unitseditor.components.SvgImageView?>
+<BorderPane stylesheets="@../assets/css/islands-dark.css" xmlns:fx="http://javafx.com/fxml/1"
+            xmlns="http://javafx.com/javafx/17.0.12">
+
+    <!-- Top Toolbar -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <padding>
+                <Insets topRightBottomLeft="8"/>
+            </padding>
+
+            <Label text="Search:"/>
+            <TextField fx:id="searchField" prefWidth="260" promptText="%search_field.prompt"/>
+            <ToggleButton fx:id="searchKeysToggle" selected="true" text="%button.keys"/>
+            <ToggleButton fx:id="searchValuesToggle" text="%button.values"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label fx:id="entryCountLabel" text="%entry_count"/>
+            <Separator orientation="VERTICAL"/>
+            <Button fx:id="addButton" onAction="#onAddEntry">
+                <graphic>
+                    <SvgImageView path="/org/rawedit/unitseditor/assets/icons/add.svg" fitWidth="20" fitHeight="20"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%tooltip.add_entry"/>
+                </tooltip>
+            </Button>
+            <Button fx:id="deleteButton" disable="true" styleClass="error">
+                <graphic>
+                    <SvgImageView path="/org/rawedit/unitseditor/assets/icons/delete.svg" fitWidth="20" fitHeight="20"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%tooltip.remove_entry"/>
+                </tooltip>
+            </Button>
+            <Separator orientation="VERTICAL"/>
+            <Button fx:id="saveButton">
+                <graphic>
+                    <SvgImageView path="/org/rawedit/unitseditor/assets/icons/save.svg" fitWidth="20" fitHeight="20"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%tooltip.save_file"/>
+                </tooltip>
+            </Button>
+        </HBox>
+    </top>
+
+    <!-- Main Content: Table + Detail Panel -->
+    <center>
+        <SplitPane fx:id="splitPane" dividerPositions="0.6" styleClass="no-padding">
+
+            <!-- Left: Entry Table -->
+            <TableView fx:id="entryTable" VBox.vgrow="ALWAYS" style="-fx-background-radius: 8 8 0 0;">
+                <columns>
+                    <TableColumn fx:id="keyColumn" prefWidth="320" text="%key"/>
+                    <TableColumn fx:id="valueColumn" text="%value"/>
+                </columns>
+                <placeholder>
+                    <Label text="%table.placeholder"/>
+                </placeholder>
+            </TableView>
+
+            <!-- Right: Detail / Edit Panel -->
+            <VBox spacing="12" style="-fx-background-color: -color-base-dark; -fx-background-radius: 16 0 0 16;">
+                <padding>
+                    <Insets topRightBottomLeft="16"/>
+                </padding>
+
+                <Label styleClass="page-header" text="%entry_details"/>
+                <Separator/>
+
+                <Label text="%key"/>
+                <TextField fx:id="keyField" promptText="%key_field.placeholder"/>
+
+                <Label text="%key"/>
+                <TextArea fx:id="valueArea" promptText="%value_field.placeholder" wrapText="true" VBox.vgrow="ALWAYS"/>
+
+                <Label fx:id="charCountLabel" text="%value_field.character_count"/>
+                <Separator/>
+
+                <HBox alignment="CENTER_RIGHT" spacing="8">
+                    <Button fx:id="revertButton" disable="true" text="%revert"/>
+                    <Button fx:id="applyButton" disable="true" text="%apply"/>
+                </HBox>
+
+                <Separator/>
+                <Label text="%crc32"/>
+                <Label fx:id="crcLabel" text="–"/>
+
+                <Label text="%language"/>
+                <Label fx:id="languageLabel" text="–"/>
+            </VBox>
+
+        </SplitPane>
+    </center>
+
+    <!-- Bottom Status Bar -->
+    <bottom>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="status-bar" style="-fx-background-radius: 0 0 12 12">
+            <padding>
+                <Insets bottom="4" left="12" right="12" top="4"/>
+            </padding>
+            <Label fx:id="statusLabel" text="%status.no_file"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="unsavedIndicator" managed="false" text="%status.unsaved_changes" visible="false"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
