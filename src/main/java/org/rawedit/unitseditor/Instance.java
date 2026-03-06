@@ -10,6 +10,7 @@ import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.docs.LuaDocumentation;
 import org.rawedit.unitseditor.docs.XmlDocumentation;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.global.GameConstants;
 import org.rawedit.unitseditor.global.GameObjectFiles;
 import org.rawedit.unitseditor.global.Tags;
@@ -76,7 +77,7 @@ public class Instance {
             "lua"
     );
 
-    private static final List<BiConsumer<File, Integer[]>> openEditorListeners = new ArrayList<>();
+    private static final List<BiConsumer<File, EditorDestination<?>>> openEditorListeners = new ArrayList<>();
     private static final List<BiConsumer<File, String>> forceOpenEditorListeners = new ArrayList<>();
     private static final List<Consumer<Boolean>> closeSidePanelListeners = new ArrayList<>();
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new HashMap<>();
@@ -139,6 +140,7 @@ public class Instance {
      * @param file   The file to open.
      * @param line   The line to navigate to (0-based). Use -1 to ignore.
      * @param column The column to navigate to (0-based). Use -1 to ignore.
+     * @implNote Kept for reverse compatibility
      */
     public static void openEditor(File file, int line, int column) {
         Integer[] position;
@@ -149,8 +151,14 @@ public class Instance {
         } else {
             position = new Integer[]{};
         }
-        for (BiConsumer<File, Integer[]> listener : openEditorListeners) {
-            listener.accept(file, position);
+        for (BiConsumer<File, EditorDestination<?>> listener : openEditorListeners) {
+            listener.accept(file, EditorDestination.of(position));
+        }
+    }
+
+    public static void openEditor(File file, Object destinationObj) {
+        for (BiConsumer<File, EditorDestination<?>> listener : openEditorListeners) {
+            listener.accept(file, EditorDestination.of(destinationObj));
         }
     }
 
@@ -174,11 +182,11 @@ public class Instance {
      *
      * @param listener The listener to add.
      */
-    public static void addOpenEditorListener(BiConsumer<File, Integer[]> listener) {
+    public static void addOpenEditorListener(BiConsumer<File, EditorDestination<?>> listener) {
         openEditorListeners.add(listener);
     }
 
-    public static void removeOpenEditorListener(BiConsumer<File, Integer[]> listener) {
+    public static void removeOpenEditorListener(BiConsumer<File, EditorDestination<?>> listener) {
         openEditorListeners.remove(listener);
     }
 

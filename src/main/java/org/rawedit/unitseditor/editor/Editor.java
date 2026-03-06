@@ -53,7 +53,7 @@ public interface Editor {
      */
     void dispose();
 
-    void gotoLineColumn(int line, int column);
+    void gotoDestination(EditorDestination<?> destination);
 
     void addOnUnsavedChangesListener(Consumer<Boolean> listener);
 }

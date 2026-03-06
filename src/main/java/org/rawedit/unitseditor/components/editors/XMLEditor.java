@@ -36,6 +36,7 @@ import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
 import org.rawedit.unitseditor.docs.core.DocumentationLookup;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.markdown.CodeBlockAttributeProvider;
 import org.rawedit.unitseditor.util.EditorUtil;
 import org.rawedit.unitseditor.util.FXUtil;
@@ -246,7 +247,11 @@ public class XMLEditor extends AnchorPane implements Editor {
                     if (identifier.size() == 1) {
                         IdentifierEntry entry = identifier.getFirst();
                         // single identifier found, open it
-                        Instance.openEditor(entry.file(), entry.line(), -1);
+                        if (entry.file().getName().toLowerCase().endsWith(".dat")) {
+                            Instance.openEditor(entry.file(), word);
+                        } else {
+                            Instance.openEditor(entry.file(), entry.line(), -1);
+                        }
                     } else {
                         // multiple identifiers found, display selection tooltip
                         final AtomicReference<Popup> popup = new AtomicReference<>();
@@ -266,7 +271,11 @@ public class XMLEditor extends AnchorPane implements Editor {
                             item.setOnAction(e -> {
                                 int index = items.indexOf((Node) e.getSource());
                                 IdentifierEntry selected = identifier.get(index);
-                                Instance.openEditor(selected.file(), selected.line(), -1);
+                                if (selected.file().getName().toLowerCase().endsWith(".dat")) {
+                                    Instance.openEditor(selected.file(), word);
+                                } else {
+                                    Instance.openEditor(selected.file(), selected.line(), -1);
+                                }
                                 if (popup.get() != null) {
                                     popup.get().hide();
                                 }
@@ -1072,13 +1081,20 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
-        if (initialColumn == 0 && initialLine == 0) {
-            initialLine = line - 1;
-            initialColumn = column;
-        } else {
-            this.codeArea.moveTo(line - 1, column);
-            this.codeArea.requestFollowCaret();
+    public void gotoDestination(EditorDestination<?> destination) {
+        if (destination.is(Integer[].class)) {
+            Integer[] lineColumn = (Integer[]) destination.get();
+            if (lineColumn.length > 0) {
+                int line = lineColumn[0];
+                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
+                if (initialColumn == 0 && initialLine == 0) {
+                    initialLine = line - 1;
+                    initialColumn = column;
+                } else {
+                    this.codeArea.moveTo(line - 1, column);
+                    this.codeArea.requestFollowCaret();
+                }
+            }
         }
     }
 

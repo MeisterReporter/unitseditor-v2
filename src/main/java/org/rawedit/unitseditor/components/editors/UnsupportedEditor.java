@@ -11,6 +11,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 
 import java.io.File;
 import java.util.function.Consumer;
@@ -85,7 +86,7 @@ public class UnsupportedEditor extends StackPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
+    public void gotoDestination(EditorDestination<?> destination) {
         // There is no line to goto
     }
 

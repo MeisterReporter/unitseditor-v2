@@ -10,6 +10,7 @@ import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 
 import java.io.File;
 import java.io.IOException;
@@ -166,13 +167,20 @@ public class TextEditor extends AnchorPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
-        if (initialColumn == 0 && initialLine == 0) {
-            initialLine = line - 1;
-            initialColumn = column;
-        } else {
-            this.codeArea.moveTo(line - 1, column);
-            this.codeArea.requestFollowCaret();
+    public void gotoDestination(EditorDestination<?> destination) {
+        if (destination.is(Integer[].class)) {
+            Integer[] lineColumn = (Integer[]) destination.get();
+            if (lineColumn.length > 0) {
+                int line = lineColumn[0];
+                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
+                if (initialColumn == 0 && initialLine == 0) {
+                    initialLine = line - 1;
+                    initialColumn = column;
+                } else {
+                    this.codeArea.moveTo(line - 1, column);
+                    this.codeArea.requestFollowCaret();
+                }
+            }
         }
     }
 

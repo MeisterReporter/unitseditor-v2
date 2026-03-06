@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.components.editors;
 
 import javafx.scene.Node;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 
 import java.io.File;
 import java.util.function.Consumer;
@@ -44,7 +45,7 @@ public class MTDEditor implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
+    public void gotoDestination(EditorDestination<?> destination) {
 
     }
 

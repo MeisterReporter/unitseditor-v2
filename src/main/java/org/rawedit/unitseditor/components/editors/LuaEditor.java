@@ -34,6 +34,7 @@ import org.rawedit.unitseditor.docs.LuaDocumentation;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
 import org.rawedit.unitseditor.docs.core.DocumentationLookup;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.editor.LuaResolver;
 import org.rawedit.unitseditor.parser.ParsingException;
 import org.rawedit.unitseditor.util.EditorUtil;
@@ -1037,13 +1038,20 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
-        if (initialColumn == 0 && initialLine == 0) {
-            initialLine = line - 1;
-            initialColumn = column;
-        } else {
-            this.codeArea.moveTo(line - 1, column);
-            this.codeArea.requestFollowCaret();
+    public void gotoDestination(EditorDestination<?> destination) {
+        if (destination.is(Integer[].class)) {
+            Integer[] lineColumn = (Integer[]) destination.get();
+            if (lineColumn.length > 0) {
+                int line = lineColumn[0];
+                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
+                if (initialColumn == 0 && initialLine == 0) {
+                    initialLine = line - 1;
+                    initialColumn = column;
+                } else {
+                    this.codeArea.moveTo(line - 1, column);
+                    this.codeArea.requestFollowCaret();
+                }
+            }
         }
     }
 

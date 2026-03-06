@@ -31,6 +31,7 @@ import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.launcher.GameLauncher;
 import org.rawedit.unitseditor.launcher.SteamGameLauncher;
 import org.rawedit.unitseditor.components.Copilot;
@@ -219,16 +220,12 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         }
     }
 
-    private void openEditor(File file, Integer[] lineColumn) {
+    private void openEditor(File file, EditorDestination<?> destination) {
         openFile(file);
         EditorTab tab = tabPane.getOpenTabs().get(file);
         if (tab != null) {
             Editor editor = tab.getEditor();
-            if (lineColumn.length > 0) {
-                int line = lineColumn[0];
-                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
-                editor.gotoLineColumn(line, column);
-            }
+            editor.gotoDestination(destination);
             addSidePanels(editor);
         }
     }

@@ -8,12 +8,14 @@ import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -23,23 +25,38 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Pair;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.components.SvgImageView;
+import org.rawedit.unitseditor.components.cells.ProblemListCell;
+import org.rawedit.unitseditor.data.OneOf;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
+import org.rawedit.unitseditor.editor.SidebarItem;
+import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.dat.DATFileParser;
+import org.rawedit.unitseditor.petroglyph.files.dat.DATLanguageCollection;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATKeyRecord;
+import org.rawedit.unitseditor.petroglyph.files.dat.file.DATValueRecord;
 import org.rawedit.unitseditor.settings.Language;
+import org.rawedit.unitseditor.util.StringUtil;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -52,6 +69,8 @@ public class DATEditor extends BorderPane implements Editor {
     private static final Logger log = Logger.getClientInstance();
 
     private static final int MAX_VALUE_PREVIEW_LENGTH = 120;
+
+    private final ArrayList<SidebarItem> sideBarItems = new ArrayList<>();
 
     // ─────────────
     // Components ──
@@ -98,6 +117,9 @@ public class DATEditor extends BorderPane implements Editor {
     @FXML
     private Label unsavedIndicator;
 
+    private Label problemsNumberLabel;
+    private ListView<String> problemsListView;
+
     // ─────────────
     // Attributes ──
     // ─────────────
@@ -123,6 +145,7 @@ public class DATEditor extends BorderPane implements Editor {
     public DATEditor() {
         loadFXML();
         initialize();
+        initSideBar();
     }
 
     // -------------------------
@@ -161,6 +184,46 @@ public class DATEditor extends BorderPane implements Editor {
         setupSearch();
         setupDetailPanel();
         setupButtons();
+    }
+
+    private void initSideBar() {
+        ToggleButton problemsButton = new ToggleButton();
+        problemsButton.getStyleClass().add("icon-button");
+        problemsButton.setStyle("-fx-padding: 4;");
+        AnchorPane graphic = new AnchorPane();
+        SvgImageView svgProblems = new SvgImageView();
+        svgProblems.setFitWidth(16);
+        svgProblems.setFitHeight(16);
+        svgProblems.setPath("/org/rawedit/unitseditor/assets/icons/alert.svg");
+        AnchorPane.setTopAnchor(svgProblems, 0.0);
+        AnchorPane.setLeftAnchor(svgProblems, 0.0);
+        AnchorPane.setRightAnchor(svgProblems, 0.0);
+        AnchorPane.setBottomAnchor(svgProblems, 0.0);
+        graphic.getChildren().add(svgProblems);
+        problemsNumberLabel = new Label();
+        problemsNumberLabel.getStyleClass().add("badge");
+        problemsNumberLabel.setVisible(false);
+        problemsNumberLabel.setText("");
+        problemsNumberLabel.setTextAlignment(TextAlignment.CENTER);
+        problemsNumberLabel.setAlignment(Pos.CENTER);
+        AnchorPane.setTopAnchor(problemsNumberLabel, -5.0);
+        AnchorPane.setRightAnchor(problemsNumberLabel, -5.0);
+        graphic.getChildren().add(problemsNumberLabel);
+        problemsButton.setGraphic(graphic);
+        problemsButton.setTooltip(new Tooltip(bundle.getString("sidebar.problems")));
+
+        VBox boxProblems = new VBox();
+        boxProblems.setPadding(new Insets(8));
+        boxProblems.setSpacing(8);
+        Label titleProblems = new Label(bundle.getString("sidebar.problems"));
+        titleProblems.getStyleClass().add("page-header");
+        boxProblems.getChildren().add(titleProblems);
+        problemsListView = new ListView<>();
+        VBox.setVgrow(problemsListView, Priority.ALWAYS);
+        boxProblems.getChildren().add(problemsListView);
+
+        SidebarItem problemsItem = new SidebarItem(problemsButton, boxProblems, SidebarItem.RIGHT);
+        this.sideBarItems.add(problemsItem);
     }
 
     // ──────────────
@@ -398,6 +461,73 @@ public class DATEditor extends BorderPane implements Editor {
         revertButton.setDisable(true);
     }
 
+    // ───────────────
+    // Analyze File ──
+    // ───────────────
+
+    private void analyzeDAT() {
+        problemsListView.getItems().clear();
+        problemsNumberLabel.setVisible(false);
+        // Check if file is masterTextFile
+        if (file.getName().toLowerCase().startsWith("mastertextfile_")) {
+            DATLanguageCollection languageCollection = Instance.getLanguageCollection();
+            String[] languages = languageCollection.getLanguages();
+            int highestProblem = 0;
+            int count = 0;
+            // Find differences
+            for (String language : languages) {
+                if (language.equalsIgnoreCase(this.language)) continue;
+                DATFile compareFile = languageCollection.getDAT(language);
+                // Find Missing Keys
+                List<DATKeyRecord> missingKeys = datFile.getKeyTable().stream()
+                        .filter(k -> !compareFile.getKeyTable().contains(k))
+                        .toList();
+                // Find Empty Text
+                List<DATKeyRecord> emptyValues = datFile.getKeyTable().stream()
+                        .filter(k -> {
+                            String value = compareFile.getValue(k.key);
+                            return value == null || value.trim().isEmpty();
+                        })
+                        .toList();
+                // FIND T0D0: Text
+                List<DATKeyRecord> todoValues = datFile.getKeyTable().stream()
+                        .filter(k -> {
+                            String value = compareFile.getValue(k.key);
+                            return value != null && value.trim().toLowerCase().startsWith("todo:");
+                        })
+                        .toList();
+                if (missingKeys.size() + emptyValues.size() + todoValues.size() > 0) {
+                    problemsListView.getItems().add("Language: %s".formatted(StringUtil.toTitleCase(language, "_")));
+                    problemsListView.getItems().addAll(missingKeys.stream()
+                            .map(k -> "\"%s\" defined in %s but not in %s"
+                                    .formatted(k.key, this.language.toUpperCase(), language.toUpperCase()))
+                            .toList()
+                    );
+                    if (!missingKeys.isEmpty() && highestProblem < 2) highestProblem = 2;
+                    problemsListView.getItems().addAll(emptyValues.stream()
+                            .map(k -> "\"%s\" has empty value in %s"
+                                    .formatted(k.key, language.toUpperCase()))
+                            .toList()
+                    );
+                    if (!emptyValues.isEmpty() && highestProblem < 1) highestProblem = 1;
+                    problemsListView.getItems().addAll(todoValues.stream()
+                            .map(k -> "\"%s\" has TODO value in %s"
+                                    .formatted(k.key, language.toUpperCase()))
+                            .toList()
+                    );
+                    problemsNumberLabel.setVisible(true);
+                    count += missingKeys.size() + emptyValues.size() + todoValues.size();
+                }
+            }
+            problemsNumberLabel.setText(String.valueOf(count));
+            switch (highestProblem) {
+                case 2 -> problemsNumberLabel.setStyle("-fx-background-color: red; -fx-text-fill: white;");
+                case 1 -> problemsNumberLabel.setStyle("-fx-background-color: orange; -fx-text-fill: white;");
+                case 0 -> problemsNumberLabel.setStyle("-fx-background-color: white; -fx-text-fill: black;");
+            }
+        }
+    }
+
     // ─────────
     // Helper ──
     // ─────────
@@ -449,6 +579,7 @@ public class DATEditor extends BorderPane implements Editor {
         unsavedIndicator.setVisible(true);
         unsavedIndicator.setManaged(true);
         unsavedListeners.forEach(l -> l.accept(true));
+        analyzeDAT();
     }
 
     private void updateCountLabel() {
@@ -486,8 +617,11 @@ public class DATEditor extends BorderPane implements Editor {
     @Override
     public void loadFile(File file) {
         this.file = file;
-        this.language = file.getName().toLowerCase()
-                .replace("mastertextfile_", "").replace(".dat", "");
+        boolean isMasterTextFile = file.getName().toLowerCase().startsWith("mastertextfile_");
+        if (isMasterTextFile) {
+            this.language = file.getName().toLowerCase()
+                    .replace("mastertextfile_", "").replace(".dat", "");
+        }
 
         setStatus(bundle.getString("status.loading").formatted(file.getName()));
 
@@ -498,8 +632,12 @@ public class DATEditor extends BorderPane implements Editor {
 
         new Thread(() -> {
             // Async load the DAT File
-            DATFileParser parser = new DATFileParser();
-            this.datFile = parser.parseFile(file);
+            if (isMasterTextFile && Arrays.asList(Instance.getLanguageCollection().getLanguages()).contains(language)) {
+                this.datFile = Instance.getLanguageCollection().getDAT(language);
+            } else {
+                DATFileParser parser = new DATFileParser();
+                this.datFile = parser.parseFile(file);
+            }
 
             Platform.runLater(() -> {
                 if (datFile == null) {
@@ -519,6 +657,7 @@ public class DATEditor extends BorderPane implements Editor {
                 unsavedIndicator.setManaged(false);
                 updateCountLabel();
                 applyFilter();
+                analyzeDAT();
                 setStatus(bundle.getString("status.loaded").formatted(file.getName(), allEntries.size()));
                 notification.setCompleted(true);
                 ProgressNotificationManager.getInstance().removeNotification(notification.getId());
@@ -602,13 +741,36 @@ public class DATEditor extends BorderPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
-
+    public void gotoDestination(EditorDestination<?> destination) {
+        if (destination.is(String.class)) {
+            String key = (String) destination.get();
+            new Thread(() -> {
+                // Wait until file is ready
+                while (datFile == null) {
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException e) {
+                        log.error(e);
+                        return;
+                    }
+                }
+                Platform.runLater(() -> {
+                    int index = datFile.getKeyTable().indexOf(new DATKeyRecord(key));
+                    entryTable.getSelectionModel().select(index);
+                    entryTable.scrollTo(index);
+                });
+            }).start();
+        }
     }
 
     @Override
     public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
         unsavedListeners.add(listener);
+    }
+
+    @Override
+    public SidebarItem[] sidebarItems() {
+        return this.sideBarItems.toArray(SidebarItem[]::new);
     }
 
     // ───────────────────

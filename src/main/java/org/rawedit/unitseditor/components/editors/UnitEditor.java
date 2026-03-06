@@ -85,6 +85,7 @@ import org.rawedit.unitseditor.data.OneOf;
 import org.rawedit.unitseditor.data.PropertyChange;
 import org.rawedit.unitseditor.data.SeparatedList;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.error.problems.DisplayableProblem;
 import org.rawedit.unitseditor.global.GameConstants;
@@ -2587,9 +2588,9 @@ public class UnitEditor extends HBox implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
+    public void gotoDestination(EditorDestination<?> destination) {
         if (tabXML.isSelected()) {
-            xmlEditor.gotoLineColumn(line, column);
+            xmlEditor.gotoDestination(destination);
         }
     }
 

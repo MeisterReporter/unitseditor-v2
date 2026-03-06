@@ -26,6 +26,7 @@ import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.SvgImageView;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.editor.SidebarItem;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
@@ -476,7 +477,7 @@ public class AlamoObjectViewer extends StackPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
+    public void gotoDestination(EditorDestination<?> destination) {
         // Binary format has no lines
     }
 

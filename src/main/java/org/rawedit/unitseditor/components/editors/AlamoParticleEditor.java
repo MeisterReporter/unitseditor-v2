@@ -16,6 +16,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
@@ -338,7 +339,7 @@ public class AlamoParticleEditor extends StackPane implements Editor {
     }
 
     @Override
-    public void gotoLineColumn(int line, int column) {
+    public void gotoDestination(EditorDestination<?> destination) {
         // There is no line to goto
     }
 
