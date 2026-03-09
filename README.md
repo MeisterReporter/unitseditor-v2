@@ -68,7 +68,9 @@ No installer required.
 
 ## Contributing
 
-Contributions are always welcome! If you have ideas for new features, find a bug, or want to improve the codebase, please **reach out to the developer first** before opening a pull request. This helps avoid duplicate work and ensures contributions fit the direction of the project.
+Contributions are always welcome! If you have ideas for new features, find a bug, please **look at existing requests** before opening a pull request. This helps avoid duplicate work and ensures contributions fit the direction of the project.
+
+If you want to contribute code as developer, please contact **me**.
 
 You can get in touch by opening an [Issue](../../issues) on GitHub.
 
