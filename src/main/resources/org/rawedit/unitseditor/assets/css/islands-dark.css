@@ -64,11 +64,11 @@
     -color-colorpicker-border: #5A8FF8; /* Color picker border */
     -color-tab-text-selected: #6DA3EA; /* Selected tab text */
 
-    -color-error: #ea6d6d;
+    -color-error: #EA6D6D;
     -color-error-light: #ED9191;
-    -color-warning: #eac26d;
-    -color-success: #8cea6d;
-    -color-success-muted: #57965c;
+    -color-warning: #EAC26D;
+    -color-success: #8CEA6D;
+    -color-success-muted: #57965C;
 
     /* ============================================================================
        TEXT COLORS
@@ -2721,11 +2721,11 @@
 }
 
 .default-color1.chart-series-line {
-    -fx-stroke: #f09f35;
+    -fx-stroke: #F09F35;
 }
 
 .default-color2.chart-series-line {
-    -fx-stroke: #bb35f0;
+    -fx-stroke: #BB35F0;
 }
 
 .chart-alternative-column-fill,
@@ -2778,4 +2778,174 @@
     -fx-text-fill: -color-pressed-dark;
     -fx-font-size: 8px;
     -fx-font-weight: bold;
+}
+
+/* ================================================================================
+   NOTIFICATION SYSTEM
+   ================================================================================ */
+
+/* Toast Card */
+
+.notification-card {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 12, 0, 0, 4);
+}
+
+.notification-title {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.notification-message {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 12px;
+}
+
+.notification-close {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+}
+
+.notification-close:hover {
+    -fx-text-fill: -color-error;
+}
+
+.notification-actions {
+    -fx-padding: 2 0 0 0;
+}
+
+.notification-action {
+    -fx-text-fill: -color-link-blue;
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.notification-action:hover {
+    -fx-text-fill: -color-link-blue;
+}
+
+/* Overlay Container */
+
+.notification-center-overlay {
+    -fx-background-color: transparent;
+}
+
+.notification-card-container {
+    -fx-background-color: transparent;
+}
+
+/* History Sidebar */
+
+.notification-history {
+    -fx-background-color: -color-base-dark;
+}
+
+.notification-history-header {
+    -fx-background-color: -color-base-dark;
+}
+
+.notification-history-title {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.notification-history-clear {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-border-dark;
+    -fx-border-color: -color-border-dark;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-font-size: 11px;
+    -fx-padding: 3 8 3 8;
+    -fx-cursor: hand;
+}
+
+.notification-history-clear:hover {
+    -fx-text-fill: -color-error;
+    -fx-border-color: -color-error;
+}
+
+.notification-history-empty {
+    -fx-text-fill: -color-border-dark;
+    -fx-font-size: 12px;
+    -fx-padding: 24 0 0 0;
+    -fx-alignment: center;
+}
+
+.notification-history-scroll {
+    -fx-background-color: -color-base-dark;
+    -fx-background: -color-base-dark;
+    -fx-border-color: transparent;
+}
+
+.notification-history-scroll .viewport {
+    -fx-background-color: -color-base-dark;
+}
+
+.notification-history-list {
+    -fx-background-color: -color-base-dark;
+}
+
+/* History Row */
+
+.history-row {
+    -fx-background-color: -color-base-dark;
+    -fx-border-color: transparent transparent -color-border-dark transparent;
+    -fx-padding: 10 12 10 12;
+}
+
+.history-row:hover {
+    -fx-background-color: -color-base-dark;
+}
+
+.history-row-header {
+    -fx-alignment: CENTER_LEFT;
+}
+
+.history-row-title {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.history-row-time {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 11px;
+}
+
+.history-row-close {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+    -fx-font-size: 10px;
+    -fx-padding: 0 2 0 2;
+    -fx-min-width: 16;
+}
+
+.history-row-close:hover {
+    -fx-text-fill: -color-error;
+}
+
+.history-row-message {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 12px;
+}
+
+.history-row-actions {
+    -fx-padding: 2 0 0 0;
 }

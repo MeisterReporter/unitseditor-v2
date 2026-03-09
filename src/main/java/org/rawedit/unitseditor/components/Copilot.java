@@ -48,6 +48,8 @@ import org.rawedit.ai.agent.tools.DocsLookupTool;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.notifications.Notification;
+import org.rawedit.unitseditor.notifications.NotificationManager;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
@@ -800,6 +802,12 @@ public class Copilot extends StackPane {
             ClipboardContent content = new ClipboardContent();
             content.putString(message.message);
             clipboard.setContent(content);
+            NotificationManager.getInstance().show(
+                    new Notification(
+                            "Copied to Clipboard",
+                            "Press CTRL+V to paste the Message"
+                    )
+            );
         });
 
         contextActions.getChildren().addAll(copyMsg, deleteMsg);

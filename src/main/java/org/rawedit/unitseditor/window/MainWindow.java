@@ -23,14 +23,17 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.stage.Window;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.components.NotificationCenter;
 import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.launcher.GameLauncher;
 import org.rawedit.unitseditor.launcher.SteamGameLauncher;
@@ -46,6 +49,8 @@ import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.SidebarItem;
+import org.rawedit.unitseditor.notifications.Notification;
+import org.rawedit.unitseditor.notifications.NotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.rawedit.unitseditor.settings.ProgramSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
@@ -85,6 +90,9 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private Button stopButton;
 
     @FXML
+    private StackPane centerStackPane;
+
+    @FXML
     private SplitPane main;
     // Left Side Panel
     @FXML
@@ -99,6 +107,8 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private Copilot copilot;
     private SystemMonitorComponent systemMonitor;
     // Right Side Panel
+    @FXML
+    private VBox mainRightSidebar;
     @FXML
     private VBox rightSidebar;
     @FXML
@@ -161,11 +171,21 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         projectExplorer.setOnFileDoubleClicked(this::openFile);
         projectExplorerButton.setSelected(projectExplorer.isVisible());
         leftPanel = projectExplorer;
+        // Notification Center
+        NotificationCenter notificationCenter = NotificationManager.getInstance().getNotificationCenter();
+        centerStackPane.getChildren().add(notificationCenter);
+        SidebarItem notificationItem = NotificationManager.getInstance().getSideBarItem();
+        notificationItem.button().setOnAction(e ->
+                openRightPanel(notificationItem.button(), notificationItem.content()));
+        mainRightSidebar.getChildren().addFirst(notificationItem.button());
+        // Copilot
         copilot = new Copilot();
         copilot.setVisible(false);
         copilot.setOnCollapseClicked(() -> openRightPanel(copilotButton, copilot));
+        // System Monitor
         systemMonitor = new SystemMonitorComponent();
         systemMonitor.setVisible(false);
+        // Tab Pane
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal instanceof EditorTab tab) {
                 addSidePanels(tab.getEditor());

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox maxWidth="1.7976931348623157E308" minWidth="280" spacing="8" styleClass="notification-card" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+    <padding>
+        <Insets topRightBottomLeft="8" />
+    </padding>
+
+    <!-- Header: title + close -->
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <Label fx:id="cardTitle" maxWidth="Infinity" styleClass="notification-title" HBox.hgrow="ALWAYS" />
+        <Button fx:id="closeButton" maxHeight="-Infinity" maxWidth="-Infinity" prefHeight="22.0" prefWidth="22.0" styleClass="icon-button" text="✕" />
+    </HBox>
+
+    <!-- Message -->
+    <Label fx:id="cardMessage" maxWidth="320" styleClass="notification-message" wrapText="true" />
+
+    <!-- Actions row -->
+    <HBox fx:id="actionsBox" spacing="12" styleClass="notification-actions" />
+
+</VBox>

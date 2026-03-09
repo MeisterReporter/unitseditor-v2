@@ -63,66 +63,68 @@
         </top>
 
         <center>
-            <HBox>
-                <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
-                    <ToggleButton fx:id="projectExplorerButton" onAction="#toggleProjectExplorer" style="-fx-padding: 4px;" styleClass="icon-button">
-                        <graphic>
-                            <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/file-icons/folder/folder-flat.svg" rasteringSize="20">
-                                <effect>
-                                    <ColorAdjust saturation="-1.0" />
-                                </effect>
-                            </SvgImageView>
-                        </graphic>
-                        <tooltip>
-                            <Tooltip text="%sidebar.project" />
-                        </tooltip>
-                    </ToggleButton>
-                    <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
+            <StackPane fx:id="centerStackPane">
+                <HBox>
+                    <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                        <ToggleButton fx:id="projectExplorerButton" onAction="#toggleProjectExplorer" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <graphic>
+                                <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/file-icons/folder/folder-flat.svg" rasteringSize="20">
+                                    <effect>
+                                        <ColorAdjust saturation="-1.0" />
+                                    </effect>
+                                </SvgImageView>
+                            </graphic>
+                            <tooltip>
+                                <Tooltip text="%sidebar.project" />
+                            </tooltip>
+                        </ToggleButton>
+                        <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
 
+                        </VBox>
+                        <HBox.margin>
+                            <Insets top="8.0" />
+                        </HBox.margin>
                     </VBox>
-                    <HBox.margin>
-                        <Insets top="8.0" />
-                    </HBox.margin>
-                </VBox>
-                <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" styleClass="no-padding" HBox.hgrow="ALWAYS">
-                    <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
-                    <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
-                </SplitPane>
-                <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
-                    <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
-                        <graphic>
-                            <ImageView fitHeight="16.0" fitWidth="16.0">
-                                <effect>
-                                    <ColorAdjust saturation="-1.0" />
-                                </effect>
-                                <image>
-                                    <Image url="@../assets/ai_icon.png" />
-                                </image>
-                            </ImageView>
-                        </graphic>
-                        <tooltip>
-                            <Tooltip text="%sidebar.copilot" />
-                        </tooltip>
-                    </ToggleButton>
-                    <ToggleButton fx:id="monitorButton" onAction="#toggleMonitor" style="-fx-padding: 4px;" styleClass="icon-button">
-                        <graphic>
-                            <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/monitor_heart.svg" />
-                        </graphic>
-                        <tooltip>
-                            <Tooltip text="%sidebar.system_monitor" />
-                        </tooltip>
-                    </ToggleButton>
-                    <VBox fx:id="rightSidebar" alignment="TOP_CENTER" spacing="8.0">
+                    <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" styleClass="no-padding" HBox.hgrow="ALWAYS">
+                        <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
+                        <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                    </SplitPane>
+                    <VBox fx:id="mainRightSidebar" alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                        <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <graphic>
+                                <ImageView fitHeight="16.0" fitWidth="16.0">
+                                    <effect>
+                                        <ColorAdjust saturation="-1.0" />
+                                    </effect>
+                                    <image>
+                                        <Image url="@../assets/ai_icon.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                            <tooltip>
+                                <Tooltip text="%sidebar.copilot" />
+                            </tooltip>
+                        </ToggleButton>
+                        <ToggleButton fx:id="monitorButton" onAction="#toggleMonitor" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <graphic>
+                                <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/monitor_heart.svg" />
+                            </graphic>
+                            <tooltip>
+                                <Tooltip text="%sidebar.system_monitor" />
+                            </tooltip>
+                        </ToggleButton>
+                        <VBox fx:id="rightSidebar" alignment="TOP_CENTER" spacing="8.0">
 
+                        </VBox>
+                        <HBox.margin>
+                            <Insets top="8.0" />
+                        </HBox.margin>
                     </VBox>
-                    <HBox.margin>
+                    <BorderPane.margin>
                         <Insets top="8.0" />
-                    </HBox.margin>
-                </VBox>
-                <BorderPane.margin>
-                    <Insets top="8.0" />
-                </BorderPane.margin>
-            </HBox>
+                    </BorderPane.margin>
+                </HBox>
+            </StackPane>
         </center>
 
         <bottom>

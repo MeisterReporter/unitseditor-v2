@@ -20,7 +20,6 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
@@ -39,10 +38,11 @@ import javafx.stage.FileChooser;
 import net.npe.tga.TGAFile;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.editor.SidebarItem;
+import org.rawedit.unitseditor.notifications.Notification;
+import org.rawedit.unitseditor.notifications.NotificationManager;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
 import org.rawedit.unitseditor.petroglyph.files.mtd.MegaTextureDirectory;
@@ -53,7 +53,6 @@ import org.rawedit.unitseditor.util.file.FileUtil;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -582,7 +581,13 @@ public class MTDEditor extends BorderPane implements Editor {
         ClipboardContent content = new ClipboardContent();
         content.putImage(bufferedToWritable(image));
         clipboard.setContent(content);
-        // TODO: Notify using Notifications that the copy operation was successful
+        // Notify using Notifications that the copy operation was successful
+        NotificationManager.getInstance().show(
+                new Notification(
+                        "Copied to Clipboard",
+                        "Image %s copied. Use CTRL+V to paste it.".formatted(selectedRecord.getName())
+                )
+        );
     }
 
     // ──────────

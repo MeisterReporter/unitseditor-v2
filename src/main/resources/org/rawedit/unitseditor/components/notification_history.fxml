@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox styleClass="notification-history" stylesheets="@../assets/css/islands-dark.css" VBox.vgrow="ALWAYS"
+      xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+
+    <!-- Header -->
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="notification-history-header"
+          style="-fx-background-radius: 12px">
+        <padding>
+            <Insets bottom="10" left="12" right="10" top="10"/>
+        </padding>
+        <Label maxWidth="Infinity" styleClass="notification-history-title" text="%notification_history.title"
+               HBox.hgrow="ALWAYS"/>
+        <Button fx:id="clearAllButton" styleClass="notification-history-clear" text="%notification_history.clear_all"/>
+    </HBox>
+
+    <Separator/>
+
+    <!-- Empty state -->
+    <Label fx:id="emptyLabel" maxWidth="1.7976931348623157E308" styleClass="notification-history-empty"
+           text="%notification_history.empty"/>
+
+    <!-- Scrollable history list -->
+    <ScrollPane fitToWidth="true" styleClass="notification-history-scroll" VBox.vgrow="ALWAYS">
+        <VBox fx:id="historyContainer" spacing="1" styleClass="notification-history-list"/>
+    </ScrollPane>
+
+</VBox>
