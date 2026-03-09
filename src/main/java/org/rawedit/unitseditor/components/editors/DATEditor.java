@@ -61,6 +61,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 import java.util.zip.CRC32;
 
@@ -71,6 +72,7 @@ public class DATEditor extends BorderPane implements Editor {
     private static final int MAX_VALUE_PREVIEW_LENGTH = 120;
 
     private final ArrayList<SidebarItem> sideBarItems = new ArrayList<>();
+    private final ArrayList<Node> bottomBarItems = new ArrayList<>();
 
     // ─────────────
     // Components ──
@@ -112,10 +114,7 @@ public class DATEditor extends BorderPane implements Editor {
     @FXML
     private Button saveButton;
 
-    @FXML
     private Label statusLabel;
-    @FXML
-    private Label unsavedIndicator;
 
     private Label problemsNumberLabel;
     private ListView<String> problemsListView;
@@ -125,6 +124,8 @@ public class DATEditor extends BorderPane implements Editor {
     // ─────────────
 
     private ResourceBundle bundle;
+
+    private final CountDownLatch initState = new CountDownLatch(1);
 
     private DATFile datFile;
     private String language = "–";
@@ -146,6 +147,7 @@ public class DATEditor extends BorderPane implements Editor {
         loadFXML();
         initialize();
         initSideBar();
+        initBottomBar();
     }
 
     // -------------------------
@@ -224,6 +226,11 @@ public class DATEditor extends BorderPane implements Editor {
 
         SidebarItem problemsItem = new SidebarItem(problemsButton, boxProblems, SidebarItem.RIGHT);
         this.sideBarItems.add(problemsItem);
+    }
+
+    private void initBottomBar() {
+        statusLabel = new Label(bundle.getString("status.no_file"));
+        bottomBarItems.add(statusLabel);
     }
 
     // ──────────────
@@ -576,8 +583,6 @@ public class DATEditor extends BorderPane implements Editor {
 
     private void markFileDirty() {
         fileDirty = true;
-        unsavedIndicator.setVisible(true);
-        unsavedIndicator.setManaged(true);
         unsavedListeners.forEach(l -> l.accept(true));
         analyzeDAT();
     }
@@ -653,14 +658,13 @@ public class DATEditor extends BorderPane implements Editor {
 
                 languageLabel.setText(language.substring(0, 1).toUpperCase() + language.substring(1));
                 fileDirty = false;
-                unsavedIndicator.setVisible(false);
-                unsavedIndicator.setManaged(false);
                 updateCountLabel();
                 applyFilter();
                 analyzeDAT();
                 setStatus(bundle.getString("status.loaded").formatted(file.getName(), allEntries.size()));
                 notification.setCompleted(true);
                 ProgressNotificationManager.getInstance().removeNotification(notification.getId());
+                initState.countDown();
             });
         }, "dat-loading-thread").start();
     }
@@ -698,8 +702,6 @@ public class DATEditor extends BorderPane implements Editor {
                 Files.write(file.toPath(), datFile.getBytes());
                 Platform.runLater(() -> {
                     fileDirty = false;
-                    unsavedIndicator.setVisible(false);
-                    unsavedIndicator.setManaged(false);
                     unsavedListeners.forEach(l -> l.accept(false));
                     setStatus(bundle.getString("status.saved").formatted(file.getName()));
                 });
@@ -737,7 +739,7 @@ public class DATEditor extends BorderPane implements Editor {
 
     @Override
     public void dispose() {
-
+        // Nothing to do
     }
 
     @Override
@@ -746,13 +748,11 @@ public class DATEditor extends BorderPane implements Editor {
             String key = (String) destination.get();
             new Thread(() -> {
                 // Wait until file is ready
-                while (datFile == null) {
-                    try {
-                        Thread.sleep(500);
-                    } catch (InterruptedException e) {
-                        log.error(e);
-                        return;
-                    }
+                try {
+                    initState.await();
+                } catch (InterruptedException e) {
+                    log.error(e);
+                    return;
                 }
                 Platform.runLater(() -> {
                     int index = datFile.getKeyTable().indexOf(new DATKeyRecord(key));
@@ -771,6 +771,11 @@ public class DATEditor extends BorderPane implements Editor {
     @Override
     public SidebarItem[] sidebarItems() {
         return this.sideBarItems.toArray(SidebarItem[]::new);
+    }
+
+    @Override
+    public Node[] bottomBarItems() {
+        return this.bottomBarItems.toArray(Node[]::new);
     }
 
     // ───────────────────

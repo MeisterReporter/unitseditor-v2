@@ -1,29 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
+<?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.canvas.Canvas?>
 
-<BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="org.rawedit.unitseditor.editor.mtd.MTDEditorController"
-            stylesheets="@mtd-editor.css">
+<?import org.rawedit.unitseditor.components.SvgImageView?>
+<BorderPane style="-fx-background-color: -color-panel-gray" stylesheets="@../assets/css/islands-dark.css"
+            xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/17.0.12">
 
     <!-- Top Toolbar -->
     <top>
-        <HBox styleClass="toolbar" spacing="8" alignment="CENTER_LEFT">
-            <padding><Insets topRightBottomLeft="8"/></padding>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <padding>
+                <Insets topRightBottomLeft="8"/>
+            </padding>
 
-            <Label text="MTD Editor" styleClass="editor-title"/>
+            <Label text="%name"/>
             <Separator orientation="VERTICAL"/>
 
-            <Label fx:id="entryCountLabel" styleClass="count-label" text="0 entries"/>
+            <Label fx:id="entryCountLabel" text="%entry_count"/>
+            <Separator orientation="VERTICAL"/>
+
+            <Label fx:id="atlasInfoLabel"/>
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Button fx:id="importButton"  text="⬆ Import Texture" styleClass="action-btn"/>
-            <Button fx:id="deleteButton"  text="🗑 Delete Entry"   styleClass="danger-btn" disable="true"/>
+            <Button fx:id="importButton">
+                <graphic>
+                    <SvgImageView fitWidth="24" fitHeight="24"
+                                  path="/org/rawedit/unitseditor/assets/icons/image_import.svg"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%button.import_texture"/>
+                </tooltip>
+            </Button>
+            <Button fx:id="deleteButton" disable="true" styleClass="error">
+                <graphic>
+                    <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/delete.svg"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%button.delete_entry"/>
+                </tooltip>
+            </Button>
             <Separator orientation="VERTICAL"/>
-            <Button fx:id="saveButton"    text="💾 Save"           styleClass="save-btn"/>
+            <Button fx:id="saveButton">
+                <graphic>
+                    <SvgImageView fitWidth="24" fitHeight="24" path="/org/rawedit/unitseditor/assets/icons/save.svg"/>
+                </graphic>
+                <tooltip>
+                    <Tooltip text="%button.save_file"/>
+                </tooltip>
+            </Button>
         </HBox>
     </top>
 
@@ -32,96 +58,100 @@
         <SplitPane dividerPositions="0.35, 0.68">
 
             <!-- Left: Entry List -->
-            <VBox styleClass="list-panel">
-                <HBox styleClass="list-header" alignment="CENTER_LEFT" spacing="6">
-                    <padding><Insets top="8" right="8" bottom="6" left="8"/></padding>
-                    <Label text="ENTRIES" styleClass="panel-title"/>
+            <VBox>
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <padding>
+                        <Insets bottom="6" left="8" right="8" top="8"/>
+                    </padding>
+                    <Label text="%entries"/>
+                    <TextField fx:id="searchField" promptText="%search_entries" HBox.hgrow="ALWAYS"/>
                 </HBox>
 
-                <ListView fx:id="entryList" styleClass="entry-list" VBox.vgrow="ALWAYS">
+                <ListView fx:id="entryList" VBox.vgrow="ALWAYS">
                     <placeholder>
-                        <Label text="No entries" styleClass="placeholder-label"/>
+                        <Label text="%entry_count.no_entries"/>
                     </placeholder>
                 </ListView>
             </VBox>
 
             <!-- Center: TGA Preview Canvas -->
-            <VBox styleClass="preview-panel">
-                <HBox styleClass="preview-header" alignment="CENTER_LEFT" spacing="8">
-                    <padding><Insets top="8" right="8" bottom="6" left="8"/></padding>
-                    <Label text="TEXTURE ATLAS" styleClass="panel-title"/>
+            <VBox>
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <padding>
+                        <Insets bottom="6" left="8" right="8" top="8"/>
+                    </padding>
+                    <Label text="%atlas"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="atlasInfoLabel" text="" styleClass="count-label"/>
                     <Separator orientation="VERTICAL"/>
-                    <Label text="Zoom:" styleClass="toolbar-label"/>
-                    <Slider fx:id="zoomSlider" min="0.25" max="4.0" value="1.0"
-                            prefWidth="100" styleClass="zoom-slider"/>
-                    <Label fx:id="zoomLabel" text="100%" styleClass="count-label"/>
+                    <Label text="%zoom" HBox.hgrow="ALWAYS"/>
+                    <Slider fx:id="zoomSlider" max="4.0" min="0.25" prefWidth="100" value="1.0"/>
+                    <Label fx:id="zoomLabel" text="100%" HBox.hgrow="ALWAYS"/>
                 </HBox>
 
-                <ScrollPane fx:id="previewScroll" styleClass="preview-scroll"
-                            fitToWidth="false" fitToHeight="false"
-                            VBox.vgrow="ALWAYS">
-                    <content>
-                        <Pane fx:id="previewPane" styleClass="preview-pane">
-                            <Canvas fx:id="previewCanvas"/>
-                        </Pane>
-                    </content>
+                <ScrollPane fx:id="previewScroll" VBox.vgrow="ALWAYS">
+                    <!-- ImageView + overlay rectangles added programmatically in controller -->
+                    <Pane fx:id="previewPane"/>
                 </ScrollPane>
             </VBox>
 
             <!-- Right: Entry Detail -->
-            <VBox styleClass="detail-panel" spacing="12">
-                <padding><Insets topRightBottomLeft="16"/></padding>
+            <VBox spacing="12">
+                <padding>
+                    <Insets topRightBottomLeft="16"/>
+                </padding>
 
-                <Label text="ENTRY DETAILS" styleClass="panel-title"/>
+                <Label styleClass="page-header" text="%entry_details"/>
                 <Separator/>
 
-                <Label text="Name" styleClass="field-label"/>
-                <Label fx:id="nameLabel" text="–" styleClass="meta-value"/>
+                <Label text="%details.name"/>
+                <Label fx:id="nameLabel" text="–"/>
 
                 <GridPane hgap="16" vgap="8">
-                    <Label text="X"      styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
-                    <Label text="Y"      styleClass="field-label" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-                    <Label fx:id="xLabel" text="–" styleClass="meta-value" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                    <Label fx:id="yLabel" text="–" styleClass="meta-value" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <Label text="%details.x" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <Label text="%details.y" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                    <Label text="–" GridPane.columnIndex="0" GridPane.rowIndex="1" fx:id="xLabel"/>
+                    <Label fx:id="yLabel" text="–" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
 
-                    <Label text="Width"  styleClass="field-label" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                    <Label text="Height" styleClass="field-label" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-                    <Label fx:id="wLabel" text="–" styleClass="meta-value" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
-                    <Label fx:id="hLabel" text="–" styleClass="meta-value" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <Label text="%details.width" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                    <Label text="%details.height" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Label fx:id="wLabel" text="–" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                    <Label fx:id="hLabel" text="–" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                    <columnConstraints>
+                        <ColumnConstraints/>
+                        <ColumnConstraints/>
+                    </columnConstraints>
+                    <rowConstraints>
+                        <RowConstraints/>
+                        <RowConstraints/>
+                        <RowConstraints/>
+                        <RowConstraints/>
+                    </rowConstraints>
                 </GridPane>
 
-                <Label text="Alpha" styleClass="field-label"/>
-                <Label fx:id="alphaLabel" text="–" styleClass="meta-value"/>
+                <Label text="%details.alpha"/>
+                <Label fx:id="alphaLabel" text="–"/>
 
                 <Separator/>
 
                 <!-- Texture preview of just the selected entry -->
-                <Label text="PREVIEW" styleClass="panel-title"/>
-                <Pane styleClass="entry-preview-pane">
-                    <Canvas fx:id="entryPreviewCanvas" width="220" height="120"/>
-                </Pane>
+                <Label styleClass="page-header" text="%preview"/>
+                <Pane fx:id="entryPreviewPane" prefHeight="120" prefWidth="120"/>
 
                 <Region VBox.vgrow="ALWAYS"/>
                 <Separator/>
 
-                <Button fx:id="replaceButton" text="⬆ Replace Texture"
-                        styleClass="action-btn" disable="true" maxWidth="Infinity"/>
+                <Button fx:id="replaceButton" disable="true" maxWidth="Infinity">
+                    <graphic>
+                        <SvgImageView fitWidth="24" fitHeight="24"
+                                      path="/org/rawedit/unitseditor/assets/icons/replace_image.svg"/>
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%button.replace_texture"/>
+                    </tooltip>
+                </Button>
             </VBox>
 
         </SplitPane>
     </center>
-
-    <!-- Status Bar -->
-    <bottom>
-        <HBox styleClass="status-bar" spacing="12" alignment="CENTER_LEFT">
-            <padding><Insets top="4" right="12" bottom="4" left="12"/></padding>
-            <Label fx:id="statusLabel" text="No file loaded" styleClass="status-text"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="unsavedIndicator" text="● Unsaved changes" styleClass="unsaved-indicator"
-                   visible="false" managed="false"/>
-        </HBox>
-    </bottom>
 
 </BorderPane>

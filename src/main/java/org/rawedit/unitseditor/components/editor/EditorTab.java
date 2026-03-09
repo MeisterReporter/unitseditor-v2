@@ -65,7 +65,7 @@ public class EditorTab extends Tab {
     }
 
     public void updateUnsaved(boolean needsSaving) {
-        setText(name + (needsSaving ? " *" : ""));
+        setText(name + (needsSaving ? " ●" : ""));
     }
 
     // ---------

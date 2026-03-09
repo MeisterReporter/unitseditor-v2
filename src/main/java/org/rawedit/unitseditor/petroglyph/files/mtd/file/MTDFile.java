@@ -5,6 +5,7 @@ import org.rawedit.logging.Logger;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.List;
 
 public class MTDFile {
 
@@ -81,6 +82,10 @@ public class MTDFile {
         }
 
         return keys;
+    }
+
+    public List<MTDTableRecord> getRecords() {
+        return new ArrayList<>(imageTable);
     }
 
     @Override

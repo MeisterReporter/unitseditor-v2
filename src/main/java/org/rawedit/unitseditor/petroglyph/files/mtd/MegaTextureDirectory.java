@@ -7,6 +7,7 @@ import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDFile;
 import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDTableRecord;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.util.file.FileUtil;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -23,8 +24,35 @@ public class MegaTextureDirectory {
     private TGAFile texture;
 
     public MegaTextureDirectory(String workspace) {
-        MTD = new File(workspace, "/Art/Textures/Mt_commandbar.mtd");
-        TGA = new File(workspace, "/Art/Textures//Mt_commandbar.tga");
+        MTD = FileUtil.findSubFile(new File(workspace), "Art", "Textures", "Mt_commandbar.mtd");
+        TGA = FileUtil.findSubFile(new File(workspace), "Art", "Textures", "Mt_commandbar.tga");
+        File BACKUP = new File(System.getProperty("user.home"), "/.ue/Backup/MTD/");
+        // Backup
+        Backup.backupFiles(
+                BACKUP,
+                SettingsManager
+                        .getInstance()
+                        .getProject(ProjectSettings.class)
+                        .getInt(ProjectSettings.KEY_MTD_BACKUPS),
+                MTD,
+                TGA
+        );
+
+        if (MTD.exists() && TGA.exists()) {
+            // Parse MTD File
+            MTDFileParser parser = new MTDFileParser();
+            textureDirectory = parser.parseFile(MTD);
+            // Create TGA File
+            texture = new TGAFile(TGA);
+        } else {
+            if (!MTD.exists()) log.info("No .MTD File found at: " + MTD.getAbsolutePath());
+            if (!TGA.exists()) log.info("No .TGA File found at: " + TGA.getAbsolutePath());
+        }
+    }
+
+    public MegaTextureDirectory(File mtd, File tga) {
+        MTD = mtd;
+        TGA = tga;
         File BACKUP = new File(System.getProperty("user.home"), "/.ue/Backup/MTD/");
         // Backup
         Backup.backupFiles(

@@ -11,6 +11,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.controlsfx.dialog.ProgressDialog;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
@@ -40,6 +41,8 @@ public class DialogBuilder {
     private String headerText = "";
     private String contentText = "";
     private String[] styleFiles;
+
+    private Window owner;
 
     private Exception exception = null;
 
@@ -106,6 +109,8 @@ public class DialogBuilder {
             Logger.getClientInstance().warning(e);
         }
 
+        if (owner != null) alert.initOwner(owner);
+
         return alert;
     }
 
@@ -147,6 +152,8 @@ public class DialogBuilder {
         } catch (Exception e) {
             Logger.getClientInstance().warning(e);
         }
+
+        if (owner != null) dialog.initOwner(owner);
 
         return dialog;
     }
@@ -222,6 +229,8 @@ public class DialogBuilder {
                 Logger.getClientInstance().warning(e);
             }
         });
+
+        if (owner != null) dialog.initOwner(owner);
 
         return dialog;
     }
@@ -315,6 +324,11 @@ public class DialogBuilder {
      */
     public DialogBuilder setStyleFiles(String... styleFiles) {
         this.styleFiles = styleFiles;
+        return this;
+    }
+
+    public DialogBuilder setOwner(Window owner) {
+        this.owner = owner;
         return this;
     }
 

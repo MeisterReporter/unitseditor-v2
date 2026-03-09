@@ -247,11 +247,7 @@ public class XMLEditor extends AnchorPane implements Editor {
                     if (identifier.size() == 1) {
                         IdentifierEntry entry = identifier.getFirst();
                         // single identifier found, open it
-                        if (entry.file().getName().toLowerCase().endsWith(".dat")) {
-                            Instance.openEditor(entry.file(), word);
-                        } else {
-                            Instance.openEditor(entry.file(), entry.line(), -1);
-                        }
+                        Instance.openEditorByIdentifier(entry);
                     } else {
                         // multiple identifiers found, display selection tooltip
                         final AtomicReference<Popup> popup = new AtomicReference<>();
@@ -271,11 +267,7 @@ public class XMLEditor extends AnchorPane implements Editor {
                             item.setOnAction(e -> {
                                 int index = items.indexOf((Node) e.getSource());
                                 IdentifierEntry selected = identifier.get(index);
-                                if (selected.file().getName().toLowerCase().endsWith(".dat")) {
-                                    Instance.openEditor(selected.file(), word);
-                                } else {
-                                    Instance.openEditor(selected.file(), selected.line(), -1);
-                                }
+                                Instance.openEditorByIdentifier(selected);
                                 if (popup.get() != null) {
                                     popup.get().hide();
                                 }

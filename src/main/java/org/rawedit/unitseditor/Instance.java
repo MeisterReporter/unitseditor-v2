@@ -132,6 +132,20 @@ public class Instance {
         updateIndexingData(changedFiles);
     }
 
+    public static void openEditorByIdentifier(IdentifierEntry identifier) {
+        String word = identifier.query();
+        if (identifier.file().getName().toLowerCase().endsWith(".dat")) {
+            // DAT Files open by Entry Key
+            openEditor(identifier.file(), word);
+        } else if (identifier.file().getName().toLowerCase().endsWith(".mtd")) {
+            // MTD Files open by Entry Key
+            openEditor(identifier.file(), word);
+        } else {
+            // Any arbitrary text file open by line and column
+            openEditor(identifier.file(), identifier.line(), -1);
+        }
+    }
+
     /**
      * Opens an editor for the given file at the specified line and column.
      * <p>
@@ -140,6 +154,7 @@ public class Instance {
      * @param file   The file to open.
      * @param line   The line to navigate to (0-based). Use -1 to ignore.
      * @param column The column to navigate to (0-based). Use -1 to ignore.
+     *
      * @implNote Kept for reverse compatibility
      */
     public static void openEditor(File file, int line, int column) {
