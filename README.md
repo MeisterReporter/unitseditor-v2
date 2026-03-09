@@ -58,11 +58,11 @@ No installer required.
 
 ## Supported Operating Systems
 
-| OS | Status |
-|----|--------|
-| Windows 10 / 11 | ✅ Supported |
+| OS                                  | Status      |
+|-------------------------------------|-------------|
+| Windows 10 / 11                     | ✅ Supported |
 | Linux (tested on Fedora with GNOME) | ✅ Supported |
-| macOS | ❓ Untested |
+| macOS                               | ❓ Untested  |
 
 ---
 
