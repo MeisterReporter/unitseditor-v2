@@ -1,6 +1,7 @@
 plugins {
     java
     application
+    id("com.github.jk1.dependency-license-report") version "3.1.1"
     id("org.openjfx.javafxplugin") version "0.1.0"
     id("org.beryx.jlink") version "2.25.0"
     id("antlr")
