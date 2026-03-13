@@ -38,6 +38,7 @@ public class ParticleRenderer {
     private final ParticleFile particleFile;
     private final List<EmitterInstance> emitterInstances;
     private final List<EmitterInstance> emitterForNextTick;
+    private final List<ParticleEmitter> hiddenEmitters;
     private final ShaderProgram shader;
     private final GroundPlane groundPlane;
     private final ParticleRenderTest renderTest;
@@ -60,6 +61,7 @@ public class ParticleRenderer {
         this.particleFile = particleFile;
         this.emitterInstances = new ArrayList<>();
         this.emitterForNextTick = new ArrayList<>();
+        this.hiddenEmitters = new ArrayList<>();
         this.shader = particleShader;
         this.renderTest = new ParticleRenderTest(particleShader);
 
@@ -133,6 +135,7 @@ public class ParticleRenderer {
         elapsedTime += deltaTime;
 
         for (EmitterInstance instance : emitterInstances) {
+            if (hiddenEmitters.contains(instance.emitter)) continue; // Skip hidden emitters
             instance.update(deltaTime, elapsedTime);
         }
         if (!emitterForNextTick.isEmpty()) {
@@ -178,6 +181,7 @@ public class ParticleRenderer {
         // Collect ALL particles from ALL emitters
         List<RenderableParticle> allParticles = new ArrayList<>();
         for (EmitterInstance instance : emitterInstances) {
+            if (hiddenEmitters.contains(instance.emitter)) continue; // Skip hidden emitters
             for (Particle particle : instance.particles) {
                 RenderableParticle rp = new RenderableParticle(particle, instance);
 
@@ -281,6 +285,14 @@ public class ParticleRenderer {
 
     public void setLightColor(Vector3f lightColor) {
         this.lightColor = lightColor;
+    }
+
+    public void hideEmitter(ParticleEmitter emitter) {
+        hiddenEmitters.add(emitter);
+    }
+
+    public void showEmitter(ParticleEmitter emitter) {
+        hiddenEmitters.remove(emitter);
     }
 
     public void cleanup() {

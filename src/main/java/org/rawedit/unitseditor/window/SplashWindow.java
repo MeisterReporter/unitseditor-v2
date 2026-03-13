@@ -64,6 +64,7 @@ public class SplashWindow extends BaseWindow {
             FileUtil.extractResource("/org/rawedit/unitseditor/docs/eaw-xml-doc.xml", builtinKnowledge);
             FileUtil.extractResource("/org/rawedit/unitseditor/docs/eaw-xml-experimental.xml", builtinKnowledge);
             FileUtil.extractResource("/org/rawedit/unitseditor/docs/examples.md", builtinKnowledge);
+            // TODO: Add more references
         } catch (IOException e) {
             log.error("Failed to extract knowledge base to " + Instance.knowledge);
             log.error(e);

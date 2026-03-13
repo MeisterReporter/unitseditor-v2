@@ -1491,7 +1491,8 @@
    Usage: listView.getStyleClass().add("elevated");
    ================================================================================ */
 
-.list-view.elevated {
+.list-view.elevated,
+.list-view.no-contrast {
     -fx-background-color: -color-panel-gray; /* Lighter background */
     -fx-background-radius: 10px; /* Rounded corners */
 }
@@ -2156,7 +2157,8 @@
     -fx-padding: 0;
 }
 
-.split-pane .split-pane-divider {
+.split-pane .split-pane-divider,
+.split-pane.light .split-pane-divider {
     -fx-background-color: transparent; /* Invisible divider */
     -fx-padding: 0 2 0 2; /* 4px gap (2px on each side) */
     -fx-border-color: transparent;
@@ -2185,6 +2187,10 @@
 
 .split-pane.no-padding > .split-pane-divider {
     -fx-padding: 2px;
+}
+
+.split-pane.light > * {
+    -fx-background-color: -color-panel-gray;
 }
 
 /* ================================================================================
@@ -2235,6 +2241,11 @@
 
 .scroll-pane.no-contrast .viewport {
     -fx-background-color: transparent;
+}
+
+.scroll-pane.no-padding,
+.scroll-pane.no-padding .viewport {
+    -fx-padding: 0px;
 }
 
 /* ================================================================================
@@ -2722,6 +2733,11 @@
 
 .default-color1.chart-series-line {
     -fx-stroke: #F09F35;
+}
+
+/* CurveEditor: pointSeries (series1) symbols use the same color as curveSeries line */
+.curve-editor-chart .default-color1.chart-line-symbol {
+    -fx-background-color: -color-accent-blue, white;
 }
 
 .default-color2.chart-series-line {

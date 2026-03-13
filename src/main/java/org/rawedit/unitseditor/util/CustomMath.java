@@ -140,8 +140,13 @@ public final class CustomMath {
         return in % max;
     }
 
-    public static double Clamp(double min, double val, double max) {
+    public static double clamp(double min, double val, double max) {
         return Math.max(min, Math.min(max, val));
+    }
+
+    public static double round(double val, int decimals) {
+        double factor = Math.pow(10, decimals);
+        return Math.round(val * factor) / factor;
     }
 
     // ─────────────────────

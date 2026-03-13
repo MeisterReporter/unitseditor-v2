@@ -804,8 +804,8 @@ public class Copilot extends StackPane {
             clipboard.setContent(content);
             NotificationManager.getInstance().show(
                     new Notification(
-                            "Copied to Clipboard",
-                            "Press CTRL+V to paste the Message"
+                            bundle.getString("copilot.notification.message_copied.title"),
+                            bundle.getString("copilot.notification.message_copied.content")
                     )
             );
         });

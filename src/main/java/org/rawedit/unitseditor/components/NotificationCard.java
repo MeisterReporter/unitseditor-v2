@@ -2,11 +2,8 @@ package org.rawedit.unitseditor.components;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
-import javafx.animation.SequentialTransition;
-import javafx.animation.TranslateTransition;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
@@ -26,7 +23,7 @@ import java.util.function.Consumer;
  *
  * <p>Handles its own slide-in and fade-out animations, as well as the auto-close timer.</p>
  */
-public class NotificationCardController extends VBox {
+public class NotificationCard extends VBox {
 
     @FXML
     private Label cardTitle;
@@ -42,9 +39,9 @@ public class NotificationCardController extends VBox {
     /**
      * Called after the dismiss animation completes – used by NotificationCenter to remove from container.
      */
-    private Consumer<NotificationCardController> onDismissed;
+    private Consumer<NotificationCard> onDismissed;
 
-    public NotificationCardController() {
+    public NotificationCard() {
         loadFXML();
     }
 
@@ -73,7 +70,7 @@ public class NotificationCardController extends VBox {
         closeButton.setOnAction(e -> dismiss());
     }
 
-    public void bind(Notification n, Consumer<NotificationCardController> onDismissed) {
+    public void bind(Notification n, Consumer<NotificationCard> onDismissed) {
         this.notification = n;
         this.onDismissed = onDismissed;
 

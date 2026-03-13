@@ -6,6 +6,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import org.apache.batik.transcoder.TranscoderException;
+import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 
 public class SvgImageView extends ImageView {
@@ -41,7 +42,8 @@ public class SvgImageView extends ImageView {
         try {
             image = IconManager.loadSvgIcon(path, size);
         } catch (TranscoderException e) {
-            throw new RuntimeException(e);
+            Logger.getClientInstance().error(e);
+            return;
         }
         setImage(image);
     }

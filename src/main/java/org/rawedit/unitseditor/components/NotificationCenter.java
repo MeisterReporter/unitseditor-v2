@@ -1,27 +1,20 @@
 package org.rawedit.unitseditor.components;
 
 import javafx.collections.ListChangeListener;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.rawedit.unitseditor.notifications.Notification;
 import org.rawedit.unitseditor.notifications.NotificationManager;
-import org.rawedit.unitseditor.settings.Language;
-
-import java.io.IOException;
-import java.util.ResourceBundle;
 
 /**
  * Overlay container that displays active toast notifications.
  *
  * <p>The container itself is mouse-transparent so it does not block the UI beneath it.
- * Individual {@link NotificationCardController} cards are not transparent and receive clicks.</p>
+ * Individual {@link NotificationCard} cards are not transparent and receive clicks.</p>
  *
  * <p>Embed anywhere in your scene – position is determined by the parent layout:</p>
  * <pre>{@code
@@ -69,7 +62,7 @@ public class NotificationCenter extends Group {
     }
 
     private void addCard(Notification notification) {
-        NotificationCardController card = new NotificationCardController();
+        NotificationCard card = new NotificationCard();
         card.setMouseTransparent(false);
         card.bind(notification, dismissed -> cardContainer.getChildren().remove(dismissed));
         cardContainer.getChildren().add(card);

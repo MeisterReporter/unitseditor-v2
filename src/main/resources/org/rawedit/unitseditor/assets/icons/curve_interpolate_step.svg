@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <!--
+    curve_interpolate_step.svg
+    Vector reconstruction of curve_interpolate_step.ico
+
+    Elements:
+      - Step line: horizontal from bottom-left CP, then vertical, then horizontal to top-right CP
+      - Control points: rounded squares, fill #868686, border #040404
+  -->
+
+  <!-- Step path: horizontal right, then up, then horizontal right -->
+  <polyline points="2,12.5 10.5,12.5 10.5,2.5 14,2.5"
+            fill="none" stroke="#800000" stroke-width="1.5"
+            stroke-linejoin="miter" stroke-linecap="round"/>
+
+  <!-- Control point: bottom-left -->
+  <rect x="0.75" y="10.75" width="2.5" height="2.5" rx="0.5" ry="0.5"
+        fill="#868686" stroke="#040404" stroke-width="0.75"/>
+
+  <!-- Control point: top-right -->
+  <rect x="12.75" y="1.25" width="2.5" height="2.5" rx="0.5" ry="0.5"
+        fill="#868686" stroke="#040404" stroke-width="0.75"/>
+</svg>

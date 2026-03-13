@@ -584,8 +584,8 @@ public class MTDEditor extends BorderPane implements Editor {
         // Notify using Notifications that the copy operation was successful
         NotificationManager.getInstance().show(
                 new Notification(
-                        "Copied to Clipboard",
-                        "Image %s copied. Use CTRL+V to paste it.".formatted(selectedRecord.getName())
+                        bundle.getString("notification.image_copied.title"),
+                        bundle.getString("notification.image_copied.content").formatted(selectedRecord.getName())
                 )
         );
     }

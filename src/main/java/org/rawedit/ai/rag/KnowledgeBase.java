@@ -1,7 +1,12 @@
 package org.rawedit.ai.rag;
 
+import javafx.application.Platform;
+import javafx.stage.Window;
 import org.json.JSONObject;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.notifications.Notification;
+import org.rawedit.unitseditor.notifications.NotificationManager;
+import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.ResourceBundle;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -55,7 +61,9 @@ public class KnowledgeBase {
     private final EmbeddingEngine embeddingEngine = new EmbeddingEngine();
     private VectorIndex vectorIndex;
 
-    /** SHA-256 hashes of all indexed files. Loaded/saved to disk. */
+    /**
+     * SHA-256 hashes of all indexed files. Loaded/saved to disk.
+     */
     private final Map<String, String> fileHashes = new ConcurrentHashMap<>();
 
     private boolean initialized = false;
@@ -88,6 +96,30 @@ public class KnowledgeBase {
      */
     public synchronized void initialize() throws IOException {
         if (initialized) return;
+
+        // Notify if the initialization needs longer than expected
+        if (!Window.getWindows().isEmpty()) {
+            new Thread(() -> {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException e) {
+                    log.error(e);
+                    return;
+                }
+                if (!initialized) {
+                    Platform.runLater(() -> {
+                        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                                Language.getLocale(), getClass().getClassLoader());
+                        NotificationManager.getInstance().show(
+                                new Notification(
+                                        bundle.getString("copilot.notification.initializing.title"),
+                                        bundle.getString("copilot.notification.initializing.content")
+                                ).persistent()
+                        );
+                    });
+                }
+            }).start();
+        }
 
         log.info("KnowledgeBase: Initializing...");
 
@@ -142,11 +174,21 @@ public class KnowledgeBase {
         initialized = true;
         log.info("KnowledgeBase: Ready. BM25=%d chunks, Vector=%d chunks"
                 .formatted(bm25.size(), vectorIndex.size()));
+        Platform.runLater(() -> {
+            ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                    Language.getLocale(), getClass().getClassLoader());
+            NotificationManager.getInstance().show(
+                    new Notification(
+                            bundle.getString("copilot.notification.initialized.title"),
+                            bundle.getString("copilot.notification.initialized.content")
+                    ).duration(5000)
+            );
+        });
     }
 
     /**
-     * Rescans all knowledge directories and re-indexes changed files.
-     * Call this after the user adds or modifies documents.
+     * Rescans all knowledge directories and re-indexes changed files. Call this after the user adds or modifies
+     * documents.
      */
     public synchronized void refresh() throws IOException {
         log.info("KnowledgeBase: Refreshing...");
@@ -168,6 +210,7 @@ public class KnowledgeBase {
      *
      * @param query the user's search query
      * @param topK  maximum number of results
+     *
      * @return ranked list of matching chunks
      */
     public List<SearchResult> search(String query, int topK) {
@@ -195,8 +238,8 @@ public class KnowledgeBase {
     // ----------------
 
     /**
-     * Scans a directory recursively for {@code .md} and {@code .xml} documentation files.
-     * Returns chunks for all files, using cached embeddings for unchanged files.
+     * Scans a directory recursively for {@code .md} and {@code .xml} documentation files. Returns chunks for all files,
+     * using cached embeddings for unchanged files.
      */
     private List<DocumentChunk> scanDirectory(Path dir, String category) throws IOException {
         List<DocumentChunk> result = new ArrayList<>();
@@ -244,8 +287,7 @@ public class KnowledgeBase {
     }
 
     /**
-     * Restores embeddings from the vector index for chunks that were loaded from disk.
-     * Matches by chunk ID.
+     * Restores embeddings from the vector index for chunks that were loaded from disk. Matches by chunk ID.
      */
     private void restoreEmbeddings(List<DocumentChunk> chunks) {
         // The vector index already loaded embeddings from disk via VectorIndex.loadFromDisk
@@ -283,8 +325,7 @@ public class KnowledgeBase {
     }
 
     /**
-     * Loads the embedding cache from disk.
-     * Returns a map of chunk ID → embedding vector.
+     * Loads the embedding cache from disk. Returns a map of chunk ID → embedding vector.
      */
     private Map<String, float[]> loadEmbeddingCache() {
         Path cacheFile = indexRoot.resolve("embedding_cache.json");

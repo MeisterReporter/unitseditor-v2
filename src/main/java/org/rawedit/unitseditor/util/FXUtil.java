@@ -3,14 +3,24 @@ package org.rawedit.unitseditor.util;
 import com.vdurmont.emoji.EmojiParser;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.ArcTo;
+import javafx.scene.shape.HLineTo;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.VLineTo;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.scene.web.WebView;
@@ -33,6 +43,80 @@ public final class FXUtil {
     private static final String HIGHLIGHT_JS = "/org/rawedit/unitseditor/assets/js/highlight.min.js";
 
     private FXUtil() {
+    }
+
+    /**
+     * Add rounded corners to an image view.
+     * <p>
+     * It uses clip to get it done. Overlaying four rectangles with the defined radii.
+     * <p>
+     * <b>Note:</b> If the image view changes size over time, the method must be called after the size change to update
+     * the clip
+     * node.
+     *
+     * @param imageView The image view to add the rounded corners to.
+     * @param radii     The different corner radii.
+     *
+     * @return The Clip node.
+     */
+    public static Node cornerImageView(ImageView imageView, Insets radii) {
+        double topLeft = radii.getTop() * 2;
+        double topRight = radii.getRight() * 2;
+        double bottomRight = radii.getBottom() * 2;
+        double bottomLeft = radii.getLeft() * 2;
+
+        double width = imageView.getFitWidth();
+        double height = imageView.getFitHeight();
+
+        double topEdgeHalf = (width - topLeft - topRight) / 2;
+        double rightEdgeHalf = (height - topRight - bottomRight) / 2;
+        double bottomEdgeHalf = (width - bottomLeft - bottomRight) / 2;
+        double leftEdgeHalf = (height - topLeft - bottomLeft) / 2;
+
+        double topLeftWidth = topEdgeHalf + 2 * topLeft;
+        double topLeftHeight = leftEdgeHalf + 2 * topLeft;
+        double topLeftX = 0;
+        double topLeftY = 0;
+
+        double topRightWidth = topEdgeHalf + 2 * topRight;
+        double topRightHeight = rightEdgeHalf + 2 * topRight;
+        double topRightX = width - topRightWidth;
+        double topRightY = 0;
+
+        double bottomRightWidth = bottomEdgeHalf + 2 * bottomRight;
+        double bottomRightHeight = rightEdgeHalf + 2 * bottomRight;
+        double bottomRightX = width - bottomRightWidth;
+        double bottomRightY = height - bottomRightHeight;
+
+        double bottomLeftWidth = bottomEdgeHalf + 2 * bottomLeft;
+        double bottomLeftHeight = leftEdgeHalf + 2 * bottomLeft;
+        double bottomLeftX = 0;
+        double bottomLeftY = height - bottomLeftHeight;
+
+        Rectangle topLeftRect = new Rectangle(topLeftX, topLeftY, topLeftWidth, topLeftHeight);
+        Rectangle topRightRect = new Rectangle(topRightX, topRightY, topRightWidth, topRightHeight);
+        Rectangle bottomRightRect = new Rectangle(bottomRightX, bottomRightY, bottomRightWidth, bottomRightHeight);
+        Rectangle bottomLeftRect = new Rectangle(bottomLeftX, bottomLeftY, bottomLeftWidth, bottomLeftHeight);
+
+        topLeftRect.setArcWidth(topLeft);
+        topLeftRect.setArcHeight(topLeft);
+        topRightRect.setArcWidth(topRight);
+        topRightRect.setArcHeight(topRight);
+        bottomRightRect.setArcWidth(bottomRight);
+        bottomRightRect.setArcHeight(bottomRight);
+        bottomLeftRect.setArcWidth(bottomLeft);
+        bottomLeftRect.setArcHeight(bottomLeft);
+
+        Group clipGroup = new Group(
+                topLeftRect,
+                topRightRect,
+                bottomRightRect,
+                bottomLeftRect
+        );
+
+        imageView.setClip(clipGroup);
+
+        return clipGroup;
     }
 
     /**

@@ -1,11 +1,316 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.lang.*?>
+<?import javafx.collections.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
 <?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import org.rawedit.unitseditor.components.*?>
 
-<HBox prefHeight="720.0" prefWidth="1280.0" style="-fx-background-radius: 8;" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+<HBox prefHeight="720.0" prefWidth="1280.0" spacing="8" style="-fx-background-radius: 8;"
+      stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12"
+      xmlns:fx="http://javafx.com/fxml/1">
+    <SplitPane dividerPositions="0.4" minWidth="325.0" orientation="VERTICAL" styleClass="light">
+        <VBox>
+            <ListView fx:id="listViewOutliner" maxHeight="1.7976931348623157E308" styleClass="no-contrast"
+                      VBox.vgrow="ALWAYS"/>
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Button fx:id="buttonAddEmitter" defaultButton="true" maxHeight="-Infinity" maxWidth="-Infinity"
+                        minHeight="-Infinity" minWidth="-Infinity" onAction="#onAddEmitter" prefHeight="22.0"
+                        prefWidth="22.0">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/add.svg"/>
+                    </graphic>
+                </Button>
+                <Button fx:id="buttonRemoveEmitter" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                        minWidth="-Infinity" onAction="#onRemoveEmitter" prefHeight="22.0" prefWidth="22.0">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/close.svg"/>
+                    </graphic>
+                </Button>
+                <Button fx:id="buttonChangeVisibility" onAction="#onChangeVisibility" prefHeight="22.0" prefWidth="22.0"
+                        styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/visibility.svg"/>
+                    </graphic>
+                </Button>
+                <Button fx:id="buttonShowAll" onAction="#onShowAll" prefHeight="22.0" prefWidth="22.0"
+                        styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/visibility_all.svg"/>
+                    </graphic>
+                </Button>
+                <Button fx:id="buttonHideAll" onAction="#onHideAll" prefHeight="22.0" prefWidth="22.0"
+                        styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/visibility_off_all.svg"/>
+                    </graphic>
+                </Button>
+            </HBox>
+        </VBox>
+        <TabPane>
+            <Tab closable="false" text="Basic">
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="no-padding,no-contrast">
+                    <VBox spacing="8">
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Name:"/>
+                            <TextField fx:id="textFieldEmitterName" promptText="Name the emitter" text="default"
+                                       HBox.hgrow="ALWAYS"/>
+                        </HBox>
+                        <Separator/>
+                        <Label styleClass="header" text="Emitter Timing"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Initial spawn delay:"/>
+                            <Spinner fx:id="spinnerInitialSpawnDelay" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                   max="1.7976931348623157E308"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="s"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Skip Time:"/>
+                            <Spinner fx:id="spinnerSkipTime" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                   max="1.7976931348623157E308"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="s"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Freeze Time:"/>
+                            <Spinner fx:id="spinnerFreezeTime" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                   max="1.7976931348623157E308"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="s"/>
+                        </HBox>
+                        <Separator/>
+                        <Label styleClass="header" text="Generation"/>
+                        <RadioButton fx:id="radioBurstsMode" text="Bursts"/>
+                        <VBox fx:id="boxBurstMode" disable="true" spacing="8">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Bursts:"/>
+                                <Spinner fx:id="spinnerBursts" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.IntegerSpinnerValueFactory amountToStepBy="1"
+                                                                                        max="2147483647" min="0"/>
+                                    </valueFactory>
+                                </Spinner>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Burst delay:"/>
+                                <Spinner fx:id="spinnerBurstDelay" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                       initialValue="1.0"
+                                                                                       max="1.7976931348623157E308"
+                                                                                       min="0.0"/>
+                                    </valueFactory>
+                                </Spinner>
+                                <Label text="s"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Particles/Burst:"/>
+                                <Spinner fx:id="spinnerParticlesPerBurst" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.IntegerSpinnerValueFactory amountToStepBy="1"
+                                                                                        initialValue="1"
+                                                                                        max="2147483647" min="0"/>
+                                    </valueFactory>
+                                </Spinner>
+                            </HBox>
+                            <VBox.margin>
+                                <Insets left="25.0"/>
+                            </VBox.margin>
+                        </VBox>
+                        <RadioButton fx:id="radioContinuousStream" selected="true" text="Continuous stream"/>
+                        <VBox fx:id="boxContinuousStream" spacing="8">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Particles/second:"/>
+                                <Spinner fx:id="spinnerParticlesPerSecond" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.IntegerSpinnerValueFactory amountToStepBy="1"
+                                                                                        initialValue="1"
+                                                                                        max="2147483647" min="0"/>
+                                    </valueFactory>
+                                </Spinner>
+                            </HBox>
+                            <VBox.margin>
+                                <Insets left="25.0"/>
+                            </VBox.margin>
+                        </VBox>
+                        <RadioButton fx:id="radioWeatherParticle" text="Weather particle"/>
+                        <VBox fx:id="boxWeatherParticle" disable="true" spacing="8">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Particles:"/>
+                                <Spinner fx:id="spinnerParticles" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.IntegerSpinnerValueFactory amountToStepBy="1"
+                                                                                        initialValue="1"
+                                                                                        max="2147483647" min="0"/>
+                                    </valueFactory>
+                                </Spinner>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Distance from camera:"/>
+                                <Spinner fx:id="spinnerDistanceFromCamera" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="1.0"
+                                                                                       max="1.7976931348623157E308"
+                                                                                       min="0.0"/>
+                                    </valueFactory>
+                                </Spinner>
+                                <Label text="units"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label prefWidth="125" text="Cube size:"/>
+                                <Spinner fx:id="spinnerCubeSize" prefWidth="75">
+                                    <valueFactory>
+                                        <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="1"
+                                                                                       initialValue="500.0"
+                                                                                       max="1.7976931348623157E308"
+                                                                                       min="0.0"/>
+                                    </valueFactory>
+                                </Spinner>
+                                <Label text="units"/>
+                            </HBox>
+                            <VBox.margin>
+                                <Insets left="25.0"/>
+                            </VBox.margin>
+                        </VBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Maximum Lifetime:"/>
+                            <Spinner fx:id="spinnerMaximumLifetime" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                   initialValue="1.0"
+                                                                                   max="1.7976931348623157E308"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="s"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Minimum Lifetime:"/>
+                            <Spinner fx:id="spinnerMinimumLifetime" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="1"
+                                                                                   initialValue="100.0" max="100"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="\%"/>
+                        </HBox>
+                        <Separator/>
+                        <Label styleClass="header" text="Connection"/>
+                        <CheckBox fx:id="checkBoxLinkParticles" text="Link particles to instance"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label prefWidth="150" text="Emit Mode:"/>
+                            <ComboBox fx:id="comboBoxEmitMode" value="Disabled">
+                                <items>
+                                    <FXCollections fx:factory="observableArrayList">
+                                        <String fx:value="Disabled"/>
+                                    </FXCollections>
+                                </items>
+                            </ComboBox>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" disable="true" spacing="8">
+                            <Label prefWidth="150" text="Emit Offset:"/>
+                            <Spinner fx:id="spinnerEmitOffset" prefWidth="75">
+                                <valueFactory>
+                                    <SpinnerValueFactory.DoubleSpinnerValueFactory amountToStepBy="0.1"
+                                                                                   initialValue="0.5"
+                                                                                   max="1.7976931348623157E308"
+                                                                                   min="0.0"/>
+                                </valueFactory>
+                            </Spinner>
+                            <Label text="units"/>
+                        </HBox>
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+            <Tab closable="false" text="Appearance">
+                <ScrollPane fitToWidth="true" styleClass="no-padding,no-contrast">
+                    <VBox>
 
-    <AnchorPane fx:id="renderContainer" HBox.hgrow="ALWAYS">
-        <ImageView fx:id="imageView" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" />
-    </AnchorPane>
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+            <Tab closable="false" text="Physics">
+                <ScrollPane fitToWidth="true" styleClass="no-padding,no-contrast">
+                    <VBox>
+
+                    </VBox>
+                </ScrollPane>
+            </Tab>
+        </TabPane>
+    </SplitPane>
+    <VBox maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS">
+        <ToolBar styleClass="elevated">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Respawn Particles:"/>
+                <Button fx:id="buttonSpawnParticle" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                        minWidth="-Infinity" prefHeight="24.0" prefWidth="24.0" defaultButton="true">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/function.svg"/>
+                    </graphic>
+                </Button>
+                <Region prefWidth="16"/>
+                <Label text="Ground Plane: "/>
+                <Button fx:id="buttonToggleGroundPlane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                        minWidth="-Infinity" prefHeight="24.0" prefWidth="24.0">
+                    <graphic>
+                        <SvgImageView fitHeight="16" fitWidth="16"
+                                      path="/org/rawedit/unitseditor/assets/icons/grid_on.svg"/>
+                    </graphic>
+                </Button>
+                <Region HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </ToolBar>
+        <AnchorPane fx:id="renderContainer" minHeight="0" minWidth="0" VBox.vgrow="ALWAYS">
+            <ImageView fx:id="imageView" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
+                       AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0"/>
+        </AnchorPane>
+        <TabPane minHeight="200">
+            <Tab closable="false" text="Red">
+                <CurveEditor fx:id="curveRed" />
+            </Tab>
+            <Tab closable="false" text="Green">
+                <CurveEditor fx:id="curveGreen"/>
+            </Tab>
+            <Tab closable="false" text="Blue">
+                <CurveEditor fx:id="curveBlue"/>
+            </Tab>
+            <Tab closable="false" text="Alpha">
+                <CurveEditor fx:id="curveAlpha"/>
+            </Tab>
+            <Tab closable="false" text="Scale">
+                <CurveEditor fx:id="curveScale"/>
+            </Tab>
+            <Tab closable="false" text="Index">
+                <CurveEditor fx:id="curveIndex"/>
+            </Tab>
+            <Tab closable="false" text="Rotation Speed">
+                <CurveEditor fx:id="curveRotationSpeed"/>
+            </Tab>
+        </TabPane>
+    </VBox>
+    <padding>
+        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0"/>
+    </padding>
 </HBox>

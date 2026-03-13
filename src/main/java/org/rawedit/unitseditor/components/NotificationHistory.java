@@ -115,6 +115,9 @@ public class NotificationHistory extends VBox {
         Label message = new Label(n.getMessage());
         message.getStyleClass().add("history-row-message");
         message.setWrapText(true);
+        message.setPrefWidth(historyContainer.getWidth());
+        // Listen to changes
+        historyContainer.widthProperty().addListener(obs -> message.setPrefWidth(historyContainer.getWidth()));
 
         row.getChildren().addAll(header, message);
 

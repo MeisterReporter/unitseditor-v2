@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.rawedit.unitseditor.components.*?>
+
+<VBox stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12"
+      xmlns:fx="http://javafx.com/fxml/1">
+
+    <ToolBar>
+
+        <Label text="Lock to:"/>
+        <ComboBox fx:id="comboLockTo" prefWidth="150" value="(None)"/>
+
+        <Separator orientation="VERTICAL"/>
+
+        <ToggleButton fx:id="btnSelect" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                      minWidth="-Infinity" prefHeight="32.0" prefWidth="32.0" selected="true">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16"
+                              path="/org/rawedit/unitseditor/assets/icons/arrow_selector_tool.svg"/>
+            </graphic>
+        </ToggleButton>
+        <ToggleButton fx:id="btnAddPoint" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                      minWidth="-Infinity" prefHeight="32.0" prefWidth="32.0">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16" path="/org/rawedit/unitseditor/assets/icons/add.svg"/>
+            </graphic>
+        </ToggleButton>
+
+        <Separator orientation="VERTICAL"/>
+
+        <ToggleButton fx:id="btnLinear" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                      minWidth="-Infinity" prefHeight="32.0" prefWidth="32.0" text="╱">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16"
+                              path="/org/rawedit/unitseditor/assets/icons/curve_interpolate_linear.svg"/>
+            </graphic>
+        </ToggleButton>
+        <ToggleButton fx:id="btnSmooth" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                      minWidth="-Infinity" prefHeight="32.0" prefWidth="32.0" text="⌒">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16"
+                              path="/org/rawedit/unitseditor/assets/icons/curve_interpolate_smooth.svg"/>
+            </graphic>
+        </ToggleButton>
+        <ToggleButton fx:id="btnStep" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity"
+                      minWidth="-Infinity" prefHeight="32.0" prefWidth="32.0" text="⌣">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16"
+                              path="/org/rawedit/unitseditor/assets/icons/curve_interpolate_step.svg"/>
+            </graphic>
+        </ToggleButton>
+
+        <Separator orientation="VERTICAL"/>
+
+        <Button fx:id="btnDelete" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
+                prefHeight="32.0" prefWidth="32.0">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16" path="/org/rawedit/unitseditor/assets/icons/close.svg"/>
+            </graphic>
+        </Button>
+
+        <Separator orientation="VERTICAL"/>
+
+        <Label text="Time:"/>
+        <Spinner fx:id="spinnerTime" prefWidth="80" editable="true"/>
+        <Label text="\%"/>
+
+        <Label text="Value:"/>
+        <Spinner fx:id="spinnerValue" prefWidth="80" editable="true"/>
+    </ToolBar>
+
+    <LineChart fx:id="curveChart" styleClass="curve-editor-chart" animated="false" legendVisible="false"
+               minHeight="50.0" prefHeight="200.0" style="-fx-padding: 0;" VBox.vgrow="ALWAYS">
+        <xAxis>
+            <NumberAxis autoRanging="false" minorTickVisible="false" tickUnit="10" fx:id="xAxis"/>
+        </xAxis>
+        <yAxis>
+            <NumberAxis fx:id="yAxis" autoRanging="false" minorTickVisible="false" prefWidth="40" tickUnit="0.5"
+                        upperBound="1"/>
+        </yAxis>
+    </LineChart>
+</VBox>
