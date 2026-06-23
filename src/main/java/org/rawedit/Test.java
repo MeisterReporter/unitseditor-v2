@@ -167,4 +167,8 @@ public class Test {
         launcher.setModPath("Mods/RAWEdit");
         launcher.launchGame();
     }
+
+    private static double functionDefinition5b(double n) {
+        return n == 1 ? 6 : (2 - (2 / n)) * functionDefinition5b(n - 1);
+    }
 }

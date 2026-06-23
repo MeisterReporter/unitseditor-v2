@@ -1,6 +1,6 @@
 # Units Editor 2
 
-![Version](https://img.shields.io/badge/version-2.0_Alpha-blue?style=flat-square)
+![Version](https://img.shields.io/badge/version-2026.3-blue?style=flat-square)
 ![Status](https://img.shields.io/badge/status-Alpha-orange?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21+-red?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL_v3-green?style=flat-square)
@@ -36,7 +36,8 @@
 
 ## Requirements
 
-- **Java 21** or newer (JDK required)
+- **Release Builds** comes bundled with a JRE, so no additional installation is needed
+- **Manual Build:** Java 21 (JDK required)
 - **[Ollama](https://ollama.com)** – required for a local AI Copilot feature (optional for everything else)
     - Recommended model: `qwen3:7b` or larger
 - A copy of *Star Wars: Empire at War* with an existing mod project
@@ -45,14 +46,52 @@
 
 ## Installation
 
-1. Download the latest release JAR from the [Releases](../../releases) page
-2. Run the application:
-   ```bash
-   java -jar units-editor-2.jar
-   ```
-3. On first launch, open your mod's root directory via **File → Open Project**
+Download the installer for your OS from the [Releases](../../releases) page, then follow the steps below.
 
-No installer required.
+<details>
+<summary><strong>Windows</strong></summary>
+
+1. Download the `.exe` installer.
+2. Double-click the downloaded file and follow the setup wizard.
+3. Launch **Units Editor 2** from the Start Menu.
+
+</details>
+
+<details>
+<summary><strong>Linux (Debian/Ubuntu) — .deb</strong></summary>
+
+**Via terminal:**
+```bash
+sudo apt install ./<filename>.deb
+```
+> **Note:** Replace `<filename>` in the command with the actual name of the file you downloaded.
+
+**Via GUI (GNOME Software, Discover, etc.):**
+1. Download the `.deb` file. 
+2. Double-click it to open it in your software manager.
+3. Click **Install**.
+
+</details>
+
+<details>
+<summary><strong>Linux (Fedora/RHEL) — .rpm</strong></summary>
+
+**Via terminal:**
+```bash
+sudo dnf install ./<filename>.rpm
+```
+> **Note:** Replace `<filename>` in the command with the actual name of the file you downloaded.
+
+**Via GUI (GNOME Software, Discover, etc.):**
+1. Download the `.rpm` file.
+2. Double-click it to open it in your software manager.
+3. Click **Install**.
+
+</details>
+
+### First Launch
+
+Open your mod's root directory via **File → Open Project**.
 
 ---
 
