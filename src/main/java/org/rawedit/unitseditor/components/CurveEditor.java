@@ -6,6 +6,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Bounds;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.chart.LineChart;
@@ -13,16 +14,14 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseButton;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.util.CustomMath;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.ResourceBundle;
+import java.util.*;
 
 public class CurveEditor extends VBox {
 
@@ -56,6 +55,8 @@ public class CurveEditor extends VBox {
     private NumberAxis xAxis;
     @FXML
     private NumberAxis yAxis;
+    @FXML
+    private Pane selectionOverlay;
 
     // ─────────────────────
     // Configurable Props ──
@@ -85,8 +86,16 @@ public class CurveEditor extends VBox {
     private final Map<XYChart.Data<Number, Number>, InterpolationType> pointInterpolation =
             new HashMap<>();
 
+    /**
+     * Primary selected point — non-null only when exactly one point is selected.
+     */
     private final ObjectProperty<XYChart.Data<Number, Number>> selectedPoint =
             new SimpleObjectProperty<>(null);
+
+    /**
+     * Full set of currently selected points (insertion-ordered).
+     */
+    private final Set<XYChart.Data<Number, Number>> selectedPoints = new LinkedHashSet<>();
 
     /**
      * Contains the interpolated display line. Symbols are hidden. Rebuilt on every change.
@@ -108,6 +117,29 @@ public class CurveEditor extends VBox {
      */
     private boolean updatingInterpToggle = false;
 
+    // ─────────────────────────
+    // Rectangle-selection state
+    // ─────────────────────────
+
+    private final Rectangle selectionRect = new Rectangle();
+    private double rectDragStartX, rectDragStartY;
+
+    /** True while a point-node drag is active — suppresses rect-selection logic. */
+    private boolean isDraggingPoint = false;
+
+    /** True if the last release ended a rect-selection — suppresses the clearing click. */
+    private boolean wasRectSelection = false;
+
+    // ─────────────────────
+    // Multi-point drag state
+    // ─────────────────────
+
+    /** Chart-space start values of every selected point at drag-begin. */
+    private final Map<XYChart.Data<Number, Number>, double[]> dragStartValues = new HashMap<>();
+
+    /** Chart-space value of the *dragged* point at drag-start (for delta computation). */
+    private double dragPointStartChartX, dragPointStartChartY;
+
     private ResourceBundle bundle;
 
     // ─────────────
@@ -128,7 +160,8 @@ public class CurveEditor extends VBox {
         initChart();
         initSpinners();
         initToolbar();
-        initSelectedPointBinding();
+        initSelectionBinding();
+        initRectangleSelection();
     }
 
     private void initAxisBindings() {
@@ -231,45 +264,35 @@ public class CurveEditor extends VBox {
             refreshCurveSeries();
         });
 
-        btnDelete.setOnAction(e -> deleteSelectedPoint());
+        btnDelete.setOnAction(e -> deleteSelectedPoints());
 
         curveChart.setOnMouseClicked(event -> {
-            if (event.getButton() == MouseButton.PRIMARY && btnAddPoint.isSelected()) {
-                double x = CustomMath.clamp(
-                        xAxis.getValueForDisplay(
-                                xAxis.sceneToLocal(event.getSceneX(), event.getSceneY()).getX()
-                        ).doubleValue(), xMin.get(), xMax.get());
-                double y = CustomMath.clamp(
-                        yAxis.getValueForDisplay(
-                                yAxis.sceneToLocal(event.getSceneX(), event.getSceneY()).getY()
-                        ).doubleValue(), yMin.get(), yMax.get());
-                XYChart.Data<Number, Number> newPoint = new XYChart.Data<>(
-                        CustomMath.round(x, 1), CustomMath.round(y, 2));
-                addPoint(newPoint);
-                selectedPoint.set(newPoint);
+            if (event.getButton() == MouseButton.PRIMARY) {
+                if (btnAddPoint.isSelected()) {
+                    double x = CustomMath.clamp(
+                            xAxis.getValueForDisplay(
+                                    xAxis.sceneToLocal(event.getSceneX(), event.getSceneY()).getX()
+                            ).doubleValue(), xMin.get(), xMax.get());
+                    double y = CustomMath.clamp(
+                            yAxis.getValueForDisplay(
+                                    yAxis.sceneToLocal(event.getSceneX(), event.getSceneY()).getY()
+                            ).doubleValue(), yMin.get(), yMax.get());
+                    XYChart.Data<Number, Number> newPoint = new XYChart.Data<>(
+                            CustomMath.round(x, 1), CustomMath.round(y, 2));
+                    addPoint(newPoint);
+                    setSelectedPoints(Set.of(newPoint));
+                } else if (btnSelect.isSelected() && !wasRectSelection) {
+                    // Click on empty chart space → clear selection
+                    clearSelection();
+                }
+                wasRectSelection = false;
             }
         });
     }
 
-    private void initSelectedPointBinding() {
+    private void initSelectionBinding() {
+        // Sync interpolation buttons whenever the primary selected point changes
         selectedPoint.addListener((obs, old, point) -> {
-            if (old != null && old.getNode() != null)
-                old.getNode().getStyleClass().remove("chart-symbol-selected");
-
-            if (point != null) {
-                if (point.getNode() != null)
-                    point.getNode().getStyleClass().add("chart-symbol-selected");
-                spinnerTime.getValueFactory().setValue(point.getXValue().doubleValue());
-                spinnerValue.getValueFactory().setValue(point.getYValue().doubleValue());
-            }
-
-            btnDelete.setDisable(
-                    point == null
-                            || point == points.getFirst()
-                            || point == points.getLast()
-            );
-
-            // Sync interpolation buttons to selected point's outgoing segment type
             boolean hasOutgoing = point != null && point != points.getLast();
             btnLinear.setDisable(!hasOutgoing);
             btnSmooth.setDisable(!hasOutgoing);
@@ -291,23 +314,126 @@ public class CurveEditor extends VBox {
         });
     }
 
-    // ──────────────────
-    // Point Management ─
-    // ──────────────────
+    private void initRectangleSelection() {
+        selectionRect.getStyleClass().add("curve-selection-rect");
+        selectionRect.setVisible(false);
+        selectionRect.setMouseTransparent(true);
+        selectionOverlay.getChildren().add(selectionRect);
+
+        curveChart.setOnMousePressed(e -> {
+            if (!btnSelect.isSelected() || e.getButton() != MouseButton.PRIMARY) return;
+            rectDragStartX = e.getX();
+            rectDragStartY = e.getY();
+            selectionRect.setX(rectDragStartX);
+            selectionRect.setY(rectDragStartY);
+            selectionRect.setWidth(0);
+            selectionRect.setHeight(0);
+            selectionRect.setVisible(false);
+            wasRectSelection = false;
+        });
+
+        curveChart.setOnMouseDragged(e -> {
+            if (!btnSelect.isSelected() || isDraggingPoint || e.getButton() != MouseButton.PRIMARY)
+                return;
+            double x = e.getX();
+            double y = e.getY();
+            double rx = Math.min(rectDragStartX, x);
+            double ry = Math.min(rectDragStartY, y);
+            double rw = Math.abs(x - rectDragStartX);
+            double rh = Math.abs(y - rectDragStartY);
+            selectionRect.setX(rx);
+            selectionRect.setY(ry);
+            selectionRect.setWidth(rw);
+            selectionRect.setHeight(rh);
+            selectionRect.setVisible(rw > 3 || rh > 3);
+        });
+
+        curveChart.setOnMouseReleased(e -> {
+            isDraggingPoint = false;
+            if (selectionRect.isVisible()) {
+                wasRectSelection = true;
+                selectPointsInRect();
+                selectionRect.setVisible(false);
+            }
+        });
+    }
+
+    // ─────────────────────
+    // Selection Management ─
+    // ─────────────────────
+
+    private void setSelectedPoints(Collection<XYChart.Data<Number, Number>> newSelection) {
+        for (XYChart.Data<Number, Number> p : selectedPoints) {
+            if (p.getNode() != null)
+                p.getNode().getStyleClass().remove("chart-symbol-selected");
+        }
+        selectedPoints.clear();
+        selectedPoints.addAll(newSelection);
+
+        for (XYChart.Data<Number, Number> p : selectedPoints) {
+            if (p.getNode() != null && !p.getNode().getStyleClass().contains("chart-symbol-selected"))
+                p.getNode().getStyleClass().add("chart-symbol-selected");
+        }
+
+        selectedPoint.set(selectedPoints.size() == 1 ? selectedPoints.iterator().next() : null);
+        updateUIForSelection();
+    }
+
+    private void clearSelection() {
+        setSelectedPoints(Collections.emptyList());
+    }
+
+    private void addToSelection(XYChart.Data<Number, Number> point) {
+        Set<XYChart.Data<Number, Number>> newSel = new LinkedHashSet<>(selectedPoints);
+        newSel.add(point);
+        setSelectedPoints(newSel);
+    }
+
+    private void removeFromSelection(XYChart.Data<Number, Number> point) {
+        Set<XYChart.Data<Number, Number>> newSel = new LinkedHashSet<>(selectedPoints);
+        newSel.remove(point);
+        setSelectedPoints(newSel);
+    }
+
+    private void selectPointsInRect() {
+        Bounds rectInOverlay = selectionRect.getBoundsInParent();
+        Bounds rectInScene = selectionOverlay.localToScene(rectInOverlay);
+
+        Set<XYChart.Data<Number, Number>> inRect = new LinkedHashSet<>();
+        for (XYChart.Data<Number, Number> p : points) {
+            Node node = p.getNode();
+            if (node == null) continue;
+            Bounds nodeInScene = node.localToScene(node.getBoundsInLocal());
+            double cx = nodeInScene.getCenterX();
+            double cy = nodeInScene.getCenterY();
+            if (rectInScene.contains(cx, cy)) inRect.add(p);
+        }
+        setSelectedPoints(inRect);
+    }
+
+    private void updateUIForSelection() {
+        boolean singleSelection = selectedPoints.size() == 1;
+        XYChart.Data<Number, Number> p = singleSelection ? selectedPoints.iterator().next() : null;
+
+        spinnerTime.setDisable(!singleSelection);
+        spinnerValue.setDisable(!singleSelection);
+
+        if (singleSelection && p != null) {
+            spinnerTime.getValueFactory().setValue(p.getXValue().doubleValue());
+            spinnerValue.getValueFactory().setValue(p.getYValue().doubleValue());
+        }
+
+        boolean canDelete = selectedPoints.stream().anyMatch(
+                pt -> pt != points.getFirst() && pt != points.getLast());
+        btnDelete.setDisable(!canDelete);
+    }
+
+    // ───────────────────
+    // Point Management ──
+    // ───────────────────
 
     private void addPoint(XYChart.Data<Number, Number> point) {
-        int insertIndex = 0;
-        for (int i = 0; i < points.size(); i++) {
-            if (points.get(i).getXValue().doubleValue()
-                    <= point.getXValue().doubleValue()) insertIndex = i + 1;
-        }
-        points.add(insertIndex, point);
-        pointSeries.getData().add(insertIndex, point);
-        pointInterpolation.put(point, InterpolationType.LINEAR);
-
-        point.nodeProperty().addListener((obs, old, node) -> {
-            if (node != null) attachNodeHandlers(point, node);
-        });
+        addData(point);
         if (point.getNode() != null) {
             attachNodeHandlers(point, point.getNode());
         }
@@ -317,42 +443,88 @@ public class CurveEditor extends VBox {
 
     private void attachNodeHandlers(XYChart.Data<Number, Number> point, Node node) {
         node.setCursor(Cursor.HAND);
+
+        node.setOnMousePressed(e -> {
+            if (!btnSelect.isSelected() || e.getButton() != MouseButton.PRIMARY) return;
+            isDraggingPoint = true;
+
+            // Ensure the clicked point is part of the selection
+            if (!selectedPoints.contains(point)) {
+                if (e.isShiftDown()) addToSelection(point);
+                else setSelectedPoints(Set.of(point));
+            }
+
+            // Save chart-space start values of all selected points for delta-drag
+            dragPointStartChartX = point.getXValue().doubleValue();
+            dragPointStartChartY = point.getYValue().doubleValue();
+            dragStartValues.clear();
+            for (XYChart.Data<Number, Number> sp : selectedPoints) {
+                dragStartValues.put(sp, new double[]{
+                        sp.getXValue().doubleValue(),
+                        sp.getYValue().doubleValue()
+                });
+            }
+        });
+
         node.setOnMouseClicked(e -> {
             if (e.getButton() == MouseButton.PRIMARY && btnSelect.isSelected()) {
-                selectedPoint.set(point);
+                if (e.isShiftDown()) {
+                    if (selectedPoints.contains(point)) removeFromSelection(point);
+                    else addToSelection(point);
+                } else {
+                    setSelectedPoints(Set.of(point));
+                }
                 e.consume();
             }
         });
+
         node.setOnMouseDragged(e -> {
             if (!btnSelect.isSelected()) return;
-            boolean isEndpoint = point == points.getFirst() || point == points.getLast();
-            double x = CustomMath.clamp(
-                    xAxis.getValueForDisplay(
-                            xAxis.sceneToLocal(e.getSceneX(), e.getSceneY()).getX()
-                    ).doubleValue(), xMin.get(), xMax.get());
-            double y = CustomMath.clamp(
-                    yAxis.getValueForDisplay(
-                            yAxis.sceneToLocal(e.getSceneX(), e.getSceneY()).getY()
-                    ).doubleValue(), yMin.get(), yMax.get());
-            if (!isEndpoint) point.setXValue(CustomMath.round(x, 1));
-            point.setYValue(CustomMath.round(y, 2));
-            if (selectedPoint.get() == point) {
+
+            // Current mouse position in chart space
+            double currentChartX = xAxis.getValueForDisplay(
+                    xAxis.sceneToLocal(e.getSceneX(), e.getSceneY()).getX()).doubleValue();
+            double currentChartY = yAxis.getValueForDisplay(
+                    yAxis.sceneToLocal(e.getSceneX(), e.getSceneY()).getY()).doubleValue();
+
+            // Delta relative to the dragged point's start position
+            double dx = currentChartX - dragPointStartChartX;
+            double dy = currentChartY - dragPointStartChartY;
+
+            // Apply the same delta to every selected point
+            for (XYChart.Data<Number, Number> sp : selectedPoints) {
+                double[] start = dragStartValues.get(sp);
+                if (start == null) continue;
+                boolean isEndpoint = sp == points.getFirst() || sp == points.getLast();
+                if (!isEndpoint)
+                    sp.setXValue(CustomMath.round(
+                            CustomMath.clamp(start[0] + dx, xMin.get(), xMax.get()), 1));
+                sp.setYValue(CustomMath.round(
+                        CustomMath.clamp(start[1] + dy, yMin.get(), yMax.get()), 2));
+            }
+
+            // Keep spinners in sync for single-selection drags
+            if (selectedPoints.size() == 1 && selectedPoints.contains(point)) {
                 spinnerTime.getValueFactory().setValue(point.getXValue().doubleValue());
                 spinnerValue.getValueFactory().setValue(point.getYValue().doubleValue());
             }
         });
+
         node.setOnMouseReleased(e -> {
             if (btnSelect.isSelected()) refreshCurveSeries();
         });
     }
 
-    private void deleteSelectedPoint() {
-        XYChart.Data<Number, Number> p = selectedPoint.get();
-        if (p == null) return;
-        pointSeries.getData().remove(p);
-        points.remove(p);
-        pointInterpolation.remove(p);
-        selectedPoint.set(null);
+    private void deleteSelectedPoints() {
+        List<XYChart.Data<Number, Number>> toDelete = selectedPoints.stream()
+                .filter(p -> p != points.getFirst() && p != points.getLast())
+                .toList();
+        for (XYChart.Data<Number, Number> p : toDelete) {
+            pointSeries.getData().remove(p);
+            points.remove(p);
+            pointInterpolation.remove(p);
+        }
+        clearSelection();
         refreshCurveSeries();
     }
 
@@ -460,25 +632,34 @@ public class CurveEditor extends VBox {
     }
 
     public void setPoints(ObservableList<XYChart.Data<Number, Number>> newPoints) {
+        clearSelection();
         pointSeries.getData().clear();
         points.clear();
         pointInterpolation.clear();
-        selectedPoint.set(null);
         for (XYChart.Data<Number, Number> p : newPoints) {
-            int insertIndex = 0;
-            for (int i = 0; i < points.size(); i++) {
-                if (points.get(i).getXValue().doubleValue()
-                        <= p.getXValue().doubleValue()) insertIndex = i + 1;
-            }
-            points.add(insertIndex, p);
-            pointSeries.getData().add(insertIndex, p);
-            pointInterpolation.put(p, InterpolationType.LINEAR);
-            p.nodeProperty().addListener((obs, old, node) -> {
-                if (node != null) attachNodeHandlers(p, node);
-            });
+            addData(p);
             if (p.getNode() != null) attachNodeHandlers(p, p.getNode());
         }
         refreshCurveSeries();
+    }
+
+    private void addData(XYChart.Data<Number, Number> p) {
+        int insertIndex = 0;
+        for (int i = 0; i < points.size(); i++) {
+            if (points.get(i).getXValue().doubleValue()
+                    <= p.getXValue().doubleValue()) insertIndex = i + 1;
+        }
+        points.add(insertIndex, p);
+        pointSeries.getData().add(insertIndex, p);
+        pointInterpolation.put(p, InterpolationType.LINEAR);
+        p.nodeProperty().addListener((obs, old, node) -> {
+            if (node != null) {
+                attachNodeHandlers(p, node);
+                // Restore selection style if this point is already selected
+                if (selectedPoints.contains(p) && !node.getStyleClass().contains("chart-symbol-selected"))
+                    node.getStyleClass().add("chart-symbol-selected");
+            }
+        });
     }
 
     public double getXMin() {

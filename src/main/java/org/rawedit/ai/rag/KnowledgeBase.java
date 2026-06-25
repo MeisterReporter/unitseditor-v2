@@ -97,30 +97,6 @@ public class KnowledgeBase {
     public synchronized void initialize() throws IOException {
         if (initialized) return;
 
-        // Notify if the initialization needs longer than expected
-        if (!Window.getWindows().isEmpty()) {
-            new Thread(() -> {
-                try {
-                    Thread.sleep(5000);
-                } catch (InterruptedException e) {
-                    log.error(e);
-                    return;
-                }
-                if (!initialized) {
-                    Platform.runLater(() -> {
-                        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
-                                Language.getLocale(), getClass().getClassLoader());
-                        NotificationManager.getInstance().show(
-                                new Notification(
-                                        bundle.getString("copilot.notification.initializing.title"),
-                                        bundle.getString("copilot.notification.initializing.content")
-                                ).persistent()
-                        );
-                    });
-                }
-            }).start();
-        }
-
         log.info("KnowledgeBase: Initializing...");
 
         // Try to start the embedding engine (optional – falls back to BM25-only)
@@ -174,7 +150,8 @@ public class KnowledgeBase {
         initialized = true;
         log.info("KnowledgeBase: Ready. BM25=%d chunks, Vector=%d chunks"
                 .formatted(bm25.size(), vectorIndex.size()));
-        Platform.runLater(() -> {
+        // Consider if the notification is a good idea
+        /*Platform.runLater(() -> {
             ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
                     Language.getLocale(), getClass().getClassLoader());
             NotificationManager.getInstance().show(
@@ -183,7 +160,7 @@ public class KnowledgeBase {
                             bundle.getString("copilot.notification.initialized.content")
                     ).duration(5000)
             );
-        });
+        });*/
     }
 
     /**

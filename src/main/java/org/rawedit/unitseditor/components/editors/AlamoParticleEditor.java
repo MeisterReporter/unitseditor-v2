@@ -508,6 +508,7 @@ public class AlamoParticleEditor extends HBox implements Editor {
     }
 
     private void updateDetailsAppearance(ParticleEmitter emitter) {
+
     }
 
     private void updateDetailsPhysics(ParticleEmitter emitter) {

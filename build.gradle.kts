@@ -11,9 +11,10 @@ plugins {
 }
 
 group = "org.rawedit"
-version = "2026.3"
+version = "2.0"
 description = "A modding IDE for Star Wars: Empire at War. All editors in one programm with additional features."
 project.extra["author"] = "MeisterReporter"
+project.extra["release"] = "2026.3"
 
 repositories {
     mavenCentral()
@@ -210,10 +211,21 @@ runtime {
     }
 
     // Convert version to numeric, to avoid issues with invalid characters inside the version string.
-    val jpackageAppVersion = project.version.toString()
-        .replace(Regex("[^0-9. ]"), "")
-        .trim()
-        .ifEmpty { "2.0" }
+    val jpackageAppVersion = when {
+        System.getProperty("os.name").startsWith("Windows") -> {
+            project.version.toString()
+                .replace(Regex("[^0-9. ]"), "")
+                .trim()
+                .ifEmpty { "2.0" }
+        }
+
+        else -> {
+            project.extra["release"].toString()
+                .replace(Regex("[^0-9. ]"), "")
+                .trim()
+                .ifEmpty { "2.0" }
+        }
+    }
 
     // Icons
     val iconPath = when {
@@ -238,7 +250,6 @@ runtime {
     ) + if (licenseFile.exists()) {
         listOf(
             "--license-file", licenseFile.absolutePath,
-            "--linux-rpm-license-type", "GPLv3"
         )
     } else {
         emptyList()
@@ -253,6 +264,7 @@ runtime {
 
         else -> {
             listOf(
+                "--linux-rpm-license-type", "GPLv3",
                 "--linux-app-category", "Development",
                 "--linux-menu-group", "Development",
                 "--linux-shortcut"
@@ -277,7 +289,7 @@ runtime {
     // (.exe installer/app-image on Windows, .deb/AppImage-able dir on Linux)
     // around the runtime image created above.
     jpackage {
-        imageName = "Units Editor IDE %s".format(project.version.toString())
+        imageName = "Units Editor IDE %s".format(project.extra["release"].toString())
         appVersion = jpackageAppVersion
         imageOptions = iconOptions
         installerOptions = iconOptions + metadataOptions + displayNameOptions

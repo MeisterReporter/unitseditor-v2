@@ -72,14 +72,17 @@
         <Spinner fx:id="spinnerValue" prefWidth="80" editable="true"/>
     </ToolBar>
 
-    <LineChart fx:id="curveChart" styleClass="curve-editor-chart" animated="false" legendVisible="false"
-               minHeight="50.0" prefHeight="200.0" style="-fx-padding: 0;" VBox.vgrow="ALWAYS">
-        <xAxis>
-            <NumberAxis autoRanging="false" minorTickVisible="false" tickUnit="10" fx:id="xAxis"/>
-        </xAxis>
-        <yAxis>
-            <NumberAxis fx:id="yAxis" autoRanging="false" minorTickVisible="false" prefWidth="40" tickUnit="0.5"
-                        upperBound="1"/>
-        </yAxis>
-    </LineChart>
+    <StackPane VBox.vgrow="ALWAYS" minHeight="50.0">
+        <LineChart fx:id="curveChart" styleClass="curve-editor-chart" animated="false" legendVisible="false"
+                   prefHeight="200.0" style="-fx-padding: 0;">
+            <xAxis>
+                <NumberAxis autoRanging="false" minorTickVisible="false" tickUnit="10" fx:id="xAxis"/>
+            </xAxis>
+            <yAxis>
+                <NumberAxis fx:id="yAxis" autoRanging="false" minorTickVisible="false" prefWidth="40" tickUnit="0.5"
+                            upperBound="1"/>
+            </yAxis>
+        </LineChart>
+        <Pane fx:id="selectionOverlay" mouseTransparent="true" style="-fx-background-color: transparent;"/>
+    </StackPane>
 </VBox>
