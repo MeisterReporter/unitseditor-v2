@@ -1,6 +1,7 @@
 # Units Editor 2
 
-![Version](https://img.shields.io/badge/version-2026.3-blue?style=flat-square)
+![Release](https://img.shields.io/badge/release-2026.3-goldenrod?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.0-blue?style=flat-square)
 ![Status](https://img.shields.io/badge/status-Alpha-orange?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21+-red?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL_v3-green?style=flat-square)
