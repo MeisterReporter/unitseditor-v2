@@ -7,6 +7,7 @@ import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.rawedit.unitseditor.settings.Language;
@@ -15,13 +16,15 @@ import java.lang.management.ManagementFactory;
 import java.util.ResourceBundle;
 import java.util.concurrent.TimeUnit;
 
-public class SystemMonitorComponent extends VBox {
+public class SystemMonitorComponent extends ScrollPane {
 
     private static final int MAX_DATA_POINTS = 60; // 60 seconds history
     private static final long UPDATE_INTERVAL_NS = TimeUnit.MILLISECONDS.toNanos(1000); // 1 second
 
     private ResourceBundle bundle;
 
+    private VBox container;
+    
     private LineChart<Number, Number> ramChart;
     private LineChart<Number, Number> cpuChart;
     private LineChart<Number, Number> gpuChart;
@@ -45,7 +48,13 @@ public class SystemMonitorComponent extends VBox {
     private ChangeListener<Boolean> sceneVisibilityListener;
 
     public SystemMonitorComponent() {
-        super(10); // Spacing between charts
+        super(); // Spacing between charts
+        
+        this.container = new VBox(10);
+        this.container.setPrefHeight(600);
+        this.setContent(container);
+        this.setHbarPolicy(ScrollBarPolicy.NEVER);
+        this.setFitToWidth(true);
 
         this.bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
                 Language.getLocale(), getClass().getClassLoader());
@@ -59,8 +68,6 @@ public class SystemMonitorComponent extends VBox {
 
         initializeCharts();
         initializeVisibilityListeners();
-
-        this.setPrefHeight(600);
     }
 
     private void initializeCharts() {
@@ -143,7 +150,7 @@ public class SystemMonitorComponent extends VBox {
         gpuChart.getData().add(gpuSeries);
 
         // Add all charts to VBox
-        this.getChildren().addAll(title, ramChart, cpuChart, gpuChart);
+        this.container.getChildren().addAll(title, ramChart, cpuChart, gpuChart);
     }
 
     private void initializeVisibilityListeners() {
