@@ -43,6 +43,7 @@ import org.rawedit.unitseditor.components.ProgressNotificationCenter;
 import org.rawedit.unitseditor.components.ProjectExplorer;
 import org.rawedit.unitseditor.components.SvgImageView;
 import org.rawedit.unitseditor.components.SystemMonitorComponent;
+import org.rawedit.unitseditor.components.terminal.TerminalConsole;
 import org.rawedit.unitseditor.components.editor.EditorArea;
 import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.components.editors.TextEditor;
@@ -98,9 +99,16 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     @FXML
     private VBox leftSidebar;
     @FXML
+    private VBox leftSidebarBottom;
+    @FXML
     private ToggleButton projectExplorerButton;
+    @FXML
+    private ToggleButton terminalButton;
+    private TerminalConsole terminalConsole;
     private Node leftPanel;
     // Main Window
+    @FXML
+    private SplitPane centerSplit;
     @FXML
     private ProjectExplorer projectExplorer;
     @FXML
@@ -112,10 +120,14 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     @FXML
     private VBox rightSidebar;
     @FXML
+    private VBox rightSidebarBottom;
+    @FXML
     private ToggleButton copilotButton;
     @FXML
     private ToggleButton monitorButton;
     private Node rightPanel;
+    // Bottom Panel
+    private Node bottomPanel;
     // Status Bar
     @FXML
     private HBox bottomBarContent;
@@ -194,6 +206,8 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
                 editorSidebarItems.clear();
                 rightSidebar.getChildren().clear();
                 leftSidebar.getChildren().clear();
+                rightSidebarBottom.getChildren().clear();
+                leftSidebarBottom.getChildren().clear();
                 bottomBarContent.getChildren().clear();
             }
         });
@@ -201,6 +215,7 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
             GLContext.getInstance().cleanup();
             IconManager.clearCache();
             systemMonitor.dispose();
+            if (terminalConsole != null) terminalConsole.dispose();
             tabPane.closeAll();
             if (Instance.fileWatcher != null)
                 Instance.fileWatcher.stop();
@@ -253,6 +268,8 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private void addSidePanels(Editor editor) {
         leftSidebar.getChildren().clear();
         rightSidebar.getChildren().clear();
+        leftSidebarBottom.getChildren().clear();
+        rightSidebarBottom.getChildren().clear();
         editorSidebarItems.clear();
         for (SidebarItem item : editor.sidebarItems()) {
             ToggleButton b = item.button();
@@ -261,7 +278,13 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
             }
             b.setOnAction(this::toggleEditorButton);
             editorSidebarItems.put(b, item);
-            if (item.side() == SidebarItem.LEFT) {
+            if (item.bottom()) {
+                if (item.side() == SidebarItem.LEFT) {
+                    leftSidebarBottom.getChildren().add(b);
+                } else {
+                    rightSidebarBottom.getChildren().add(b);
+                }
+            } else if (item.side() == SidebarItem.LEFT) {
                 leftSidebar.getChildren().add(b);
             } else {
                 rightSidebar.getChildren().add(b);
@@ -395,10 +418,20 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         openRightPanel(monitorButton, systemMonitor);
     }
 
+    @FXML
+    private void toggleTerminal() {
+        if (terminalConsole == null) {
+            terminalConsole = new TerminalConsole();
+        }
+        openBottomPanel(terminalButton, terminalConsole);
+    }
+
     private void toggleEditorButton(ActionEvent actionEvent) {
         ToggleButton b = (ToggleButton) actionEvent.getSource();
         SidebarItem item = editorSidebarItems.get(b);
-        if (item.side() == SidebarItem.LEFT) {
+        if (item.bottom()) {
+            openBottomPanel(item.button(), item.content());
+        } else if (item.side() == SidebarItem.LEFT) {
             openLeftPanel(item.button(), item.content());
         } else {
             openRightPanel(item.button(), item.content());
@@ -498,6 +531,44 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
             }
         }
         for (Node n : rightSidebar.getChildren()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
+    }
+
+    /**
+     * Toggles a panel at the bottom of the view, below the project explorer/editor area. Left- and right-bottom
+     * triggers share this single panel slot, since there is only one physical area at the bottom of the window.
+     *
+     * @param trigger The trigger the panel was opened with
+     * @param content The content to open, can be null to close regardless of the state.
+     */
+    private void openBottomPanel(ToggleButton trigger, Node content) {
+        boolean same = bottomPanel == content;
+        // Remove Panel if panel is Visible
+        if (bottomPanel != null && bottomPanel.isVisible()) {
+            centerSplit.setDividerPosition(0, 1.0);
+            centerSplit.getItems().remove(bottomPanel);
+            bottomPanel.setVisible(false);
+            bottomPanel = null;
+            trigger.setSelected(false);
+        }
+        // Add Panel if references differ
+        if (content != null && !same) {
+            centerSplit.getItems().addLast(content);
+            centerSplit.setDividerPosition(0, 0.7);
+            bottomPanel = content;
+            bottomPanel.setVisible(true);
+            trigger.setSelected(true);
+        }
+        // Deselect Buttons in both bottom columns, since they share this one panel slot
+        for (Node n : leftSidebarBottom.getChildren()) {
+            if (n instanceof ToggleButton tb && tb != trigger) {
+                tb.setSelected(false);
+            }
+        }
+        for (Node n : rightSidebarBottom.getChildren()) {
             if (n instanceof ToggleButton tb && tb != trigger) {
                 tb.setSelected(false);
             }

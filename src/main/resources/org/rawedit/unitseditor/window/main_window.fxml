@@ -9,7 +9,7 @@
 <?import org.rawedit.unitseditor.components.*?>
 <?import org.rawedit.unitseditor.components.editor.*?>
 
-<VBox fx:id="root" prefHeight="720" prefWidth="1280" stylesheets="@../assets/css/islands-dark.css" styleClass="islands-window" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
+<VBox fx:id="root" prefHeight="720" prefWidth="1280" styleClass="islands-window" stylesheets="@../assets/css/islands-dark.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.MainWindow">
     <BorderPane fx:id="borderPane" style="-fx-background-radius: 8;" VBox.vgrow="ALWAYS">
         <top>
             <MenuBar fx:id="menuBar">
@@ -81,13 +81,26 @@
                         <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
 
                         </VBox>
+                        <Region VBox.vgrow="ALWAYS" />
+                        <VBox fx:id="leftSidebarBottom" alignment="BOTTOM_CENTER" spacing="8.0">
+                            <ToggleButton fx:id="terminalButton" onAction="#toggleTerminal" style="-fx-padding: 4px;" styleClass="icon-button">
+                                <graphic>
+                                    <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/terminal.svg" />
+                                </graphic>
+                                <tooltip>
+                                    <Tooltip text="%sidebar.terminal" />
+                                </tooltip>
+                            </ToggleButton>
+                        </VBox>
                         <HBox.margin>
-                            <Insets top="8.0" />
+                            <Insets bottom="8.0" top="8.0" />
                         </HBox.margin>
                     </VBox>
-                    <SplitPane fx:id="main" dividerPositions="0.3" maxWidth="1.7976931348623157E308" styleClass="no-padding" HBox.hgrow="ALWAYS">
-                        <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
-                        <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                    <SplitPane fx:id="centerSplit" maxWidth="1.7976931348623157E308" orientation="VERTICAL" styleClass="no-padding" HBox.hgrow="ALWAYS">
+                        <SplitPane fx:id="main" dividerPositions="0.3" styleClass="no-padding">
+                            <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
+                            <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                        </SplitPane>
                     </SplitPane>
                     <VBox fx:id="mainRightSidebar" alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
                         <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
@@ -116,8 +129,12 @@
                         <VBox fx:id="rightSidebar" alignment="TOP_CENTER" spacing="8.0">
 
                         </VBox>
+                        <Region VBox.vgrow="ALWAYS" />
+                        <VBox fx:id="rightSidebarBottom" alignment="BOTTOM_CENTER" spacing="8.0">
+
+                        </VBox>
                         <HBox.margin>
-                            <Insets top="8.0" />
+                            <Insets bottom="8.0" top="8.0" />
                         </HBox.margin>
                     </VBox>
                     <BorderPane.margin>

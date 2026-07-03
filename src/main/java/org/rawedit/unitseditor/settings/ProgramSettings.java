@@ -17,6 +17,9 @@ public class ProgramSettings extends Settings {
     public static final String KEY_EXTERNAL_TOOLS = "externalTools";
     public static final String KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR = "particleEditor";
     public static final String KEY_EXTERNAL_TOOLS_MAP_EDITOR = "mapEditor";
+    public static final String KEY_TERMINAL_SHELL_PATH = "terminalShellPath";
+    public static final String KEY_TERMINAL_FONT_FAMILY = "terminalFontFamily";
+    public static final String KEY_TERMINAL_FONT_SIZE = "terminalFontSize";
     public static final String KEY_ENABLE_AI = "enableAI";
     public static final String KEY_AI_PROVIDER = "aiProvider";
     public static final String KEY_AI_PROVIDER_URL = "aiProviderUrl";
@@ -45,6 +48,9 @@ public class ProgramSettings extends Settings {
                 KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR, false,
                 KEY_EXTERNAL_TOOLS_MAP_EDITOR, false
         )));
+        properties.put(KEY_TERMINAL_SHELL_PATH, null);
+        properties.put(KEY_TERMINAL_FONT_FAMILY, null);
+        properties.put(KEY_TERMINAL_FONT_SIZE, 13);
         // AI
         properties.put(KEY_ENABLE_AI, false);
         properties.put(KEY_AI_PROVIDER, ModelProvider.EXTERNAL.toString());

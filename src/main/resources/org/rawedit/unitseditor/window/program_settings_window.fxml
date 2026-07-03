@@ -19,6 +19,7 @@
                 <children>
                     <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectGeneral" mnemonicParsing="false" selected="true" text="General" VBox.vgrow="ALWAYS" />
                     <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectTools" mnemonicParsing="false" text="Tools" VBox.vgrow="ALWAYS" />
+                    <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectTerminal" mnemonicParsing="false" text="%terminal.settings_tab" VBox.vgrow="ALWAYS" />
                     <ToggleButton maxWidth="1.7976931348623157E308" onAction="#selectAI" mnemonicParsing="false" text="AI Assistant" VBox.vgrow="ALWAYS" />
                 </children>
             </VBox>
@@ -78,6 +79,23 @@
                                         <Label styleClass="bold" text="Map Editor" />
                                         <HBox HBox.hgrow="ALWAYS" />
                                         <CheckBox fx:id="useMapEditor" mnemonicParsing="false" />
+                                    </HBox>
+                                </VBox>
+                                <VBox fx:id="terminal" spacing="16.0" visible="false">
+                                    <HBox alignment="CENTER_LEFT" spacing="16.0">
+                                        <Label text="%terminal.shell_path" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <TextField fx:id="terminalShellPath" promptText="%terminal.shell_path.placeholder" prefWidth="280.0" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="16.0">
+                                        <Label text="%terminal.font_family" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <ComboBox fx:id="terminalFontFamily" prefWidth="200.0" editable="true" />
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="16.0">
+                                        <Label text="%terminal.font_size" />
+                                        <HBox HBox.hgrow="ALWAYS" />
+                                        <Spinner fx:id="terminalFontSize" editable="true" prefWidth="80.0" />
                                     </HBox>
                                 </VBox>
                                 <VBox fx:id="ai" alignment="TOP_CENTER" spacing="8">

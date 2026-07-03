@@ -7,11 +7,14 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
 import org.rawedit.ai.OllamaStatus;
 import org.rawedit.ai.llm.LargeLanguageModels;
 import org.rawedit.ai.llm.ModelProvider;
@@ -49,6 +52,8 @@ public class ProgramSettingsWindow extends BaseWindow {
     @FXML
     private VBox tools;
     @FXML
+    private VBox terminal;
+    @FXML
     private VBox ai;
 
     @FXML
@@ -67,6 +72,13 @@ public class ProgramSettingsWindow extends BaseWindow {
     private CheckBox useParticleEditor;
     @FXML
     private CheckBox useMapEditor;
+    // Terminal Settings
+    @FXML
+    private TextField terminalShellPath;
+    @FXML
+    private ComboBox<String> terminalFontFamily;
+    @FXML
+    private Spinner<Integer> terminalFontSize;
     // AI Settings
     @FXML
     private CheckBox enableAssistant;
@@ -129,6 +141,13 @@ public class ProgramSettingsWindow extends BaseWindow {
         boolean mapEditor = map.get(ProgramSettings.KEY_EXTERNAL_TOOLS_MAP_EDITOR);
         useParticleEditor.setSelected(particleEditor);
         useMapEditor.setSelected(mapEditor);
+        String shellPath = programSettings.getString(ProgramSettings.KEY_TERMINAL_SHELL_PATH);
+        if (shellPath != null) terminalShellPath.setText(shellPath);
+        terminalFontFamily.getItems().addAll(Font.getFamilies());
+        String fontFamily = programSettings.getString(ProgramSettings.KEY_TERMINAL_FONT_FAMILY);
+        if (fontFamily != null) terminalFontFamily.setValue(fontFamily);
+        terminalFontSize.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(8, 32,
+                programSettings.getInt(ProgramSettings.KEY_TERMINAL_FONT_SIZE)));
         // AI
         boolean enableAI = programSettings.getBool(ProgramSettings.KEY_ENABLE_AI);
         enableAssistant.setSelected(enableAI);
@@ -238,6 +257,8 @@ public class ProgramSettingsWindow extends BaseWindow {
         general.setManaged(true);
         tools.setVisible(false);
         tools.setManaged(false);
+        terminal.setVisible(false);
+        terminal.setManaged(false);
         ai.setVisible(false);
         ai.setManaged(false);
         pageTitle.setText("General");
@@ -250,9 +271,25 @@ public class ProgramSettingsWindow extends BaseWindow {
         general.setManaged(false);
         tools.setVisible(true);
         tools.setManaged(true);
+        terminal.setVisible(false);
+        terminal.setManaged(false);
         ai.setVisible(false);
         ai.setManaged(false);
         pageTitle.setText("Tools");
+        if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
+    }
+
+    @FXML
+    private void selectTerminal(ActionEvent actionEvent) {
+        general.setVisible(false);
+        general.setManaged(false);
+        tools.setVisible(false);
+        tools.setManaged(false);
+        terminal.setVisible(true);
+        terminal.setManaged(true);
+        ai.setVisible(false);
+        ai.setManaged(false);
+        pageTitle.setText(bundle.getString("terminal.settings_tab"));
         if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
     }
 
@@ -262,6 +299,8 @@ public class ProgramSettingsWindow extends BaseWindow {
         general.setManaged(false);
         tools.setVisible(false);
         tools.setManaged(false);
+        terminal.setVisible(false);
+        terminal.setManaged(false);
         ai.setVisible(true);
         ai.setManaged(true);
         pageTitle.setText("Assistant");
@@ -292,6 +331,9 @@ public class ProgramSettingsWindow extends BaseWindow {
                 Boolean.class);
         tools.put(ProgramSettings.KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR, useParticleEditor.isSelected());
         tools.put(ProgramSettings.KEY_EXTERNAL_TOOLS_MAP_EDITOR, useMapEditor.isSelected());
+        settings.set(ProgramSettings.KEY_TERMINAL_SHELL_PATH, terminalShellPath.getText());
+        settings.set(ProgramSettings.KEY_TERMINAL_FONT_FAMILY, terminalFontFamily.getValue());
+        settings.set(ProgramSettings.KEY_TERMINAL_FONT_SIZE, terminalFontSize.getValue());
         // AI
         settings.set(ProgramSettings.KEY_ENABLE_AI, enableAssistant.isSelected());
         ModelProvider provider = ModelProvider.values()[aiProvider.getSelectionModel().getSelectedIndex()];

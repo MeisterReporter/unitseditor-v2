@@ -1,0 +1,90 @@
+/* Styling for the read-only "Log" tab of the Terminal panel (org.rawedit.unitseditor.components.terminal). */
+
+/* Font family/size are applied inline (see TerminalConsole) since they come from Program Settings, not this file. */
+.terminal-log-area {
+    -fx-background-color: -color-base-dark;
+}
+
+.terminal-log-toolbar .toggle-button {
+    -fx-padding: 4px;
+}
+
+.terminal-log-area .text {
+    -fx-fill: -color-text-primary;
+}
+
+.ansi-bold {
+    -fx-font-weight: bold;
+}
+
+.ansi-italic {
+    -fx-font-style: italic;
+}
+
+.ansi-underline {
+    -fx-underline: true;
+}
+
+.ansi-fg-black {
+    -fx-fill: -color-control-gray !important;
+}
+
+.ansi-fg-red {
+    -fx-fill: -color-error !important;
+}
+
+.ansi-fg-green {
+    -fx-fill: -color-success !important;
+}
+
+.ansi-fg-yellow {
+    -fx-fill: -color-warning !important;
+}
+
+.ansi-fg-blue {
+    -fx-fill: -color-accent-blue !important;
+}
+
+.ansi-fg-magenta {
+    -fx-fill: -color-text-purple-accent !important;
+}
+
+.ansi-fg-cyan {
+    -fx-fill: #6DEAEA !important;
+}
+
+.ansi-fg-white {
+    -fx-fill: -color-text-primary !important;
+}
+
+.ansi-fg-bright-black {
+    -fx-fill: -color-text-muted !important;
+}
+
+.ansi-fg-bright-red {
+    -fx-fill: -color-error-light !important;
+}
+
+.ansi-fg-bright-green {
+    -fx-fill: #A8F090 !important;
+}
+
+.ansi-fg-bright-yellow {
+    -fx-fill: #F0D68C !important;
+}
+
+.ansi-fg-bright-blue {
+    -fx-fill: -color-tab-text-selected !important;
+}
+
+.ansi-fg-bright-magenta {
+    -fx-fill: #B79FCB !important;
+}
+
+.ansi-fg-bright-cyan {
+    -fx-fill: #8CEAEA !important;
+}
+
+.ansi-fg-bright-white {
+    -fx-fill: #FFFFFF !important;
+}

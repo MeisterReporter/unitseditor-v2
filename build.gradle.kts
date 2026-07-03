@@ -69,6 +69,12 @@ javafx {
     // Includes the dependencies for the current platform
 }
 
+configurations.all {
+    // pty4j's optional serial-port ("purejavacomm") support isn't published to Maven Central and isn't needed for
+    // spawning local shell processes - strip it wherever it's pulled in transitively.
+    exclude(group = "org.jetbrains.pty4j", module = "purejavacomm")
+}
+
 dependencies {
     // JavaFX
     implementation("org.controlsfx:controlsfx:11.2.2")
@@ -129,6 +135,11 @@ dependencies {
 
     // Dom4J
     implementation("org.dom4j:dom4j:2.2.0")
+
+    // Terminal (JediTermFX - pure JavaFX terminal emulator backed by pty4j)
+    implementation("com.techsenger.jeditermfx:jeditermfx-core:1.1.0")
+    implementation("com.techsenger.jeditermfx:jeditermfx-ui:1.1.0")
+    implementation("org.jetbrains.pty4j:pty4j:0.12.25")
 
     // AI
     implementation("ai.djl:api:0.31.1")

@@ -2189,6 +2189,15 @@
     -fx-padding: 2px;
 }
 
+/* Nested SplitPanes (e.g. bottom-panel host wrapping the main horizontal SplitPane) must stay
+   transparent themselves - otherwise they get styled like a content pane and swallow the
+   divider contrast/rounding of the SplitPane nested inside them. */
+.split-pane > * > .split-pane {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
 .split-pane.light > * {
     -fx-background-color: -color-panel-gray;
 }
