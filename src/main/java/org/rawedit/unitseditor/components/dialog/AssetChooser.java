@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components.dialog;
 
+import org.rawedit.unitseditor.settings.Language;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -27,7 +28,6 @@ import org.rawedit.unitseditor.components.AssetBrowser;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 
 import java.io.File;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.function.Function;
@@ -57,7 +57,7 @@ public class AssetChooser {
         this.assetDirectory = assetDirectory;
         this.fileExtension = fileExtension;
         // load resource bundle for UI strings
-        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Locale.getDefault());
+        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Language.getLocale());
 
         initializeDialog(previewGenerator, validator);
     }

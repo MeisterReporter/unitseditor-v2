@@ -7,7 +7,8 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,11 +25,13 @@ public class TypeMapper {
     /**
      * Constructor
      *
-     * @param pathToFile Path to type-mappings.xml without loading '/'
+     * @param pathToFile Path to type-mappings.xml without leading '/'
      */
     public TypeMapper(String pathToFile) {
-        try {
-            load(new File(getClass().getClassLoader().getResource(pathToFile).toURI()));
+        // Read as a stream: inside a packaged JAR the resource is not a file
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(pathToFile)) {
+            if (stream == null) throw new FileNotFoundException("Missing resource " + pathToFile);
+            load(stream);
         } catch (Exception e) {
             log.error(e);
         }
@@ -37,12 +40,10 @@ public class TypeMapper {
     /**
      * Load type mappings from XML
      */
-    public void load(File xmlFile) throws Exception {
-        // Parse type-mappings.xml
-        // Example implementation:
+    public void load(InputStream xml) throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc = builder.parse(xmlFile);
+        Document doc = builder.parse(xml);
 
         // Load functions
         NodeList functions = doc.getElementsByTagName("function");
@@ -63,6 +64,7 @@ public class TypeMapper {
             String methodName = method.getAttribute("name");
             String returns = method.getAttribute("returns");
 
+            if (returns.isEmpty()) continue;
             methodReturnTypes
                     .computeIfAbsent(className, k -> new HashMap<>())
                     .put(methodName, returns);

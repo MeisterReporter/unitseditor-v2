@@ -46,3 +46,4 @@ bin/
 # Project
 logs/
 /scenicView.properties
+/.claude/worktrees/

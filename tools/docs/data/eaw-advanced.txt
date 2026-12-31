@@ -1,0 +1,174 @@
+# Tags, elements, components and files that only EAW Advanced knows. Checked against the field tables of its source.
+#   @section <context> | <file> | <parent element>
+#   Tag | type | default | range or - | unit or - | description
+
+@section GameConstants | XML/GameConstants.xml | GameConstants
+Emissive_Light_Scale | float | 1 | - | factor | Factor on the power of all emissive lights: what glows lights the hulls around it. Belongs to the option "Emissive lights".
+Emissive_Light_Glow_Scale | float | 2 | 0..100 | factor | Brightness of the light from a model's glowing meshes and Emissive colours.
+Emissive_Light_Particle_Scale | float | 1 | 0..100 | factor | Brightness of the light from additive particles.
+Emissive_Light_Bolt_Scale | float | 12 | 0..200 | factor | Brightness of the light from weapon bolts.
+Emissive_Light_Explosion_Scale | float | 4 | 0..100 | factor | Brightness of the light from the particles of explosions and impacts.
+Emissive_Light_Max_Lights | integer | 768 | 0..1024 | lights | Most emissive lights per frame; those that light the most are kept.
+Emissive_Light_Max_Per_Tile | integer | 128 | 1..256 | lights | Most lights per 32-pixel tile of the screen.
+Emissive_Light_Max_Radius | float | 2500 | 1..1000000 | world units | Largest radius of an emissive light.
+Emissive_Light_Threshold | float | 0.01 | 0.00001..1 | brightness | The brightness at which a light ends; smaller values make lights reach further.
+Emissive_Light_Cell_Size | float | 60 | 1..10000 | world units | Smallest cell in which particles and far glows are gathered into one light.
+Emissive_Light_Cell_Share | float | 0.04 | 0..1 | fraction | Growth of the cells with the distance to the camera.
+Emissive_Light_Glow_Cluster | float | 50 | 1..10000 | model units | Size of the cubes in which the glowing triangles of a model are gathered when it loads.
+Emissive_Light_Glow_Split_Angle | float | 20 | 1..180 | degrees | Triangles of a cluster share a light shape only within this angle.
+Emissive_Light_Area_Distance | float | 4000 | 0..1000000 | world units | Within this distance glows and bolts are lights with a shape, beyond it points.
+Emissive_Light_Shadowed_Lights | integer | 2 | 0..2 | lights | How many of the strongest lights of a pixel cast shadows.
+Emissive_Light_Shadow_Rays | integer | 1 | 1..4 | rays | Shadow rays per light and pixel.
+Emissive_Light_Shadow_Softness | float | 1 | 0..1 | fraction | 0 gives hard shadows, 1 soft ones over the whole shape of the light.
+Emissive_Light_Shadow_History | float | 0.9 | 0..0.99 | fraction | Weight of the previous frames in the averaged shadows.
+Emissive_Light_Contact_Length | float | 30 | 0..1000 | world units | Length of the contact shadows without ray tracing.
+Emissive_Light_Occupancy_Cells | integer | 48 | 8..128 | cells | Cells along the longest side of a model for shadows without ray tracing. Read when a model loads.
+Emissive_Light_Trace_Scale | float | 0.5 | 0.25..1 | factor | Resolution of the shadow rays relative to the picture.
+Emissive_Light_Albedo_Min | float | 0.1 | 0..1 | fraction | Lowest surface brightness used for emissive light.
+Emissive_Light_Albedo_Max | float | 1 | 0..4 | fraction | Highest surface brightness used for emissive light.
+Emissive_Light_Soft_Limit | float | 1 | 0.01..100 | brightness | From this brightness on, more light adds less and less, up to twice the value.
+Emissive_Light_Bounce_Scale | float | 0.5 | 0..1.5 | factor | Strength of the light bounced in cavities; 0 switches it off.
+Emissive_Light_Bounce_Range | float | 120 | 0..10000 | world units | How far cavities are looked for.
+Emissive_Light_Bounce_Max | float | 1.5 | 1..10 | factor | Most by which bounced light raises a pixel.
+Direct_Control_Reverse_Speed_Fraction | float | 0.3 | - | fraction | A directly controlled ship reverses at most at this fraction of its top speed.
+Direct_Control_Coast_Deceleration_Fraction | float | 0.25 | - | fraction | Fraction of its deceleration with which a directly controlled unit slows down when neither forward nor back is pressed.
+Direct_Control_Dive_Angle | float | 12 | - | degrees | How far a directly controlled ship pitches when it climbs or dives.
+Direct_Control_Height_Range | float | 1500 | - | world units | How far a directly controlled ship may climb and dive from the height it was taken at.
+Direct_Control_Fine_Aim_Factor | float | 0.25 | - | factor | Speed of the crosshair while a directly controlled ship aims finely (right mouse button).
+Direct_Control_Fighter_Aim_Degrees_Per_Pixel | float | 0.06 | - | degrees per pixel | How far the aim of a directly controlled fighter turns per pixel of the mouse.
+Direct_Control_Fighter_Dead_Zone_Max_Angle | float | 30 | - | degrees | Largest dead zone around the nose of a directly controlled fighter; a narrower fire cone of its weapons makes it smaller.
+Direct_Control_Fighter_Dead_Zone_Turn_Share | float | 0.1 | - | fraction | Share of its turn rate a fighter uses inside its dead zone.
+Direct_Control_Fighter_Turn_Response_Angle | float | 20 | - | degrees | Beyond the dead zone the turn grows to the full rate over this angle.
+Direct_Control_Automatic_Weapon_Restrictions | list of categories | Corvette, Frigate, Capital | - | - | A weapon whose Fire_Category_Restrictions name all of these categories keeps firing on its own while its unit is under direct control.
+Lobby_Server_Url | text | (the server of the build) | - | host[:port] | Server of the internet match list, for a mod with its own list. The port is 7779 when missing, an IPv6 address stands in brackets, the prefix eaw-lobby:// is optional. Needs Lobby_Server_Public_Key.
+Lobby_Server_Public_Key | text | (none) | - | 64 hex digits | Public key the server of Lobby_Server_Url must prove. Without it that server is refused.
+
+@section GameObject | a file listed by XML/GameObjectFiles.xml | game object
+Has_Own_Build_Queue | bool | No | - | - | A structure of this type builds its unit orders in a queue of its own, alongside the queue the player's other structures share.
+Has_Own_Upgrade_Queue | bool | No | - | - | A structure of this type builds its upgrades in a queue of its own, alongside the shared queue.
+Light_Source_Name | name of a light source | (none) | - | - | The <LightSource> of LightSources.xml the object carries while it lives. The object also needs the behaviour LIGHT_SOURCE. Drawn with the option "Dynamic lights".
+Light_Source_Bone | name of a bone | (the origin) | - | - | Bone of the model on which the light of Light_Source_Name stands.
+
+@section DynamicDeathClone | a file listed by XML/GameObjectFiles.xml | DynamicDeathClone
+Fragment_Count | integer | 16 | 1.. | pieces | Number of pieces the wreck breaks into.
+Fragment_Min_Size | float | 60 | 0.. | world units | Smallest distance between the centres of two pieces.
+Fragment_Max_Size | float | 400 | 0.. | world units | Largest piece.
+Breakup_Initial_Delay_Min | float | 0.2 | 0.. | seconds | Shortest time from the death to the first breakup.
+Breakup_Initial_Delay_Max | float | 0.6 | 0.. | seconds | Longest time from the death to the first breakup.
+Breakup_Interval_Min | float | 0.4 | 0.. | seconds | Shortest time between two breakups.
+Breakup_Interval_Max | float | 1.5 | 0.. | seconds | Longest time between two breakups.
+Breakup_Time_Scale_At_Rest | float | 1.5 | 0.. | factor | Time scale of the breakup for a unit that died standing still.
+Breakup_Time_Scale_At_Max_Speed | float | 0.5 | 0.. | factor | Time scale of the breakup for a unit that died at its top speed.
+Fragments_Per_Breakup_Min | integer | 1 | 1.. | pieces | Fewest pieces that come off per breakup.
+Fragments_Per_Breakup_Max | integer | 3 | 1.. | pieces | Most pieces that come off per breakup.
+Breakup_Force_Points_Min | integer | 1 | 0.. | - | Fewest places per breakup from which pieces are pushed away.
+Breakup_Force_Points_Max | integer | 3 | 0.. | - | Most places per breakup from which pieces are pushed away.
+Breakup_Radius_Min | float | 1 | 0.. | mean piece sizes | Smallest radius of such a push.
+Breakup_Radius_Max | float | 2 | 0.. | mean piece sizes | Largest radius of such a push.
+Breakup_Force_Min | float | 20 | 0.. | world units per second | Weakest push for a piece of average mass.
+Breakup_Force_Max | float | 60 | 0.. | world units per second | Strongest push for a piece of average mass.
+Fragment_Spin_Max | float | 30 | 0.. | degrees per second | Fastest spin of a piece.
+Core_Spin_Max | float | 3 | 0.. | degrees per second | Fastest spin of what is left of the hull.
+Velocity_Dampening | float | 0.25 | 0.. | per second | How fast pieces slow down.
+Angular_Dampening | float | 0.1 | 0.. | per second | How fast the spin slows down.
+Planet_Attraction | float | 4 | 0.. | world units per second squared | Pull towards the planet in the background; 0 for none.
+Fragment_Lifetime_Min | float | 8 | 0.. | seconds | Shortest life of a piece.
+Fragment_Lifetime_Max | float | 20 | 0.. | seconds | Longest life of a piece.
+Fragment_Fade_Time | float | 2 | 0.. | seconds | Time in which a piece fades out.
+Fragment_Collision | bool | Yes | - | - | Whether the pieces of a wreck collide with each other.
+Fragment_Restitution | float | 0.35 | 0..1 | fraction | How much pieces bounce off each other.
+Fragment_Friction | float | 0.25 | 0.. | - | Friction between pieces.
+Breakup_Particles | list of names | Medium_Explosion_Space, Small_Explosion_Space | - | - | Particle objects or .alo files shown when pieces come off.
+Loop_Particles | list of names | Space_Debris_Fire_Large, Smoke_Medium_Space | - | - | Particle objects or .alo files that burn on pieces.
+Loop_Particle_Max_Fragments | integer | 6 | 0.. | pieces | Most pieces with a burning particle.
+Breakup_SFXEvent | SFX event name | Unit_Hardpoint_Turbo_Laser_Death | - | - | Sound of a breakup.
+Loop_SFXEvent | SFX event name | (none) | - | - | Looping sound of pieces.
+Loop_SFX_Max_Fragments | integer | 2 | 0.. | pieces | Most pieces with a looping sound.
+Ambient_SFXEvent | SFX event name | (none) | - | - | Sound of the whole wreck.
+Interior_Material | shader element | (built in) | - | - | Material of the cut surfaces: the first child element is the shader, its children are the parameters.
+Interior_Glow_Material | shader element | (EawAdvancedWreckGlow) | - | - | Additive glow over the cut surfaces, written like Interior_Material.
+Interior_UV_Scale | float | 0.01 | above 0 | UV per world unit | Texture scale of the cut surfaces.
+Interior_Glow_Duration | float | 6 | 0.. | seconds | How long the cut surfaces glow.
+
+@section Gamba | XML/EawAdvancedGamba.xml | EawAdvancedGamba
+Reels | integer | 3 | 1..5 | - | Number of reels.
+Rows | integer | 3 | 1..5 | - | Visible rows per reel.
+Paylines | list of integers | the centre row | - | - | Rows that pay; 0 is the top row.
+Credits_Step | integer | 100 | - | credits | Step of the buttons Less and More.
+Credits_Step_Large | integer | 1000 | - | credits | Step with the Shift key, at least Credits_Step.
+Credits_Minimum | integer | 0 | - | credits | Smallest stake. The built-in file sets 100. 0 credits are always allowed when units are staked.
+Credits_Maximum | integer | 50000 | - | credits | Largest stake.
+Maximum_Units | integer | 20 | - | units | Most units one spin stakes.
+Big_Win_Multiplier | float | 25 | - | factor | From this multiplier on a win counts as a big win.
+Spin_Seconds | float | 1.2 | - | seconds | Time until the first reel stops.
+Reel_Stop_Seconds | float | 0.35 | - | seconds | Time between two reels stopping.
+Reel_Symbols_Per_Second | float | 14 | - | symbols per second | Top speed of the reels.
+Spin_SFX | SFX event name | GUI_Dial_Switch_SFX | - | - | Sound of the start.
+Reel_Stop_SFX | SFX event name | GUI_Unit_Scroll_SFX | - | - | Sound of a reel stopping.
+Stake_SFX | SFX event name | GUI_Drop_Fleet | - | - | Sound of staking a unit.
+Win_SFX | SFX event name | GUI_Credits | - | - | Sound of a win.
+Big_Win_SFX | SFX event name | GUI_Death_Star_Activate | - | - | Sound of a big win.
+Loss_SFX | SFX event name | GUI_Bad_Sound | - | - | Sound of a loss.
+Machine_Model | name of a model | i_eawa_slot_machine.alo | - | - | Model of the machine.
+Dialog | name of a dialog | IDD_EAWA_GAMBA | - | - | Dialog of EawAdvancedDialogs.rc used as the window.
+Symbol | element | - | up to 32 | - | A symbol of the reels: <Symbol Name="…"> with Texture, Text, Weights and Wild.
+Texture | list of names | - | - | - | Child of Symbol: textures to try, the first that exists is drawn.
+Text | text | the name | - | - | Child of Symbol: display name, a text ID.
+Weights | list of integers | 1 | 0.. | - | Child of Symbol: weight per reel. One value counts for every reel; 0 never shows the symbol.
+Wild | bool | No | - | - | Child of Symbol: stands in for every symbol a payout names.
+Payout | element | - | - | - | A line of the pay table with Symbols and Multiplier.
+Symbols | list of names | - | - | - | Child of Payout: one symbol name per reel, or Any.
+Multiplier | float | 0 | 0.. | factor | Child of Payout: what the line pays, as a multiple of the stake.
+
+@values Behavior
+LIGHT_SOURCE | The object carries the light source named by Light_Source_Name.
+
+@components XML/EawAdvancedGuiComponents.xml
+i_eaw_advanced_gift | Window of the gift dialog: a Shell with the model i_eaw_advanced_gift.alo.
+gift_title | Title of the gift dialog.
+gift_unit_00 … gift_unit_17 | Slots of the offered units; more bones in the model give more rows.
+gift_more | Line "N more offers waiting".
+gift_accept | Button that accepts the gift.
+gift_decline | Button that declines the gift.
+eawa_direct_reticle_aligned | Direct control: reticle of a weapon that is aligned. Color tints it.
+eawa_direct_reticle_reloading | Direct control: reticle of a weapon that reloads.
+eawa_direct_reticle_turning | Direct control: reticle of a weapon that still turns.
+eawa_direct_target_frame | Direct control: frame around the target. Size is corner length and line thickness.
+eawa_direct_hardpoint | Direct control: marker of the aimed hard point.
+eawa_direct_crosshair | Direct control: crosshair. An Icon_Texture_Name replaces the attack pointer.
+eawa_direct_reload_bars | Direct control: reload bars. Size is width and height, Offset the gap and the distance from the bottom.
+eawa_direct_abilities | Direct control: ability buttons.
+eawa_direct_status | Direct control: silhouette and name of the unit.
+eawa_direct_status_intact | Direct control: dot of an intact hard point.
+eawa_direct_status_destroyed | Direct control: dot of a destroyed hard point.
+eawa_direct_shield | Direct control: shield ring.
+eawa_direct_telegraph | Direct control: speed telegraph of a ship.
+eawa_direct_fighter_bars | Direct control: arcs of a fighter's health and shield. Size is radius and thickness, Offset the gap and the span in degrees.
+eawa_direct_fighter_speed | Direct control: speed cells of a fighter.
+eawa_direct_lead | Direct control: lead indicator.
+eawa_direct_hit_shield | Direct control: flash of a hit on shields.
+eawa_direct_hit_hull | Direct control: flash of a hit on the hull.
+eawa_direct_auto_target | Direct control: frame of the target the automatic weapons fire at.
+eawa_direct_help | Direct control: help button.
+b_eawa_gamba | Button of the slot machine in the command bar, placed by the bone of the same name in the shell.
+eawa_gamba_tile | Look of the unit tiles in the slot machine's window.
+eawa_menu_gift | Button "gift" of a unit's context menu.
+eawa_menu_gift_selection | Button "gift the selection" of the context menu.
+eawa_menu_destroy | Button "destroy" of the context menu.
+eawa_menu_take_control | Button "take control" of the context menu.
+eawa_menu_teammate | Button of a teammate in the context menu.
+
+@files
+XML/EawAdvancedGuiComponents.xml | Components of the EAW Advanced interface, root <EawAdvancedGuiComponents>, entries as in CommandBarComponents.xml. A mod's file replaces the built-in one as a whole, so it must list every component.
+XML/EawAdvancedGamba.xml | Rules of the slot machine, root <EawAdvancedGamba>. Replaces the built-in file as a whole.
+Resources/GuiDialog/EawAdvancedDialogs.rc | Dialog script with the window IDD_EAWA_GAMBA. Its controls are IDC_EAWA_GAMBA_TITLE, _CLOSE, _MACHINE, _RESERVE_TEXT, _RESERVE, _STAKE_TEXT, _STAKE, _CLEAR, _CREDITS_LESS, _CREDITS, _CREDITS_MORE, _OWNED and _RESULT.
+Resources/GuiDialog/EawAdvancedResource.h | Numbers of the dialog's control names.
+Art/Models/i_eaw_advanced_gift.alo | Window model of the gift dialog. Bones named like the components place them.
+Art/Models/i_eawa_slot_machine.alo | Model of the slot machine.
+Art/Textures/i_eawa_slot_machine.tga | Texture of the slot machine.
+Art/Textures/i_button_eawa_gamba.tga | Button of the slot machine, 36 x 25 pixels.
+Art/Textures/i_button_eawa_gamba_over.tga | The same button under the mouse.
+Art/Textures/i_button_eawa_gamba_press.tga | The same button while pressed.
+Art/Textures/i_button_eawa_gamba_disabled.tga | The same button when disabled.
+Art/Textures/i_eawa_gamba_icons.tga | Icons of the slot machine, 8 x 2 cells.
+Art/Shaders/EawAdvancedWreckGlow.fx | Effect that makes the inside of a broken wreck glow. Parameters: BaseTexture, NormalTexture, Color, CoolColor, Cooling, Relief, Flicker, DriftScale, DriftSpeed.

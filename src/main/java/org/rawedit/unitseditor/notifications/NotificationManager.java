@@ -53,7 +53,9 @@ public class NotificationManager {
             ToggleButton button = new ToggleButton();
             button.getStyleClass().add("icon-button");
             button.setStyle("-fx-padding: 4px");
-            button.setTooltip(new Tooltip("Notifications"));
+            button.setTooltip(new Tooltip(java.util.ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+                    java.util.Locale.getDefault(), NotificationManager.class.getClassLoader())
+                    .getString("notification_history.title")));
             SvgImageView bellIcon = new SvgImageView();
             bellIcon.setFitWidth(18);
             bellIcon.setFitHeight(18);

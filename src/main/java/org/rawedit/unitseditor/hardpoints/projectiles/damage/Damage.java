@@ -101,6 +101,15 @@ public class Damage {
 
     public static Damage calculateDamagePerSeconds(Damage dmg, double minTime, double maxTime, int count,
                                                    double countDelay, double seconds) {
+        return calculateDamagePerSeconds(dmg, minTime, maxTime, count, countDelay, seconds, SettingsManager.getInstance()
+                .getProject(UnitEditorSettings.class).getBool(UnitEditorSettings.KEY_CALC_LEGACY));
+    }
+
+    /**
+     * @param legacy counts a volley as one shot, as version 1 did
+     */
+    public static Damage calculateDamagePerSeconds(Damage dmg, double minTime, double maxTime, int count,
+                                                   double countDelay, double seconds, boolean legacy) {
         if (count < 1) {
             log.message("If the count is lower than one it won't shoot, count: " + count);
             return null;
@@ -117,10 +126,8 @@ public class Damage {
         // How often can the Unit fire in the given time
         int multiplier = (int) (Math.floor(seconds / timeToShootAgainAvg));
         // In case of using old Damage Calculation Method set count to 1
-        if (SettingsManager.getInstance().getProject(UnitEditorSettings.class)
-                .getBool(UnitEditorSettings.KEY_CALC_LEGACY)) {
+        if (legacy) {
             count = 1;
-            log.error("Using Legacy Calculation Method (Ignoring FirePulseCount)");
         }
         if (multiplier <= 1) {
             avgDamage = (dmg.normalizedDamage * count);

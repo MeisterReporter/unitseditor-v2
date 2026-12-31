@@ -1,0 +1,132 @@
+# The Lua library of the game (Data/Scripts/Library). Written from the published scripts, in own words.
+#   @file <file>
+#   name(param:type, param:type?) -> return | flags | description
+# flags: b blocks the thread, d only prints to the debug log, h handler the game or another library function calls
+
+@file PGDebug.lua
+DebugEventAlert(event:function, params:table) -> nil | d | Shows a message box with an event and its parameters. The release game shows no message boxes.
+MessageBox(format:string, ...:any) -> nil | d | Message box for debugging; the arguments go through string.format. Has no effect in the release game.
+ScriptMessage(format:string, ...:any) -> nil | d | Writes a formatted line to the AI log. The arguments go through string.format, so use placeholders: ScriptMessage("%s -- done", tostring(Script)).
+DebugMessage(format:string, ...:any) -> nil | d | The same as ScriptMessage.
+OutputDebug(format:string, ...:any) -> nil | d | Writes a formatted line to the debugger output. Not visible in the release game.
+ScriptError(format:string, ...:any) -> nil | d | Logs a message and the call stack and ends the script with ScriptExit.
+DebugPrintTable(unit_table:table) -> nil | d | Logs every entry of a table of units.
+
+@file PGBase.lua
+ScriptExit() -> nil |  | Ends the whole script. The current thread stops at once, the other threads at their next yield.
+Sleep(time:number) -> nil | b | Waits for a time in seconds. Events, timers and proximity callbacks still run meanwhile.
+BlockOnCommand(block:BlockStatus, max_duration:number?, alternate_break_func:function?) -> any | b | Waits until a command has finished and returns its result. Returns nil when block is nil, when max_duration seconds have passed (-1 or nil: no limit), when alternate_break_func returns true or when BreakBlock was called.
+BreakBlock() -> nil |  | Makes the running BlockOnCommand return nil. Call it from an event handler.
+TestCommand(block:BlockStatus) -> boolean | b | Lets one service pass and returns whether the command has finished; nil without a command.
+PumpEvents() -> nil | b | Gives control back to the game until the next service and then runs the waiting events. Every waiting loop has to call it, otherwise the game hangs. Must not be called from an event handler.
+TestValid(wrapper:any) -> boolean |  | Whether an object still exists. Check it before every use of an object that was kept over a Sleep or BlockOnCommand.
+Clamp(value:number, min:number, max:number) -> number |  | Limits a number to a range.
+Dirty_Floor(val:number) -> string |  | Cuts the decimals off. Returns a string that Lua converts to a number when calculating. The replacement for math.floor, which the game does not offer.
+Simple_Mod(a:number, b:number) -> number |  | Remainder of a / b.
+Chance(seed:number, percent:number) -> boolean |  | Whether (seed + 1) modulo 100 is below percent. The same seed always gives the same answer.
+GetCurrentMinute() -> string |  | The game time in full minutes.
+GetAbilityChanceSeed() -> number |  | The seed Try_Ability uses: the game time.
+GetChanceAllowed(difficulty:string) -> number |  | Chance in percent that the AI uses an ability; 100 for every difficulty in the published script.
+PlayerSpecificName(player_object:Player, var_name:string) -> string |  | Builds a name such as PLAYER2_enemies, used as a key for GlobalValue per player.
+Flush_G() -> nil |  | Removes tables and unsafe objects from the global table before a script goes back to the pool.
+
+@file PGBaseDefinitions.lua
+Common_Base_Definitions() -> nil |  | Resets the variables all scripts share: timers, death, attack and proximity registrations, events and thread values.
+Base_Definitions() -> nil | h | Called when a script starts. Runs Common_Base_Definitions and then the script's own Definitions. PGAICommands.lua and PGStateMachine.lua replace it with their own versions.
+Evaluator_Clean_Up() -> nil | h | Clears Target and PlayerObject after an evaluator ran and calls the script's Clean_Up.
+UnitListIsObscured(unit_list:table) -> boolean |  | Whether every unit stands in a nebula, an asteroid field or an ion storm.
+Cull_Unit_List(unit_list:table) -> table |  | Removes dead units from a table and returns the table.
+
+@file PGCommands.lua
+WaitForever() -> nil | b | Waits forever while events and timers keep running. For threads that only react to events.
+Register_Timer(func:function, timeout:number, param:any?) -> nil |  | Calls func(param) once after timeout seconds.
+Process_Timers() -> nil | h | Runs the timers that are due. Pump_Service calls it.
+Cancel_Timer(func:function) -> nil |  | Removes every timer of a function.
+Register_Death_Event(obj:GameObject, func:function) -> nil |  | Calls func() once when the object no longer exists. One registration per object.
+Process_Death_Events() -> nil | h | Checks the registered objects. Pump_Service calls it.
+Register_Attacked_Event(obj:GameObject, func:function) -> nil |  | Calls func(true, attacker, obj) when the object comes under attack and func(false, nil, obj) when the attack ends. One registration per object.
+Process_Attacked_Events() -> nil | h | Checks the registered objects with FindDeadlyEnemy. Pump_Service calls it.
+Cancel_Attacked_Event(obj:GameObject) -> nil |  | Removes the registration of an object.
+Register_Prox(obj:GameObject, func:function, range:number, player_filter:Player?) -> nil |  | Calls func(self_obj, trigger_obj) again and again while objects are within range of obj; with a player only that player's objects. Not available on the galactic map. End it with obj.Cancel_Event_Object_In_Range(func).
+Process_Proximities() -> nil | h | Services the registered objects. Pump_Service calls it.
+Pump_Service() -> nil | h | Runs timers, death events, proximities, attack events, reinforcements and Story_Mode_Service. PumpEvents calls it.
+Try_Ability(thing:GameObject|TaskForce, ability_name:string, target:any?) -> boolean |  | Use_Ability_If_Able with the chance of the difficulty (GetChanceAllowed).
+Use_Ability_If_Able(thing:GameObject|TaskForce, ability_name:string, target:any?) -> boolean |  | Activates an ability if the unit has it, it is ready and not active. Without a target it is switched on. Returns whether it was activated; for a task force always true.
+Is_A_Taskforce(thing:any) -> any |  | True-like when the argument is a task force.
+ConsiderDivertAndAOE(object:GameObject, ability_name:string, area_of_effect:number, recent_enemy_units:table, min_threat_to_use_ability:number) -> nil |  | Sends a unit to the densest group of enemies and uses an area ability there when the threat is high enough. Call it repeatedly, for example from a state's update.
+OneOrMoreInRange(origin_unit:GameObject, target_unit_list:table, range:number) -> boolean |  | Whether a unit of the list is within range.
+PruneFriendlyObjects(obj_table:table) -> table |  | Returns a new table without the objects of PlayerObject.
+Try_Garrison(tf:TaskForce, unit:GameObject, offensive_only:boolean, range:number) -> boolean |  | Sends infantry into the nearest garrison within range; offensive_only takes only garrisons that can fire.
+Try_Deploy_Garrison(object:GameObject, target:GameObject, health_threshold:number) -> boolean |  | Lets garrisoned units with enough health (0 to 1) leave, if they are good against the target.
+Get_Special_Healer_Property_Flag(unit:GameObject) -> string |  | HealsInfantry or HealsVehicles for the heroes and special units the library knows, else nil.
+Set_Land_AI_Targeting_Priorities(tf:TaskForce) -> nil |  | Gives the units of a land task force the targeting priority sets of their class.
+Try_Weapon_Switch(object:GameObject, target:GameObject) -> nil |  | Switches a unit with two weapons to the better one for the target.
+Determine_Magic_Wait_Duration() -> number |  | 2400 minus the game time, at least 60: how long the AI waits before it uses units it was given for free.
+
+@file PGAICommands.lua
+Set_Contrast_Values() -> nil |  | Fills the tables that tell the AI which categories to build against which enemies. Base_Definitions of PGAICommands.lua calls it for plans.
+
+@file PGMoveUnits.lua
+Formation_Move(unit_list:table|GameObject, target:any) -> nil | b | Moves units together and waits until they arrive. Dead units are removed from the list.
+Formation_Attack(unit_list:table|GameObject, target:any) -> nil | b | Attacks a target with all units and waits for the end. A single unit gets an attack-move.
+Formation_Attack_Move(unit_list:table|GameObject, target:any) -> nil | b | Attack-move of all units to a target, waits until it ends.
+Formation_Guard(unit_list:table|GameObject, target:any) -> nil | b | Lets all units guard a target and waits for the command.
+
+@file PGSpawnUnits.lua
+Process_Reinforcements() -> nil | h | Works through the lists of ReinforceList. Pump_Service calls it.
+Add_Reinforcement(object_type:GameObjectType|string, player:Player) -> nil |  | Adds a unit to the reinforcement pool of a player.
+ReinforceList(type_list:table, entry_marker:GameObject, player:Player, allow_ai_usage:boolean?, delete_after_scenario:boolean?, ignore_reinforcement_rules:boolean?, callback:function?) -> nil |  | Brings a list of unit types in as reinforcements at a marker. callback(unit_list) is called when all have arrived.
+SpawnList(type_list:table, entry_marker:GameObject, player:Player, allow_ai_usage:boolean?, delete_after_scenario:boolean?) -> GameObject[] |  | Creates a list of unit types at a marker at once and returns the units. Without allow_ai_usage the AI does not command them.
+
+@file PGStateMachine.lua
+Define_State(state:string, function_value:function) -> nil |  | Adds a state. Its function is called with OnEnter, OnUpdate and OnExit. The first state defined is the start state.
+Advance_State() -> nil |  | Goes to the state that was defined after the current one.
+Set_Next_State(state:string?) -> nil |  | Changes to a state at the next service. An unknown name is ignored; nil ends the state machine.
+Get_Current_State() -> string |  | Name of the current state.
+Get_Next_State() -> string |  | Name of the next state; the current one while no change is pending.
+Process_States() -> nil | b | Runs the state machine until no state is left. main calls it.
+main() -> nil | h | Entry point of a script with states: runs Process_States and ends the script.
+
+@file PGStoryMode.lua
+PG_Story_Mode_Init() -> nil | h | Defines one state for every entry of the table StoryModeEvents. Base_Definitions calls it.
+Story_Event_Trigger(name:string) -> nil | h | Called by the game when the story event of that name fires; goes to the state from StoryModeEvents. Events that arrive during a state change are lost.
+PG_Story_State_Init(message:number) -> nil | h | The empty start state of a story script.
+
+@file PGInterventions.lua
+Wait_On_Flag(flag_name:string, location:any) -> nil | b | Waits until a story flag of PlayerObject is set at a place. After 120 seconds it allows new goals again.
+Begin_Intervention() -> nil |  | Starts an intervention mission: ends the script when they are not allowed, else blocks other goals.
+End_Intervention() -> nil | b | Ends an intervention: allows other goals, waits 60 to 300 seconds and ends the script.
+Select_Reward_Unit(reward_table:table, player:Player, min_value:number) -> GameObjectType |  | Picks a random unit type the player can use as a reward. Returns the type and a count from 1 to 5 as a second value.
+
+@file PGTaskForce.lua
+AssembleForce(taskforce:TaskForce, stage_at_strongest_space:boolean?) -> nil | b | Produces the units of a task force at a stage area and waits. Ends the script when there is no stage area.
+SynchronizedAssemble(taskforce:TaskForce, stage_at_strongest_space:boolean?) -> nil | b | Assembles a task force at a stage area and keeps it together: at the own system with the strongest space force, else at the nearest system of the faction. Ends the script when there is none.
+FindStageArea(_target:AITarget, taskforce:TaskForce) -> any |  | Looks for the place where a task force gathers.
+WaitMoveForce(taskforce:TaskForce, planet:string) -> nil | b | Moves a fleet to a planet, given by name, and waits.
+LandUnits(taskforce:TaskForce) -> nil | b | Lands the units of a fleet and waits.
+LaunchUnits(taskforce:TaskForce) -> boolean | b | Launches the units from the ground and forms them up. False when that is not possible.
+Invade(taskforce:TaskForce) -> boolean | b | Invades the planet the fleet is at. True after a won invasion.
+FundBases(player:Player, target:AITarget) -> nil | b | Raises the AI's desire to build a space station and then a ground base on a planet.
+Escort(taskforce:TaskForce, target:any, conservative_style:boolean?) -> nil | b | One step of an escort: attacks the attackers of the target, else guards it. Call it in a loop.
+Tf_Has_Attack_Target(tf:TaskForce) -> boolean |  | Whether a member of the task force attacks something.
+Weave(tf:TaskForce, enemy:GameObject) -> nil | b | Lets a task force attack and fall back in turns.
+WaitForAllReinforcements(taskforce:TaskForce, target:any) -> nil | b | Reinforces near a target until every unit has arrived.
+QuickReinforce(player:Player, target:any, tf_to_reinforce:TaskForce, second_try_tf:TaskForce?) -> nil | b | Brings a task force into the battle at the best place it finds. In space the script ends when nothing could be brought in.
+Anti_Idle_Taskforce() -> nil | h | Keeps a task force moving while it waits for reinforcements. QuickReinforce uses it.
+SetClassPriorities(tf:TaskForce, priority_set_type:string) -> nil |  | Gives fighters, bombers, corvettes, frigates and capital ships the targeting priority sets Fighter_<type>, Bomber_<type> and so on.
+Obscure(tf:TaskForce, range:number, use_nebulae:boolean, path_through_fields:boolean?) -> boolean | b | Hides a task force in an asteroid field (or nebula) within range. True when it is hidden.
+ConsiderHeal(unit:GameObject) -> boolean | b | Sends hurt infantry to a healing structure and waits until it has 90 % health. True when it was healed.
+ConsiderRepair(unit:GameObject) -> boolean | b | Sends a damaged vehicle to a repair station and waits until it has 90 % health. True when it was repaired.
+Release_To_Hide(tf:TaskForce, unit:GameObject) -> boolean |  | Takes a unit out of the task force and sends it to a healer or a hidden place.
+GalacticAttackAllowed(difficulty:string, ai_territories_just_gained:number) -> boolean |  | Whether the galactic AI may attack now: it pauses until the human player has gained some planets.
+DifficultyBasedMinPause(difficulty:string) -> number |  | Pause between two galactic attacks in seconds: 300, 200 on Normal, 45 on Hard.
+GetGlobalValueOrZero(player:Player, value_name:string) -> number |  | A GlobalValue of a player, 0 when it is not set.
+
+@file PGEvents.lua
+GoHeal(tf:TaskForce, unit:GameObject, healer:GameObject, release:boolean) -> nil |  | Sends a unit to a healer with every ability that helps it escape. With release it leaves the task force.
+GoKite(tf:TaskForce, unit:GameObject, kite_pos:any, release:boolean) -> nil |  | Sends a unit away from its attacker with every ability that helps it escape. With release it leaves the task force.
+Try_Good_Ground(tf:TaskForce, unit:GameObject) -> boolean |  | Sends infantry to a good ground area between 20 and 300 away.
+Respond_To_MinRange_Attacks(tf:TaskForce, unit:GameObject) -> boolean |  | Lets the task force move out of the range of artillery or close to it.
+Is_Type_In_List(unit_type:GameObjectType, type_name_list:table) -> boolean |  | Whether a type is one of the names in a list.
+IsAbilityAllowedToRecover(ability:string) -> boolean |  | Whether the AI switches an ability on again after it was cancelled (SPOILER_LOCK and Turbo).
+Should_Crush(unit:GameObject, target:GameObject) -> boolean |  | Whether a vehicle should run infantry over; never on Easy.

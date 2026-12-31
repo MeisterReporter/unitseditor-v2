@@ -4,20 +4,27 @@ import org.lwjgl.BufferUtils;
 
 import java.nio.ByteBuffer;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.*;
+import static org.lwjgl.opengl.GL33.*;
 
 /**
  * Offscreen framebuffer used for JavaFX integration and image readback.
  * <p>
- * Creates an FBO with a color texture and a depth renderbuffer. Provides methods to bind/unbind the framebuffer, read
- * pixel data into a ByteBuffer and resize or dispose resources.
+ * Creates an FBO with a multisampled color buffer and a depth and stencil buffer. Provides methods to bind/unbind the
+ * framebuffer, read pixel data into a ByteBuffer and resize or dispose resources.
  */
 public class Framebuffer {
 
+    private static final int SAMPLES = 4;
+
     private int fboId;
-    private int textureId;
-    private int rboId;  // Renderbuffer for depth
+    private int colorId;
+    private int depthId;
+    /** Receives the picture without multisampling. */
+    private int resolveFboId;
+    private int resolveColorId;
+    /** Receives the picture upside down and without alpha. */
+    private int outputFboId;
+    private int outputColorId;
 
     private int width;
     private int height;
@@ -25,46 +32,50 @@ public class Framebuffer {
     private ByteBuffer pixelBuffer;
 
     private boolean ready = false;
-    private boolean memoryFreed = true;
 
     public Framebuffer(int width, int height) {
-        this.width = width;
-        this.height = height;
+        this.width = Math.max(width, 1);
+        this.height = Math.max(height, 1);
+        allocate();
+    }
 
-        // Pixel Buffer for transfer to JavaFX
-        pixelBuffer = BufferUtils.createByteBuffer(width * height * 4); // RGBA
-        memoryFreed = false;
+    private void allocate() {
+        // Pixel Buffer for transfer to JavaFX, freed by the garbage collector
+        pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
 
-        create();
+        int samples = Math.min(SAMPLES, glGetInteger(GL_MAX_SAMPLES));
+        fboId = glGenFramebuffers();
+        glBindFramebuffer(GL_FRAMEBUFFER, fboId);
+        colorId = createBuffer(samples, GL_RGBA8, GL_COLOR_ATTACHMENT0);
+        depthId = createBuffer(samples, GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL_ATTACHMENT);
+        checkStatus();
+
+        resolveFboId = glGenFramebuffers();
+        glBindFramebuffer(GL_FRAMEBUFFER, resolveFboId);
+        resolveColorId = createBuffer(0, GL_RGBA8, GL_COLOR_ATTACHMENT0);
+        checkStatus();
+
+        outputFboId = glGenFramebuffers();
+        glBindFramebuffer(GL_FRAMEBUFFER, outputFboId);
+        outputColorId = createBuffer(0, GL_RGB8, GL_COLOR_ATTACHMENT0);
+        checkStatus();
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         ready = true;
     }
 
-    private void create() {
-        // Framebuffer Object
-        fboId = glGenFramebuffers();
-        glBindFramebuffer(GL_FRAMEBUFFER, fboId);
+    private int createBuffer(int samples, int format, int attachment) {
+        int id = glGenRenderbuffers();
+        glBindRenderbuffer(GL_RENDERBUFFER, id);
+        glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, format, width, height);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, attachment, GL_RENDERBUFFER, id);
+        return id;
+    }
 
-        // Color Texture
-        textureId = glGenTextures();
-        glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureId, 0);
-
-        // Depth Renderbuffer
-        rboId = glGenRenderbuffers();
-        glBindRenderbuffer(GL_RENDERBUFFER, rboId);
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rboId);
-
-        // Check status
+    private static void checkStatus() {
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             throw new RuntimeException("Framebuffer is not complete!");
         }
-
-        // Unbind
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
     /**
@@ -86,14 +97,20 @@ public class Framebuffer {
      * Reads pixels from the framebuffer into an internal ByteBuffer and returns it. The returned buffer is reused until
      * resize/dispose.
      *
-     * @return ByteBuffer containing RGBA pixel data (bottom-left origin)
+     * @return ByteBuffer containing opaque BGRA pixel data (top-left origin), as JavaFX' byte BGRA format expects it
      */
     public ByteBuffer readPixels() {
-        glBindFramebuffer(GL_FRAMEBUFFER, fboId);
+        // Resolving and flipping cannot be done in one step
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, fboId);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolveFboId);
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, resolveFboId);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, outputFboId);
+        glBlitFramebuffer(0, 0, width, height, 0, height, width, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
+        glBindFramebuffer(GL_FRAMEBUFFER, outputFboId);
         pixelBuffer.clear();
-        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixelBuffer);
-
+        glReadPixels(0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, pixelBuffer);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
         return pixelBuffer;
@@ -106,51 +123,33 @@ public class Framebuffer {
      * @param newHeight new height in pixels
      */
     public void resize(int newWidth, int newHeight) {
+        newWidth = Math.max(newWidth, 1);
+        newHeight = Math.max(newHeight, 1);
         if (newWidth == width && newHeight == height) return;
-        ready = false;
 
         cleanup();
-
         this.width = newWidth;
         this.height = newHeight;
-
-        if (!memoryFreed) {
-            // Skip memory free for now, because it may crash the application when the window gets resized rapidly.
-            // MemoryUtil.memFree(pixelBuffer);
-            memoryFreed = true;
-        }
-        // Reallocate pixel buffer
-        pixelBuffer = BufferUtils.createByteBuffer(width * height * 4);
-        memoryFreed = false;
-
-        create();
-        ready = true;
+        allocate();
     }
 
     /**
-     * Releases OpenGL resources owned by this framebuffer (FBO, texture, renderbuffer).
+     * Releases OpenGL resources owned by this framebuffer.
      */
     public void cleanup() {
-        if (fboId != 0) {
-            glDeleteFramebuffers(fboId);
-        }
-        if (textureId != 0) {
-            glDeleteTextures(textureId);
-        }
-        if (rboId != 0) {
-            glDeleteRenderbuffers(rboId);
-        }
+        ready = false;
+        // Deleting 0 is allowed and does nothing
+        glDeleteFramebuffers(new int[]{fboId, resolveFboId, outputFboId});
+        glDeleteRenderbuffers(new int[]{colorId, depthId, resolveColorId, outputColorId});
+        fboId = resolveFboId = outputFboId = 0;
+        colorId = depthId = resolveColorId = outputColorId = 0;
     }
 
     /**
-     * Dispose and free native memory for internal pixel buffer as well.
+     * Disposes the framebuffer for good.
      */
     public void dispose() {
         cleanup();
-        if (pixelBuffer != null) {
-            // System.out.println("Freeing pixel buffer memory");
-            // MemoryUtil.memFree(pixelBuffer);
-        }
     }
 
     public int getWidth() {

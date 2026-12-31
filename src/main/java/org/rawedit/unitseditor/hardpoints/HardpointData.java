@@ -81,12 +81,12 @@ public class HardpointData {
         if (dataFile.exists()) {
             try {
                 DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-                hardpointDataFile = documentBuilder.parse(dataFile);
+                hardpointDataFile = documentBuilder.parse(org.rawedit.unitseditor.util.file.TextFile.xml(dataFile));
                 NodeList files = hardpointDataFile.getElementsByTagName("File");
                 hardPointFileNames.clear();
                 for (int i = 0; i < files.getLength(); i++) {
                     Node file = files.item(i);
-                    hardPointFileNames.add(file.getTextContent());
+                    hardPointFileNames.add(file.getTextContent().trim());
                 }
             } catch (Exception e) {
                 log.error(e);
@@ -98,7 +98,7 @@ public class HardpointData {
         loadHardpointDocuments();
         log.debug("Hardpoint Files: " + hardPointFileNames);
         for (Document file : hardPointFiles) {
-            Node node = file.getFirstChild();
+            Node node = file.getDocumentElement();
             NodeList list = node.getChildNodes();
             for (int i = 0; i < list.getLength(); i++) {
                 Node hardpoint = list.item(i);
@@ -124,7 +124,7 @@ public class HardpointData {
         String[] files = new String[getHardpointOccurrences(name)];
         int count = 0;
         for (Document file : hardPointFiles) {
-            Node node = file.getFirstChild();
+            Node node = file.getDocumentElement();
             NodeList list = node.getChildNodes();
             for (int i = 0; i < list.getLength(); i++) {
                 Node hardpoint = list.item(i);
@@ -145,13 +145,20 @@ public class HardpointData {
             log.debug(xmlDir.getAbsolutePath() + " does not exist");
             return;
         }
-        for (String name : hardPointFileNames) {
+        // Names and documents share their index, so a file that cannot be read must disappear from both
+        for (String name : new ArrayList<>(hardPointFileNames)) {
             // Scan XML Directory
-            File file = FileUtil.findSubFile(xmlDir, name.split("/"));
+            File file = FileUtil.findSubFile(xmlDir, name);
+            if (!file.isFile()) {
+                log.info("Hardpoint file is not part of the mod: " + name);
+                hardPointFileNames.remove(name);
+                continue;
+            }
             try {
                 DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-                hardPointFiles.add(documentBuilder.parse(file));
+                hardPointFiles.add(documentBuilder.parse(org.rawedit.unitseditor.util.file.TextFile.xml(file)));
             } catch (Exception e) {
+                hardPointFileNames.remove(name);
                 log.error("Error loading hardpoint file: " + name);
                 log.error(e);
             }

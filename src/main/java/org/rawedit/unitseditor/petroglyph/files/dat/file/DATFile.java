@@ -1,206 +1,252 @@
 package org.rawedit.unitseditor.petroglyph.files.dat.file;
 
-import org.apache.commons.lang3.ArrayUtils;
-import org.rawedit.unitseditor.util.LanguageCharset;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.AbstractList;
 import java.util.ArrayList;
-import java.util.zip.CRC32;
+import java.util.Collections;
+import java.util.List;
 
+/**
+ * A localisation file ({@code .dat}): keys and their texts in one language.
+ * <p>
+ * Layout: the number of entries, an index (checksum of the key, length of the text in characters, length of the key),
+ * all texts in UTF-16 and all keys. The game searches a {@code MasterTextFile} by the checksums, therefore its entries
+ * must be sorted by them; {@code CreditsText} files are shown from top to bottom and keep their own order.
+ */
 public class DATFile {
 
-    private DATHeader header;
-    private ArrayList<DATIndexRecord> indexTable;
-    private ArrayList<DATValueRecord> valueTable;
-    private ArrayList<DATKeyRecord> keyTable;
-
-    private String language;
-
+    private final List<DATEntry> entries = new ArrayList<>();
+    private final boolean sorted;
+    private String language = "";
     private boolean changed = false;
 
-    public DATFile(DATHeader header, ArrayList<DATIndexRecord> indexTable, ArrayList<DATValueRecord> valueTable,
-                   ArrayList<DATKeyRecord> keyTable) {
-        this.header = header;
-        this.indexTable = indexTable;
-        this.valueTable = valueTable;
-        this.keyTable = keyTable;
+    /**
+     * @param sorted whether the entries are kept in the order of their checksums
+     */
+    public DATFile(boolean sorted) {
+        this.sorted = sorted;
     }
 
-    public int addEntry(String key, String value) {
-        // Header Modification
-        header.count++;
-        // Index Record
-        CRC32 crc32 = new CRC32();
-        crc32.update(key.getBytes(DATKeyRecord.DEFAULT_CHARSET));
-        DATIndexRecord indexRecord = new DATIndexRecord(
-                crc32.getValue(),
-                key.getBytes(DATKeyRecord.DEFAULT_CHARSET).length,
-                value.getBytes(LanguageCharset.getCharset(language)).length);
-        // Key Record
-        DATKeyRecord keyRecord = new DATKeyRecord(key);
-        // Value Record
-        DATValueRecord valueRecord = new DATValueRecord(value);
-        valueRecord.charset = LanguageCharset.getCharset(language);
+    /**
+     * @throws IOException if the data is no text file of the game or damaged
+     */
+    public static DATFile read(byte[] data) throws IOException {
+        if (data.length < 4) {
+            throw new IOException("Not a DAT file: too short");
+        }
+        ByteBuffer in = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        int count = in.getInt();
+        if (count < 0 || 4 + count * 12L > data.length) {
+            throw new IOException("Not a DAT file: implausible number of entries");
+        }
+        long valueBytes = 0;
+        long keyBytes = 0;
+        long lastCrc = 0;
+        boolean sorted = true;
+        for (int i = 0; i < count; i++) {
+            long crc = in.getInt() & 0xFFFFFFFFL;
+            valueBytes += (in.getInt() & 0xFFFFFFFFL) * 2;
+            keyBytes += in.getInt() & 0xFFFFFFFFL;
+            sorted &= crc >= lastCrc;
+            lastCrc = crc;
+        }
+        int valuePosition = 4 + count * 12;
+        if (valuePosition + valueBytes + keyBytes > data.length) {
+            throw new IOException("The DAT file is truncated");
+        }
+        int keyPosition = (int) (valuePosition + valueBytes);
+        DATFile file = new DATFile(sorted);
+        for (int i = 0; i < count; i++) {
+            char[] value = new char[in.getInt(8 + i * 12)];
+            for (int k = 0; k < value.length; k++, valuePosition += 2) {
+                value[k] = in.getChar(valuePosition);
+            }
+            int keyLength = in.getInt(12 + i * 12);
+            String key = new String(data, keyPosition, keyLength, DATEntry.KEY_CHARSET);
+            keyPosition += keyLength;
+            file.entries.add(new DATEntry(key, new String(value)));
+        }
+        return file;
+    }
 
-        int indexToPut = -1;
-        for (int i = (indexTable.size() - 1); i >= 0; i--) {
-            long loopCRC32 = indexTable.get(i).crc32;
-            if (loopCRC32 < crc32.getValue()) {
-                indexToPut = i + 1;
-                break;
+    public byte[] getBytes() {
+        int size = 4;
+        for (DATEntry entry : entries) {
+            size += 12 + entry.value().length() * 2 + entry.key().length();
+        }
+        ByteBuffer out = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
+        out.putInt(entries.size());
+        for (DATEntry entry : entries) {
+            out.putInt((int) entry.crc32());
+            out.putInt(entry.value().length());
+            out.putInt(entry.key().length());
+        }
+        for (DATEntry entry : entries) {
+            for (int i = 0; i < entry.value().length(); i++) {
+                out.putChar(entry.value().charAt(i));
             }
         }
-
-        if (indexToPut > -1) {
-            indexTable.add(indexToPut, indexRecord);
-            keyTable.add(indexToPut, keyRecord);
-            valueTable.add(indexToPut, valueRecord);
-
-            changed = true;
-
-            return keyTable.indexOf(keyRecord);
+        for (DATEntry entry : entries) {
+            out.put(entry.key().getBytes(DATEntry.KEY_CHARSET));
         }
+        return out.array();
+    }
 
+    /**
+     * An independent copy, e.g. for editing.
+     */
+    public DATFile copy() {
+        DATFile copy = new DATFile(sorted);
+        copy.entries.addAll(entries);
+        copy.language = language;
+        copy.changed = changed;
+        return copy;
+    }
+
+    /**
+     * Whether a key can be stored: not empty and ASCII without control characters.
+     */
+    public static boolean isValidKey(String key) {
+        return !key.isEmpty() && key.chars().allMatch(c -> c > 0x20 && c < 0x7F);
+    }
+
+    /**
+     * Adds an entry: at the position given by its checksum, or at the end of an unsorted file.
+     *
+     * @return the index of the new entry
+     */
+    public synchronized int addEntry(String key, String value) {
+        DATEntry entry = new DATEntry(key, value);
+        int index = entries.size();
+        if (sorted) {
+            index = 0;
+            int end = entries.size();
+            long crc = entry.crc32();
+            while (index < end) {
+                int middle = (index + end) >>> 1;
+                if (entries.get(middle).crc32() <= crc) {
+                    index = middle + 1;
+                } else {
+                    end = middle;
+                }
+            }
+        }
+        entries.add(index, entry);
+        changed = true;
+        return index;
+    }
+
+    public synchronized void addEntry(int index, DATEntry entry) {
+        entries.add(index, entry);
+        changed = true;
+    }
+
+    public synchronized boolean removeEntry(String key) {
+        int index = indexOf(key);
+        if (index == -1) {
+            return false;
+        }
+        removeEntry(index);
+        return true;
+    }
+
+    public synchronized DATEntry removeEntry(int index) {
+        changed = true;
+        return entries.remove(index);
+    }
+
+    /**
+     * Replaces the text of the first entry with the key.
+     */
+    public synchronized void editValue(String key, String value) {
+        int index = indexOf(key);
+        if (index != -1) {
+            editValue(index, value);
+        }
+    }
+
+    public synchronized void editValue(int index, String value) {
+        DATEntry entry = entries.get(index);
+        if (!entry.value().equals(value)) {
+            entries.set(index, new DATEntry(entry.key(), value));
+            changed = true;
+        }
+    }
+
+    public int indexOf(String key) {
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).key().equals(key)) {
+                return i;
+            }
+        }
         return -1;
     }
 
-    public boolean removeEntry(String key) {
-        int index = keyTable.indexOf(new DATKeyRecord(key));
-        if (index != -1) {
-            header.count--;
-
-            indexTable.remove(index);
-            keyTable.remove(index);
-            valueTable.remove(index);
-
-            changed = true;
-
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    @Override
-    public String toString() {
-        return "[DATFile: header=" + header + ", indexTable=" + indexTable + ", valueTable=" + valueTable + ", keyTable="
-                + keyTable + "]";
+    public String getKey(int index) {
+        return entries.get(index).key();
     }
 
     public String getValue(int index) {
-        if (valueTable != null) {
-            return valueTable.get(index).value;
-        } else {
-            return null;
-        }
+        return entries.get(index).value();
     }
 
-    public String getValue(String key) {
-        int index = keyTable.indexOf(new DATKeyRecord(key));
-        if (index != -1) {
-            return valueTable.get(index).value;
-        } else {
-            return null;
-        }
-    }
-
-    public void editValue(String key, String value) {
-        int index = keyTable.indexOf(new DATKeyRecord(key));
-        DATValueRecord vr = valueTable.get(index);
-        changed = !vr.value.equals(value) || changed;
-        vr.value = value;
-        DATIndexRecord ir = indexTable.get(index);
-        ir.valueLength = value.getBytes(vr.charset).length;
-    }
-
-    public String getKey(int index) {
-        if (keyTable != null) {
-            return keyTable.get(index).key;
-        } else {
-            return null;
-        }
+    /**
+     * The text of a key, null if there is none.
+     */
+    public @Nullable String getValue(String key) {
+        int index = indexOf(key);
+        return index == -1 ? null : entries.get(index).value();
     }
 
     public int getTextItemCount() {
-        if (header != null) {
-            return header.count;
-        } else {
-            return 0;
-        }
+        return entries.size();
     }
 
-    public DATHeader getHeader() {
-        return header;
+    /**
+     * Restores entries returned by {@link #getEntries()}, used for undo.
+     */
+    public synchronized void restore(List<DATEntry> entries) {
+        List<DATEntry> restored = new ArrayList<>(entries);
+        this.entries.clear();
+        this.entries.addAll(restored);
+        changed = true;
     }
 
-    public ArrayList<DATIndexRecord> getIndexTable() {
-        return indexTable;
+    public List<DATEntry> getEntries() {
+        return Collections.unmodifiableList(entries);
     }
 
-    public ArrayList<DATValueRecord> getValueTable() {
-        return valueTable;
+    /**
+     * A read-only view of all keys.
+     */
+    public List<DATKeyRecord> getKeyTable() {
+        return new AbstractList<>() {
+            @Override
+            public DATKeyRecord get(int index) {
+                return new DATKeyRecord(entries.get(index).key());
+            }
+
+            @Override
+            public int size() {
+                return entries.size();
+            }
+        };
     }
 
-    public ArrayList<DATKeyRecord> getKeyTable() {
-        return keyTable;
+    public boolean isSorted() {
+        return sorted;
+    }
+
+    public String getLanguage() {
+        return language;
     }
 
     public void setLanguage(String language) {
         this.language = language;
-    }
-
-    public String checkIntegrity() {
-        String error = "";
-
-        // Check Header
-        int count = header.count;
-        if (count != indexTable.size()) {
-            error = "The count is unequal to the entry size: " + count + "!=" + indexTable.size();
-            return error;
-        }
-
-        // Check Entries
-        for (int i = 0; i < count; i++) {
-            DATIndexRecord ir = indexTable.get(i);
-            DATValueRecord vr = valueTable.get(i);
-            DATKeyRecord kr = keyTable.get(i);
-
-            int valLength = vr.value.getBytes(vr.charset).length;
-            int keyLength = kr.key.getBytes(kr.charset).length;
-
-            if (valLength != ir.valueLength) {
-                error = "Lang: " + language + ", The Value length does not equal the length inside the index table: Index: " + i + " Key: " + kr.key + " Exp: " + ir.valueLength + " Act: " + valLength;
-                return error;
-            }
-
-            if (keyLength != ir.keyLength) {
-                error = "Lang: " + language + ", The Key length does not equal the length inside the index table: Index: " + i + " Key: " + kr.key + " Exp: " + ir.keyLength + " Act: " + keyLength;
-                return error;
-            }
-        }
-
-        return error;
-    }
-
-    public byte[] getBytes() {
-        byte[] bytes = new byte[0];
-
-        // Header
-        bytes = ArrayUtils.addAll(bytes, header.getBytes());
-        // Index Table
-        // recalculateIndexTable();
-        for (DATIndexRecord ir : indexTable) {
-            bytes = ArrayUtils.addAll(bytes, ir.getBytes());
-        }
-        // Value Table
-        for (DATValueRecord vr : valueTable) {
-            bytes = ArrayUtils.addAll(bytes, vr.getBytes());
-        }
-        // Key Table
-        for (DATKeyRecord kr : keyTable) {
-            bytes = ArrayUtils.addAll(bytes, kr.getBytes());
-        }
-
-        return bytes;
     }
 
     public boolean isChanged() {
@@ -209,5 +255,10 @@ public class DATFile {
 
     public void setChanged(boolean changed) {
         this.changed = changed;
+    }
+
+    @Override
+    public String toString() {
+        return "[DATFile: language=%s, entries=%d, sorted=%s]".formatted(language, entries.size(), sorted);
     }
 }

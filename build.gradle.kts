@@ -11,10 +11,10 @@ plugins {
 }
 
 group = "org.rawedit"
-version = "2.0"
+version = "2.1"
 description = "A modding IDE for Star Wars: Empire at War. All editors in one programm with additional features."
 project.extra["author"] = "MeisterReporter"
-project.extra["release"] = "2026.3"
+project.extra["release"] = "2026.4"
 
 repositories {
     mavenCentral()
@@ -53,6 +53,13 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
+}
+
+// The version is only kept in this file; the program reads it from here (see Globals)
+tasks.processResources {
+    val values = mapOf("version" to project.version.toString(), "release" to project.extra["release"].toString())
+    inputs.properties(values)
+    filesMatching("org/rawedit/unitseditor/version.properties") { expand(values) }
 }
 
 tasks.withType<JavaCompile> {
@@ -101,6 +108,7 @@ dependencies {
 
     // Markdown Support: Commonmark
     implementation("org.commonmark:commonmark:0.27.0")
+    implementation("org.commonmark:commonmark-ext-gfm-tables:0.27.0")
 
     // Parser
     implementation("org.antlr:antlr4-runtime:4.13.2")
@@ -141,6 +149,9 @@ dependencies {
     implementation("com.techsenger.jeditermfx:jeditermfx-ui:1.1.0")
     implementation("org.jetbrains.pty4j:pty4j:0.12.25")
 
+    // MP3 decoder in pure Java (LGPL)
+    implementation("javazoom:jlayer:1.0.1")
+
     // AI
     implementation("ai.djl:api:0.31.1")
     implementation("ai.djl.huggingface:tokenizers:0.31.0")
@@ -150,10 +161,27 @@ dependencies {
     // Test
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.1")
+}
+
+// The guide for people is also what the agents read
+tasks.processResources {
+    from("docs/eaw-advanced-modding.md") { into("org/rawedit/unitseditor/docs") }
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    testLogging {
+        events("failed", "skipped")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    // The round trip tests hold several copies of large files
+    maxHeapSize = "4g"
+    // The tests read thousands of files, one class does not depend on another
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 4).coerceIn(1, 4)
+    // Tests never touch the settings of the user and never use the speakers
+    systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
+    systemProperty("unitseditor.audio.silent", "true")
 }
 
 // -----------------------------------------------------------------------
@@ -174,6 +202,10 @@ tasks.withType<Test> {
 // need to run the build on each target OS (locally or via separate CI
 // runners for Windows and Linux).
 runtime {
+    // jlink and jpackage come from the JDK that compiles the program. The Java that runs Gradle may be a plain JRE.
+    val jdk = javaToolchains.compilerFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
+    javaHome.set(jdk)
+
     options.set(
         listOf(
             "--strip-debug",
@@ -198,6 +230,7 @@ runtime {
             "java.datatransfer",
             "java.desktop",
             "java.instrument",
+            "jdk.httpserver",
             "java.logging",
             "java.management",
             "java.naming",
@@ -300,6 +333,7 @@ runtime {
     // (.exe installer/app-image on Windows, .deb/AppImage-able dir on Linux)
     // around the runtime image created above.
     jpackage {
+        jpackageHome = jdk
         imageName = "Units Editor IDE %s".format(project.extra["release"].toString())
         appVersion = jpackageAppVersion
         imageOptions = iconOptions
@@ -316,4 +350,11 @@ tasks.named("runtimeZip") {
     // Bundles the generated runtime image into a single distributable .zip
     // under build/image-<platform>.zip
     dependsOn("jar")
+}
+
+// Classpath of the tests for tools/ui-probe.sh
+tasks.register("writeTestClasspath") {
+    val classpath = sourceSets.test.get().runtimeClasspath
+    val output = layout.buildDirectory.file("test-classpath.txt")
+    doLast { output.get().asFile.writeText(classpath.asPath) }
 }

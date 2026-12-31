@@ -1,11 +1,15 @@
 package org.rawedit.unitseditor.launcher;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.vfs.GameLocator;
 import org.rawedit.unitseditor.util.StringUtil;
 
+import java.io.File;
 import java.io.*;
 import java.nio.file.*;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Optional;
 
 /**
@@ -17,7 +21,7 @@ public class SteamGameLauncher {
     private static final Logger log = Logger.getClientInstance();
 
     private static final String STEAM_APP_ID = "32470";
-    private static final String MOD_LAUNCH_OPTIONS = "MODPATH=%s";
+    private static final Pattern VDF_PAIR = Pattern.compile("\"[^\"]*\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"");
 
     private static final long STEAM_STOP_TIMEOUT_MS = 15_000;
     private static final long STEAM_START_TIMEOUT_MS = 30_000;
@@ -32,6 +36,7 @@ public class SteamGameLauncher {
     private boolean launchOptionsModified = false;
 
     private String modPath;
+    private List<String> baseMods = List.of();
     private Callback callback;
     private ProcessHandle gameHandle;
 
@@ -76,32 +81,24 @@ public class SteamGameLauncher {
     // -------------------------------------------------------------------------
 
     /**
-     * Stops the running Steam process. On Windows, Steam is terminated via taskkill; on Linux via pkill or flatpak.
-     *
-     * @throws GameLaunchException if the process cannot be terminated
+     * Asks Steam to quit, as its own menu does: it writes its settings when it quits and would otherwise lose them or
+     * overwrite the changed launch options.
      */
     private void stopSteam() throws GameLaunchException {
-        // TODO: Maybe warn the user before stopping Steam (e.g. downloads will be interrupted)
+        if (!isSteamProcessRunning()) return;
+        if (callback != null && !callback.confirmSteamRestart()) {
+            throw new GameLaunchException("Steam has to restart to start the mod, but this was declined.");
+        }
         log.message("[SteamGameLauncher] Stopping Steam...");
         try {
-            String os = getOS();
-            ProcessBuilder pb;
-            if (os.equals("windows")) {
-                pb = new ProcessBuilder("taskkill", "/F", "/IM", "steam.exe");
-            } else {
-                if (isFlatpakSteamInstalled()) {
-                    pb = new ProcessBuilder("flatpak", "kill", "com.valvesoftware.Steam");
-                } else {
-                    pb = new ProcessBuilder("pkill", "-f", "steam");
-                }
-            }
-            pb.redirectErrorStream(true).start().waitFor();
-
+            createSteamCommand("-shutdown").start();
             waitForSteamStop();
             log.message("[SteamGameLauncher] Steam stopped.");
-        } catch (IOException | InterruptedException e) {
-            Thread.currentThread().interrupt();
+        } catch (IOException e) {
             throw new GameLaunchException("Failed to stop Steam: " + e.getMessage(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new GameLaunchException("Interrupted while Steam was stopping.", e);
         }
     }
 
@@ -340,7 +337,7 @@ public class SteamGameLauncher {
     private void pollProtonLog(ProcessHandle reaperHandle)
             throws InterruptedException, IOException {
         String home = System.getProperty("user.home");
-        Path protonLog = isFlatpakSteamInstalled() ?
+        Path protonLog = isFlatpakSteam() ?
                 Path.of(home, ".var", "app", "com.valvesoftware.Steam", "steam-" + STEAM_APP_ID + ".log")
                 : Path.of(System.getProperty("user.home"), "steam-" + STEAM_APP_ID + ".log");
         log.message("Looking for Log at: " + protonLog);
@@ -500,12 +497,12 @@ public class SteamGameLauncher {
             List<String> lines = Files.readAllLines(vdfPath);
             originalLaunchOptions = extractLaunchOptions(lines);
             log.debug("Original: %s <-> Wanted: %s"
-                    .formatted(originalLaunchOptions, MOD_LAUNCH_OPTIONS.formatted(modPath)));
+                    .formatted(originalLaunchOptions, launchOptions()));
             // Only change launch options if they differ
-            if (originalLaunchOptions == null || !originalLaunchOptions.equals(MOD_LAUNCH_OPTIONS.formatted(modPath))
-                    || !isSteamProtonLogEnabled()) {
+            if (originalLaunchOptions == null || !originalLaunchOptions.equals(launchOptions())
+                    || (getOS().equals("linux") && isSteamProcessRunning() && !isSteamProtonLogEnabled())) {
                 stopSteam();
-                List<String> modified = setLaunchOptions(lines, MOD_LAUNCH_OPTIONS.formatted(modPath));
+                List<String> modified = setLaunchOptions(lines, launchOptions());
                 Files.write(vdfPath, modified);
                 launchOptionsModified = true;
                 return true;
@@ -642,7 +639,7 @@ public class SteamGameLauncher {
      *
      * @return the modified list of lines
      */
-    private List<String> setLaunchOptions(List<String> lines, String newOptions) {
+    private List<String> setLaunchOptions(List<String> lines, String newOptions) throws GameLaunchException {
         List<String> keyPath = List.of(
                 "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", STEAM_APP_ID
         );
@@ -651,8 +648,9 @@ public class SteamGameLauncher {
 
         int blockStart = findVdfBlock(result, keyPath);
         if (blockStart < 0) {
-            return result;
+            throw new GameLaunchException("Steam has no settings for the game yet. Start it from Steam once.");
         }
+        newOptions = newOptions.replace("\\", "\\\\").replace("\"", "\\\"");
 
         int depth = 0;
         int lastOpenBrace = blockStart;
@@ -690,88 +688,39 @@ public class SteamGameLauncher {
     // -------------------------------------------------------------------------
 
     /**
-     * Resolves the path to localconfig.vdf within the detected Steam installation. The file is located at
-     * {@code <steam>/userdata/<userId>/config/localconfig.vdf}. If multiple user IDs are found, the first one is used.
-     *
-     * @return the resolved path to localconfig.vdf
-     *
-     * @throws GameLaunchException if the file cannot be found
+     * The settings file of the Steam user who was logged in last.
      */
     private Path resolveLocalConfigPath() throws GameLaunchException {
         Path userdata = steamInstallPath.resolve("userdata");
-
-        if (!Files.isDirectory(userdata)) {
-            throw new GameLaunchException("Steam userdata directory not found at: " + userdata);
-        }
-
-        try (var stream = Files.newDirectoryStream(userdata)) {
-            for (Path userDir : stream) {
-                Path vdf = userDir.resolve("config").resolve("localconfig.vdf");
-                if (Files.exists(vdf)) {
-                    return vdf;
+        Path newest = null;
+        try (var users = Files.newDirectoryStream(userdata)) {
+            for (Path user : users) {
+                Path vdf = user.resolve("config").resolve("localconfig.vdf");
+                if (!Files.exists(vdf)) continue;
+                if (newest == null || Files.getLastModifiedTime(vdf).compareTo(Files.getLastModifiedTime(newest)) > 0) {
+                    newest = vdf;
                 }
             }
         } catch (IOException e) {
             throw new GameLaunchException("Failed to scan Steam userdata directory: " + e.getMessage(), e);
         }
-
-        throw new GameLaunchException("localconfig.vdf not found in Steam userdata directory.");
+        if (newest == null) throw new GameLaunchException("localconfig.vdf not found below " + userdata);
+        return newest;
     }
 
-    /**
-     * Detects the Steam installation directory based on the current operating system. Checks all known default
-     * locations and Flatpak paths.
-     *
-     * @return the resolved Steam installation path
-     *
-     * @throws GameLaunchException if no valid Steam installation can be found
-     */
     private Path detectSteamInstallPath() throws GameLaunchException {
-        String os = getOS();
-        String home = System.getProperty("user.home");
-
-        List<Path> candidates;
-
-        if (os.equals("windows")) {
-            candidates = List.of(
-                    Path.of("C:\\Program Files (x86)\\Steam"),
-                    Path.of("C:\\Program Files\\Steam")
-            );
-        } else {
-            candidates = List.of(
-                    Path.of(home, ".steam", "steam"),
-                    Path.of(home, ".local", "share", "Steam"),
-                    // Flatpak Steam stores its data under a sandboxed home directory
-                    Path.of(home, ".var", "app", "com.valvesoftware.Steam", "data", "Steam")
-            );
+        for (File candidate : GameLocator.steamFolders()) {
+            if (new File(candidate, "userdata").isDirectory()) return candidate.toPath();
         }
-
-        for (Path candidate : candidates) {
-            if (Files.isDirectory(candidate)) {
-                return candidate;
-            }
-        }
-
-        throw new GameLaunchException(
-                "Steam installation directory not found. Searched: " + candidates
-        );
+        throw new GameLaunchException("Steam was not found. Searched: " + GameLocator.steamFolders());
     }
 
     /**
-     * Extracts the value from a VDF key-value line of the format {@code "Key"  "Value"}.
-     *
-     * @param line a single trimmed VDF line
-     *
-     * @return the extracted value string, or null if the format is unexpected
+     * The value of a line {@code "key" "value"}, without its escapes.
      */
-    private String extractVdfValue(String line) {
-        int secondQuote = line.indexOf('"', 1);
-        if (secondQuote < 0) return null;
-        int thirdQuote = line.indexOf('"', secondQuote + 1);
-        if (thirdQuote < 0) return null;
-        int fourthQuote = line.indexOf('"', thirdQuote + 1);
-        if (fourthQuote < 0) return null;
-        return line.substring(thirdQuote + 1, fourthQuote);
+    private static String extractVdfValue(String line) {
+        Matcher matcher = VDF_PAIR.matcher(line);
+        return matcher.find() ? matcher.group(1).replaceAll("\\\\(.)", "$1") : null;
     }
 
     // -------------------------------------------------------------------------
@@ -791,46 +740,12 @@ public class SteamGameLauncher {
     }
 
     /**
-     * Checks whether Flatpak is available in PATH and Steam is installed as a Flatpak package.
-     *
-     * @return true if Flatpak is available and Steam is installed via Flatpak
+     * Whether the Steam found is the Flatpak one, which is started differently and keeps its own home folder.
      */
-    private boolean isFlatpakSteamInstalled() {
-        if (!isCommandAvailable("flatpak")) {
-            return false;
-        }
-        try {
-            Process process = new ProcessBuilder("flatpak", "list", "--app", "--columns=application")
-                    .redirectErrorStream(true)
-                    .start();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-                return reader.lines()
-                        .anyMatch(line -> line.trim().equals("com.valvesoftware.Steam"));
-            }
-        } catch (IOException e) {
-            return false;
-        }
+    private boolean isFlatpakSteam() {
+        return steamInstallPath.toString().contains("com.valvesoftware.Steam");
     }
 
-    /**
-     * Checks whether a given command is available in the system PATH via {@code which}.
-     *
-     * @param command the command name to check
-     *
-     * @return true if the command was found
-     */
-    private boolean isCommandAvailable(String command) {
-        try {
-            Process process = new ProcessBuilder("which", command)
-                    .redirectErrorStream(true)
-                    .start();
-            return process.waitFor() == 0;
-        } catch (IOException | InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-    }
 
     private ProcessBuilder createSteamCommand(String command) {
         ProcessBuilder pb;
@@ -839,7 +754,7 @@ public class SteamGameLauncher {
             Path steamExe = steamInstallPath.resolve("steam.exe");
             pb = new ProcessBuilder(steamExe.toString(), command);
         } else {
-            if (isFlatpakSteamInstalled()) {
+            if (isFlatpakSteam()) {
                 pb = new ProcessBuilder("flatpak", "run", "--env=PROTON_LOG=1", "com.valvesoftware.Steam", command);
             } else {
                 pb = new ProcessBuilder("steam", command);
@@ -855,6 +770,29 @@ public class SteamGameLauncher {
 
     public void setModPath(String modPath) {
         this.modPath = modPath;
+    }
+
+    /**
+     * Further mods below the started one, highest priority first, as arguments of the game.
+     */
+    public void setBaseMods(List<String> arguments) {
+        this.baseMods = List.copyOf(arguments);
+    }
+
+    /**
+     * The argument with which the game loads a mod: a Workshop item by its number, any other by its path.
+     */
+    public static String modArgument(File mod, String modPath) {
+        String folder = mod.getAbsoluteFile().toPath().toString().replace('\\', '/');
+        if (folder.matches(".*/workshop/content/" + STEAM_APP_ID + "/\\d+")) return "STEAMMOD=" + mod.getName();
+        return "MODPATH=" + (modPath.contains(" ") ? "\"" + modPath + "\"" : modPath);
+    }
+
+    private String launchOptions() {
+        List<String> options = new java.util.ArrayList<>();
+        options.add(modPath.contains("=") ? modPath : "MODPATH=" + modPath);
+        options.addAll(baseMods);
+        return String.join(" ", options);
     }
 
     // ───────────
@@ -877,5 +815,10 @@ public class SteamGameLauncher {
 
     public interface Callback {
         void onGameStarted();
+
+        /** Steam reads its launch options only when it starts, so it has to be restarted for another mod. */
+        default boolean confirmSteamRestart() {
+            return true;
+        }
     }
 }

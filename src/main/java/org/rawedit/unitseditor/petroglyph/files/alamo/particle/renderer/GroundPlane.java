@@ -127,17 +127,12 @@ public class GroundPlane {
      * Renders the ground plane.
      */
     public void render(Camera camera, int width, int height) {
-        Matrix4f projection = new Matrix4f().perspective(
-                (float) Math.toRadians(45.0f),
-                (float) width / height,
-                0.1f,
-                10000.0f
-        );
-
+        Matrix4f projection = camera.getProjection(width, height, false);
         Matrix4f view = camera.getViewMatrix();
         Matrix4f model = new Matrix4f().identity();
 
         glDisable(GL_BLEND);
+        glDisable(GL_CULL_FACE);
         glEnable(GL_DEPTH_TEST);
         glDepthMask(true);
 
@@ -150,6 +145,7 @@ public class GroundPlane {
         glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
         glBindVertexArray(0);
 
+        glEnable(GL_CULL_FACE);
         shader.unbind();
     }
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
   <!-- Diagonal line connecting the two control point centers -->
   <line x1="2" y1="12" x2="14" y2="4"
-        stroke="#800000" stroke-width="1.5" stroke-linecap="round"/>
+        stroke="#e3e3e3" stroke-width="1.5" stroke-linecap="round"/>
 
   <!-- Control point: bottom-left -->
   <rect x="0.75" y="10.75" width="2.5" height="2.5" rx="0.5" ry="0.5"

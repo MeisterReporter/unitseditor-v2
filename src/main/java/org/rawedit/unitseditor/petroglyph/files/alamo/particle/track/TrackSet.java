@@ -1,5 +1,7 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.particle.track;
 
+import java.util.List;
+
 /**
  * Container for the seven particle animation tracks. Chunk ID: 0x00000001
  */
@@ -18,9 +20,16 @@ public class TrackSet {
         this.green = new ColorTrack();
         this.blue = new ColorTrack();
         this.alpha = new ColorTrack();
-        this.scale = new FloatTrack();
-        this.textureIndex = new FloatTrack();
+        this.scale = new FloatTrack(20.0f, 20.0f, InterpolationType.LINEAR);
+        this.textureIndex = new FloatTrack(0.0f, 0.0f, InterpolationType.STEP);
         this.rotationSpeed = new FloatTrack();
+    }
+
+    /**
+     * All tracks in file order: red, green, blue, alpha, scale, texture index and rotation speed.
+     */
+    public List<Track<?>> all() {
+        return List.of(red, green, blue, alpha, scale, textureIndex, rotationSpeed);
     }
 
     public ColorTrack getRed() {

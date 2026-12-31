@@ -1,8 +1,12 @@
 package org.rawedit.unitseditor.data;
 
+import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.util.file.FileUtil;
+
 import java.io.File;
 import java.io.IOException;
-import java.util.regex.Pattern;
+import java.nio.file.Files;
+import java.util.Locale;
 
 public record Project(String path, String name, GameType gameType) {
 
@@ -12,7 +16,7 @@ public record Project(String path, String name, GameType gameType) {
      * @return The Data folder with all relevant mod files.
      */
     public File data() {
-        File data = new File(path, "Data");
+        File data = FileUtil.findSubFile(new File(path), "Data");
         if (!data.exists()) data.mkdirs();
         return data;
     }
@@ -26,50 +30,45 @@ public record Project(String path, String name, GameType gameType) {
         return data().getAbsolutePath();
     }
 
+    /**
+     * The path the game knows the mod by: relative to the game if the mod lies in its Mods folder, else the full path.
+     */
     public String modPath() {
-        String path = path();
-        if (path.toLowerCase().contains("mods")) {
-            String[] parts = path.split("(Mods|mods)");
-            if (parts.length > 1) {
-                String firstPart = null;
-                if (path.contains("Mods")) firstPart = "Mods";
-                if (path.contains("mods")) firstPart = "mods";
-                if (firstPart != null) return firstPart + parts[1];
-            }
+        File folder = new File(path).getAbsoluteFile();
+        File parent = folder.getParentFile();
+        if (parent != null && parent.getName().equalsIgnoreCase("Mods")) {
+            return parent.getName() + "/" + folder.getName();
         }
         return path;
     }
 
     public static Project fromPath(String path) {
-        String[] parts = path.split(Pattern.quote(File.separator));
-        String name = parts[parts.length - 1];
-        // Determine game type
+        String name = new File(path).getName();
+        // The game type is marked by an empty file in the settings folder
         File configFolder = new File(path, ".ue");
-        File eaw = new File(configFolder, ".eaw");
-        File foc = new File(configFolder, ".foc");
-        GameType gameType = GameType.EaW;
-        boolean unknown = false;
-        if (configFolder.exists()) {
-            boolean isEaW = eaw.exists();
-            boolean isFoC = foc.exists();
-            gameType = isFoC ? GameType.FoC : GameType.EaW;
-            if ((isEaW && isFoC) || (!isEaW && !isFoC)) {
-                unknown = true;
-            }
-        } else {
-            unknown = true;
-        }
-        // If unknown, create config folder and default to EaW
-        if (unknown) {
-            configFolder.mkdirs();
-            if (eaw.exists()) eaw.delete();
-            if (foc.exists()) foc.delete();
-            try {
-                new File(configFolder, ".eaw").createNewFile();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+        boolean isEaW = new File(configFolder, ".eaw").exists();
+        boolean isFoC = new File(configFolder, ".foc").exists();
+        GameType gameType = isFoC ? GameType.FoC : GameType.EaW;
+        if (isEaW == isFoC) {
+            // Almost all mods are for the expansion, those for the base game lie in its folder
+            gameType = path.toLowerCase(Locale.ROOT).contains("gamedata") ? GameType.EaW : GameType.FoC;
+            mark(path, gameType);
         }
         return new Project(path, name, gameType);
+    }
+
+    /** Remembers which edition of the game a mod is for. */
+    public static void mark(String path, GameType type) {
+        File configFolder = new File(path, ".ue");
+        try {
+            Files.createDirectories(configFolder.toPath());
+            File marker = new File(configFolder, type == GameType.FoC ? ".foc" : ".eaw");
+            File other = new File(configFolder, type == GameType.FoC ? ".eaw" : ".foc");
+            Files.deleteIfExists(other.toPath());
+            if (!marker.exists()) Files.createFile(marker.toPath());
+        } catch (IOException e) {
+            // A mod in a read-only folder can still be viewed
+            Logger.getClientInstance().warning("Cannot write to " + configFolder + ": " + e.getMessage());
+        }
     }
 }

@@ -1,5 +1,6 @@
 package org.rawedit.javafx.window;
 
+import javafx.animation.AnimationTimer;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -231,13 +232,34 @@ public class WindowBuilder {
 
         if (callback != null) callback.setSceneAndStage(controller, scene, stage);
 
+        // Setting up the content takes a moment and needs a window that is shown already. Keep it invisible until the
+        // first complete picture is there, otherwise an empty black area appears first.
+        stage.setOpacity(0);
         stage.show();
-        // Notify the window was opened
-        if (controller instanceof BaseWindow window) {
-            window.windowOpened();
+        try {
+            // Notify the window was opened
+            if (controller instanceof BaseWindow window) {
+                window.windowOpened();
+            }
+        } finally {
+            revealWhenDrawn(stage);
         }
 
         return controller;
+    }
+
+    private static void revealWhenDrawn(Stage stage) {
+        new AnimationTimer() {
+            private int frames;
+
+            @Override
+            public void handle(long now) {
+                // The first pulse lays the content out, the second one has drawn it
+                if (++frames < 3) return;
+                stop();
+                stage.setOpacity(1);
+            }
+        }.start();
     }
 
     public static Pair<Scene, Stage> empty(Parent p, int minWidth, int minHeight) {

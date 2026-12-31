@@ -13,6 +13,8 @@ public class ProgramSettings extends Settings {
     public static final String KEY_RECENT_PROJECTS = "recentProjects";
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_EXECUTABLE_PATH = "executablePath";
+    /** The program of EAW Advanced or its folder, {@code null} to look for it. */
+    public static final String KEY_EAW_ADVANCED_PATH = "eawAdvancedPath";
     public static final String KEY_GAME_VENDOR = "gameVendor";
     public static final String KEY_EXTERNAL_TOOLS = "externalTools";
     public static final String KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR = "particleEditor";
@@ -27,6 +29,12 @@ public class ProgramSettings extends Settings {
     public static final String KEY_AI_MODEL = "aiModel";
     public static final String KEY_AI_MODEL_VARIANT = "aiModelVariant";
     public static final String KEY_AI_MAX_TOOL_CALLS = "aiMaxToolCalls";
+    public static final String KEY_AI_CONTEXT_SIZE = "aiContextSize";
+    /** Whether the Copilot asks before every change in an editor. Before writing to disk it always asks. */
+    public static final String KEY_AI_APPROVE_EDITS = "aiApproveEdits";
+    /** Whether external agents may connect to the editor. */
+    public static final String KEY_AGENT_SERVER = "agentServer";
+    public static final String KEY_AGENT_SERVER_PORT = "agentServerPort";
     public static final String KEY_STARTUP_COMPLETE = "startupComplete";
 
     public ProgramSettings() {
@@ -40,6 +48,7 @@ public class ProgramSettings extends Settings {
         properties.put(KEY_RECENT_PROJECTS, new ArrayList<String>());
         // Executable
         properties.put(KEY_EXECUTABLE_PATH, null);
+        properties.put(KEY_EAW_ADVANCED_PATH, null);
         properties.put(KEY_GAME_VENDOR, 0);
         // General Settings
         properties.put(KEY_LANGUAGE, Language.DEFAULT.name());
@@ -58,7 +67,11 @@ public class ProgramSettings extends Settings {
         properties.put(KEY_AI_API_KEY, "");
         properties.put(KEY_AI_MODEL, LargeLanguageModels.GEMINI.toString());
         properties.put(KEY_AI_MODEL_VARIANT, LargeLanguageModels.GEMINI.getSubModels().getFirst());
-        properties.put(KEY_AI_MAX_TOOL_CALLS, 10);
+        properties.put(KEY_AI_MAX_TOOL_CALLS, 12);
+        properties.put(KEY_AI_CONTEXT_SIZE, 16384);
+        properties.put(KEY_AI_APPROVE_EDITS, false);
+        properties.put(KEY_AGENT_SERVER, false);
+        properties.put(KEY_AGENT_SERVER_PORT, 7432);
         // Completed Startup
         properties.put(KEY_STARTUP_COMPLETE, false);
     }

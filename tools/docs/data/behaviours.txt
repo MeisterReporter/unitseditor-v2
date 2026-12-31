@@ -1,0 +1,123 @@
+# Behaviours for Behavior, SpaceBehavior, LandBehavior, GalacticBehavior and DeployedBehavior.
+# NAME | where it acts | certainty | description. "ignored" as place: the game does not know the name.
+ABILITY_COUNTDOWN | space, land | observed | Runs the recharge and duration timers of the object's abilities. Without it no ability of the unit ever recharges.
+AFFECTED_BY_SHIELD | land | inferred | The object is protected by base shields.
+AMBIENT_SFX | space, land | observed | Plays the ambient chatter of a moving unit.
+ASTEROID_FIELD_DAMAGE | space | observed | The ship takes damage in asteroid fields.
+AVOID_DANGER | any | observed | The unit evades the strongest enemy near it.
+BARRAGE | space | observed | Needed for the ability BARRAGE.
+BASE_SHIELD | land | inferred | The structure creates a base shield that absorbs damage.
+BIKE_LOCOMOTOR | land | inferred | Movement of speeder bikes.
+BOARDABLE | land | unknown | Effect not known.
+BOMB | space, land | observed | A bomb that explodes after a time.
+BURNING | any | observed | Burn damage. The game adds it itself while an object burns.
+BUZZ_DROIDS | space | observed | A cloud of buzz droids that follows and damages fighters.
+CAPTURE_POINT | space, land | observed | The object can be captured by units near it.
+CASH_POINT | land | inferred | A structure that brings credits.
+CONFUSE | land | observed | Without effect when written in XML; the ability adds it while a unit is confused.
+CORRUPT_SYSTEMS | space | observed | The game adds it while the ability of that name acts on a ship.
+DAMAGE_TRACKING | space, land | observed | Records who damaged the object; the AI's rating of threats needs it.
+DEATH | any | observed | The dying sequence. The game adds it itself.
+DEBRIS | space | observed | Drifts, spins and disappears after a time.
+DEMOLITION | land | inferred | Places demolition charges.
+DEPLOY_TROOPERS | land | inferred | Unloads the infantry inside.
+DISABLE_FORCE_ABILITIES | land | inferred | Suppresses Force abilities near it.
+DUMMY_DESTROY_AFTER_BOMBING_RUN | land | inferred | Marks an object that is used up by a bombing run.
+DUMMY_DESTROY_AFTER_PLANETARY_BOMBARD | galaxy, land | inferred | Marks an object that is used up by a planetary bombardment.
+DUMMY_DESTROY_AFTER_SPECIAL_WEAPON_FIRED | space | observed | The object is used up by a shot of the special weapon.
+DUMMY_GROUND_BASE | galaxy, land | inferred | Marks a ground base.
+DUMMY_GROUND_COMPANY | galaxy, land | inferred | Marks a ground company.
+DUMMY_GROUND_STRUCTURE | land | inferred | Marks a ground structure.
+DUMMY_LAND_BASE_LEVEL_COMPONENT | land | inferred | The structure counts for the level of the ground base.
+DUMMY_ORBITAL_STRUCTURE | space, galaxy | observed | Marks a structure in orbit.
+DUMMY_SPACE_FIGHTER_SQUADRON | galaxy | inferred | Marks a fighter squadron.
+DUMMY_SPECIAL_WEAPON_SOURCE | space | observed | The place from which a planet's special weapon fires.
+DUMMY_STARSHIP | galaxy | inferred | Marks a starship.
+DUMMY_STAR_BASE | space, galaxy | observed | Marks a space station: used for the victory condition, the station level, announcements and Get_Space_Station of Lua.
+DUMMY_TACTICAL_SUPER_WEAPON_TARGET | space | observed | The target of the Death Star.
+DUMMY_TOOLTIP | any | observed | Shows a tooltip for an object that cannot be selected.
+DUMMY_UPGRADE | any | observed | Marks an upgrade.
+DYNAMIC_TRANSFORM | any | observed | Lets the game change scale and colour of the object smoothly.
+EARTHQUAKE_TARGET | land | inferred | The object is affected by earthquakes.
+EXPLOSION | land | observed | Practically without effect.
+FIGHTER_LOCOMOTOR | space | observed | Flight of fighters and bombers.
+FLEET | galaxy | inferred | A fleet on the galactic map.
+FLEET_LOCOMOTOR | galaxy | inferred | Movement of a fleet on the galactic map.
+FLYING_LOCOMOTOR | land | inferred | Movement of flying ground units.
+GARRISON_HOVER | land | inferred | A hovering vehicle units can enter.
+GARRISON_STRUCTURE | land | inferred | A structure units can enter.
+GARRISON_UNIT | land | inferred | A unit that can enter others. Without effect in space.
+GARRISON_VEHICLE | land | inferred | A vehicle units can enter.
+GRAVITY_CONTROL_FIELD | land | inferred | Field that affects hovering vehicles.
+GUARD_SPAWN_HOUSE | land | inferred | Indigenous units guard the house they come from.
+HARASS | land | inferred | Belongs to the ability HARASS.
+HIDE_WHEN_FOGGED | space, land | observed | The object is not drawn under the fog of war.
+HINT | any | observed | Carries the hint set in the map editor, found by Find_Hint of Lua.
+HOLSTER_WEAPON | land | inferred | The unit puts its weapon away.
+HUNT | space | observed | Needed for the ability HUNT.
+IDLE | any | observed | Plays idle and flinch animations.
+IMPOSING_PRESENCE | land | inferred | Affects the units around it.
+INDIGENOUS_UNIT | land | inferred | A unit of the planet's inhabitants.
+INFECTION | any | observed | The game adds it while an object is infected.
+INVULNERABLE | any | observed | The object takes no damage. Written in XML it is permanent.
+ION_STUN_EFFECT | space, land | observed | The object can be stunned by ion weapons.
+JETPACK_LOCOMOTOR | land | inferred | Movement of units with jet packs.
+LANDBOMBER_LOCOMOTOR | land | inferred | Flight of bombers over the battlefield.
+LANDING | land | inferred | The object lands.
+LAND_OBSTACLE | land | inferred | Ground units have to walk around the object.
+LAND_TEAM_CONTAINER_LOCOMOTOR | land | inferred | Movement of the container of an infantry team.
+LAND_TEAM_INFANTRY_LOCOMOTOR | land | inferred | Movement of a soldier in a team.
+LOBBING_SUPERWEAPON | land | inferred | A super weapon that fires in a high arc.
+LURE | space | observed | Needed for the ability LURE.
+MARKER | any | observed | A marker of the map editor. No further use seen.
+MULTIPLAYER_BEACON | space, land | observed | The beacon players set for their team.
+NEBULA | space | observed | A nebula disables the shields and abilities of the ship.
+PARTICLE | any | observed | A particle object with its lifetime.
+PLANET | galaxy | inferred | A planet of the galactic map.
+POWERED | space, land | observed | The unit has an energy pool, see Energy_Capacity and Energy_Refresh_Rate.
+PRODUCTION | galaxy | inferred | A planet can build.
+PROJECTILE | any | observed | The object is a projectile.
+PROXIMITY_MINE | land | observed | A mine that explodes when an enemy comes near.
+REINFORCEMENT_POINT | land | observed | Shows the zone in which reinforcements land.
+REVEAL | space, land | observed | Reveals the fog of war around the object. The range alone does nothing without it.
+SELECTABLE | any | observed | The player can select the object and give it orders.
+SELF_DESTRUCT | space, land | observed | Needed for the ability SELF_DESTRUCT.
+SHIELDED | space, land | observed | The object has shields. Shield_Points alone does nothing without it.
+SIMPLE_LOCOMOTOR | any | inferred | Simple movement on the ground. Does not fly in space battles.
+SIMPLE_SPACE_LOCOMOTOR | space | observed | Movement of ships.
+SKY_DOME | space, land | observed | Background of a map.
+SPACE_OBSTACLE | space, land | observed | Ships fly around the object, see Space_Obstacle_Radius.
+SPAWN_INDIGENOUS_UNITS | land | inferred | The house creates indigenous units.
+SPAWN_SQUADRON | space | observed | The object launches fighter squadrons.
+SPECIAL_WEAPON | space | observed | A special weapon that fires from the planet.
+SQUAD_LEADER | space | observed | The leader of a squadron. The game adds it itself.
+SQUASH | land | inferred | The vehicle can run over infantry.
+STARSHIP_COMBATANT | any | observed | The game adds it itself to armed units.
+STARSHIP_LOCOMOTOR | space | observed | Older movement in which ships follow a leader.
+STUNNABLE | land | inferred | The unit can be stunned.
+SURFACE_FX | land | inferred | Leaves footprints, dust or tracks according to SurfaceFX.xml.
+TACTICAL_BUILD_OBJECTS | space, land | observed | Structures can be built on the object during a battle.
+TACTICAL_SELL | space, land | observed | The structure can be sold during a battle.
+TACTICAL_SUPER_WEAPON | space | observed | The Death Star in a battle.
+TACTICAL_UNDER_CONSTRUCTION | space, land | observed | The structure is being built.
+TARGETING | space, land | observed | The object chooses a target of its own and passes it to its hard points.
+TEAM | space, land | observed | A squadron or company with members.
+TEAM_LOCOMOTOR | space, land | observed | Movement of a squadron or company as a whole.
+TEAM_TARGETING | land | observed | A company chooses targets for its members.
+TELEKINESIS_TARGET | land | observed | The object can be lifted with the Force. Without effect in space.
+TERRAIN_TEXTURE_MODIFICATION | land | inferred | Changes the texture of the ground around it.
+TRANSPORT | galaxy, land | inferred | Carries units.
+TRANSPORT_LANDING | galaxy, land | inferred | A transport that lands units.
+TREAD_SCROLL | land | inferred | Moves the texture of tank tracks.
+TURRET | space, land | observed | Turns the object's own turret bones.
+UNIT_AI | space, land | observed | The unit notices enemies and shoots back by itself.
+VEHICLE_THIEF | land | inferred | Can take over vehicles.
+WALK_LOCOMOTOR | land | inferred | Movement of walking and driving ground units.
+WALL | land | inferred | A wall.
+WEAPON | space, land | observed | The object fires its own Projectile_Types.
+WIND_DISTURBANCE | land | inferred | Moves plants and particles around it.
+ARMED | ignored | observed | The game does not know this name and ignores it.
+DUMMY_CANT_PATHFIND | ignored | observed | The game does not know this name and ignores it.
+INDIGENOUS_PASSIVE | ignored | observed | The game does not know this name and ignores it.
+ION_CANNON_SHOT | ignored | observed | The type of an ability. As a behaviour the game ignores it.
+TREAD_SCROLLSURFACE_FX | ignored | observed | Two names written together by mistake. The game ignores it.

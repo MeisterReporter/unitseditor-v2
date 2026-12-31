@@ -1,803 +1,687 @@
 package org.rawedit.unitseditor.components.editors;
 
-import javafx.application.Platform;
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
+import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
-import javafx.scene.Cursor;
-import javafx.scene.Node;
-import javafx.scene.control.Alert;
+import javafx.geometry.Point2D;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Slider;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextField;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelWriter;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DragEvent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.StrokeType;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
+import javafx.util.Duration;
 import net.npe.tga.TGAFile;
-import org.rawedit.javafx.DialogBuilder;
-import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.components.editors.common.AssetEditor;
+import org.rawedit.unitseditor.components.editors.common.EditorUi;
+import org.rawedit.unitseditor.components.editors.common.ImageCanvas;
 import org.rawedit.unitseditor.editor.EditorDestination;
-import org.rawedit.unitseditor.editor.SidebarItem;
-import org.rawedit.unitseditor.notifications.Notification;
-import org.rawedit.unitseditor.notifications.NotificationManager;
-import org.rawedit.unitseditor.notifications.ProgressNotification;
-import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
-import org.rawedit.unitseditor.petroglyph.files.mtd.MegaTextureDirectory;
+import org.rawedit.unitseditor.global.Backup;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.petroglyph.files.mtd.file.MTDTableRecord;
-import org.rawedit.unitseditor.settings.Language;
-import org.rawedit.unitseditor.util.file.FileUtil;
+import org.rawedit.unitseditor.petroglyph.files.mtd.MegaTextureDirectory;
+import org.rawedit.unitseditor.petroglyph.files.texture.TextureContainer;
+import org.rawedit.unitseditor.petroglyph.files.texture.TextureFile;
+import org.rawedit.unitseditor.petroglyph.files.texture.TextureFormat;
+import org.rawedit.unitseditor.petroglyph.files.texture.TextureImage;
+import org.rawedit.unitseditor.settings.ProjectSettings;
+import org.rawedit.unitseditor.settings.SettingsManager;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
-import java.util.ResourceBundle;
-import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.function.Consumer;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
-public class MTDEditor extends BorderPane implements Editor {
+/**
+ * Editor for texture atlases ({@code .mtd} with the {@code .tga} of the same name): the list of all images, the atlas
+ * and the selected image in the side panel. Images can be imported by dropping files onto the editor.
+ */
+public class MTDEditor extends AssetEditor<MegaTextureDirectory> {
 
-    private static final Logger log = Logger.getClientInstance();
+    private static final Color FRAME = Color.web("#548AF7", 0.55);
+    private static final Color FRAME_SELECTED = Color.web("#EAC26D");
+    private static final Color FILL_SELECTED = Color.web("#EAC26D", 0.2);
+    private static final Color FRAME_HOVERED = Color.web("#FFFFFF", 0.8);
 
-    private static final String ATLAS_FONT = "Consolas";
+    private final ObservableList<MTDTableRecord> records = FXCollections.observableArrayList();
+    private final FilteredList<MTDTableRecord> filtered = new FilteredList<>(records);
+    private final ListView<MTDTableRecord> list = new ListView<>(new SortedList<>(filtered,
+            (first, second) -> first.name().compareToIgnoreCase(second.name())));
+    private final TextField searchField = new TextField();
+    private final Label countLabel = new Label();
+    private final PauseTransition searchDelay = new PauseTransition(Duration.millis(150));
 
-    // Overlay colors
-    private static final Color OVERLAY_DEFAULT = Color.rgb(137, 180, 250, 0.25);
-    private static final Color OVERLAY_SELECTED = Color.rgb(249, 226, 175, 0.55);
-    private static final Color BORDER_DEFAULT = Color.rgb(137, 180, 250, 0.7);
-    private static final Color BORDER_SELECTED = Color.rgb(249, 226, 175, 1.0);
+    private final ImageCanvas canvas = new ImageCanvas();
+    private final ImageCanvas preview = new ImageCanvas();
+    private final ToggleButton framesToggle;
+    private final Tooltip hoverTooltip = new Tooltip();
 
-    private final ArrayList<SidebarItem> sideBarItems = new ArrayList<>();
-    private final ArrayList<Node> bottomBarItems = new ArrayList<>();
+    private final Label selectionHint;
+    private final VBox entrySection;
+    private final VBox entryActions;
+    private final VBox multipleSection;
+    private final Label multipleLabel = EditorUi.hint("");
+    private final TextField nameField = new TextField();
+    private final Label nameHint = EditorUi.hint("");
+    private final Label sizeValue;
+    private final Label positionValue;
+    private final Label atlasValue;
+    private final Label entriesValue;
 
-    // ─────────────
-    // Components ──
-    // ─────────────
-
-    @FXML
-    private Label entryCountLabel;
-    @FXML
-    private Button importButton;
-    @FXML
-    private Button deleteButton;
-    @FXML
-    private Button saveButton;
-    @FXML
-    private Button replaceButton;
-
-    @FXML
-    private TextField searchField;
-    @FXML
-    private ListView<MTDTableRecord> entryList;
-    @FXML
-    private Pane previewPane;
-    private ImageView atlasView;
-    @FXML
-    private ScrollPane previewScroll;
-    @FXML
-    private Slider zoomSlider;
-    @FXML
-    private Label zoomLabel;
-    @FXML
-    private Label atlasInfoLabel;
-
-    @FXML
-    private Label nameLabel;
-    @FXML
-    private Label xLabel;
-    @FXML
-    private Label yLabel;
-    @FXML
-    private Label wLabel;
-    @FXML
-    private Label hLabel;
-    @FXML
-    private Label alphaLabel;
-    @FXML
-    private Pane entryPreviewPane;
-    private ImageView entryPreviewView;
-
-    private Label statusLabel;
-
-    // ─────────────
-    // Attributes ──
-    // ─────────────
-
-    private ResourceBundle bundle;
-
-    private final CountDownLatch initState = new CountDownLatch(1);
-
-    private MegaTextureDirectory megaTexture;
-    private File currentMtdFile;
-    private File currentTgaFile;
-
-    private WritableImage atlasImage;
-    private double zoom = 1.0;
-
-    private final ObservableList<MTDTableRecord> entries = FXCollections.observableArrayList();
-    private FilteredList<MTDTableRecord> filteredEntries;
-    private MTDTableRecord selectedRecord = null;
-    private boolean fileDirty = false;
-
-    private final List<Consumer<Boolean>> unsavedListeners = new ArrayList<>();
+    private MegaTextureDirectory atlas;
+    private MTDTableRecord hovered;
+    private boolean updating = false;
 
     public MTDEditor() {
-        loadFXML();
-        initialize();
-        initSideBar();
-    }
+        super("mtd_editor", true);
+        framesToggle = EditorUi.iconToggle("grid_on", text("frames"));
+        framesToggle.setSelected(true);
+        framesToggle.selectedProperty().addListener((obs, old, value) -> canvas.repaint());
+        Button importButton = EditorUi.iconButton("add", text("import"), this::importImages);
+        importButton.disableProperty().bind(busyProperty());
+        toolbar.getChildren().addAll(importButton, EditorUi.separator(),
+                EditorUi.iconButton("editor/zoom_out", text("zoom_out"), () -> canvas.zoomBy(0.8)),
+                EditorUi.iconButton("editor/zoom_in", text("zoom_in"), () -> canvas.zoomBy(1.25)),
+                EditorUi.textButton("1:1", text("zoom_original"), () -> canvas.setZoom(1)),
+                EditorUi.iconButton("editor/fit", text("zoom_fit"), canvas::fit),
+                framesToggle);
 
-    /**
-     * Loads the Copilot FXML layout file and applies it to this BorderPane. The FXML is loaded with language-specific
-     * resource bundles.
-     *
-     * @throws RuntimeException if the FXML file cannot be found or loaded
-     */
-    private void loadFXML() {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getClassLoader().getResource("org/rawedit/unitseditor/components/mtd_editor.fxml")
-        );
-        bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/editors/mtd_editor",
-                Language.getLocale(), getClass().getClassLoader());
-        loader.setResources(bundle);
-        loader.setController(this);
-
-        try {
-            BorderPane root = loader.load();
-            setTop(root.getTop());
-            setCenter(root.getCenter());
-            getStyleClass().setAll(root.getStyleClass());
-            setStyle(root.getStyle());
-            this.setMinWidth(350);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to load Mtd_Editor.fxml", e);
-        }
-    }
-
-    private void initialize() {
-        setupAtlasView();
-        setupList();
-        setupZoom();
-        setupButtons();
-        setupAtlasListener();
-        initSideBar();
-        initBottomBar();
-    }
-
-    // ────────
-    // Setup ──
-    // ────────
-
-    private void setupAtlasView() {
-        atlasView = new ImageView();
-        atlasView.setSmooth(false);
-        atlasView.setPreserveRatio(true);
-        previewPane.getChildren().add(atlasView);
-
-        entryPreviewView = new ImageView();
-        entryPreviewView.setSmooth(true);
-        entryPreviewView.setPreserveRatio(true);
-        entryPreviewView.fitWidthProperty().bind(entryPreviewPane.widthProperty());
-        entryPreviewView.fitHeightProperty().bind(entryPreviewPane.heightProperty());
-        entryPreviewPane.getChildren().add(entryPreviewView);
-    }
-
-    private void setupList() {
-        searchField.textProperty().addListener((observable, oldValue, newValue) -> applyFilter());
-
-        filteredEntries = new FilteredList<>(entries, p -> true);
-        entryList.setItems(filteredEntries);
-        entryList.setCellFactory(lv -> new ListCell<>() {
+        // List of the images
+        searchField.setPromptText(text("search"));
+        searchField.getStyleClass().add("search-field");
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        searchDelay.setOnFinished(event -> applyFilter());
+        searchField.textProperty().addListener((obs, old, value) -> searchDelay.playFromStart());
+        countLabel.getStyleClass().add("small");
+        countLabel.setMinWidth(Label.USE_PREF_SIZE);
+        HBox searchBar = new HBox(8, searchField, countLabel);
+        searchBar.getStyleClass().add("editor-toolbar");
+        searchBar.setPadding(new Insets(4, 8, 4, 8));
+        list.setCellFactory(view -> new ListCell<>() {
             @Override
             protected void updateItem(MTDTableRecord item, boolean empty) {
                 super.updateItem(item, empty);
-                setText(empty || item == null ? null : item.getName());
+                setText(empty || item == null ? null : item.name());
+                // Long names are shortened instead of a horizontal scroll bar
+                setPrefWidth(0);
+                setTooltip(empty || item == null || item.name().length() < 24 ? null : new Tooltip(item.name()));
             }
         });
-
-        entryList.getSelectionModel().selectedItemProperty().addListener((obs, old, newVal) -> {
-            selectedRecord = newVal;
-            updateDetailPanel(newVal);
-            redrawAtlas();
-            drawEntryPreview(newVal);
-            deleteButton.setDisable(newVal == null);
-            replaceButton.setDisable(newVal == null);
-        });
-
-        entryList.setContextMenu(createContextMenu());
-
-        updateCountLabel();
-    }
-
-    private void setupZoom() {
-        zoomSlider.valueProperty().addListener((obs, old, neu) -> {
-            zoom = neu.doubleValue();
-            zoomLabel.setText(Math.round(zoom * 100) + "%");
-            redrawAtlas();
-        });
-
-        zoomLabel.setOnMouseClicked(evt -> zoomSlider.valueProperty().set(1.0));
-    }
-
-    private void setupButtons() {
-        importButton.setOnAction(e -> onImportTexture(false));
-        deleteButton.setOnAction(e -> onDeleteEntry());
-        replaceButton.setOnAction(e -> onImportTexture(true));
-        saveButton.setOnAction(e -> save());
-    }
-
-    private void setupAtlasListener() {
-        // ──────────
-        // Panning ──
-        // ──────────
-        final double[] dragStart = new double[2];
-        previewPane.setOnMousePressed(event -> {
-            if (event.isSecondaryButtonDown() || event.isMiddleButtonDown()) {
-                dragStart[0] = event.getSceneX();
-                dragStart[1] = event.getSceneY();
-                previewPane.getChildren().forEach(n -> {
-                    if (n instanceof Rectangle r) r.setCursor(null);
+        list.setFixedCellSize(26);
+        list.setPlaceholder(new Label(text("no_entries")));
+        list.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        list.getSelectionModel().getSelectedItems().addListener(
+                (ListChangeListener<MTDTableRecord>) change -> {
+                    if (!updating) showSelection(true);
                 });
-                previewPane.setCursor(Cursor.MOVE);
+        BorderPane listPane = new BorderPane(list);
+        listPane.setTop(searchBar);
+        listPane.setMinWidth(180);
+        SplitPane split = new SplitPane(listPane, canvas);
+        SplitPane.setResizableWithParent(listPane, false);
+        split.setDividerPositions(0.26);
+        content.getChildren().add(split);
+
+        // Atlas
+        canvas.setOverlayPainter(this::paintFrames);
+        canvas.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
+                MTDTableRecord record = recordAt(event.getX(), event.getY());
+                if (record != null) select(record, false);
             }
         });
-        previewPane.setOnMouseDragged(event -> {
-            if (event.isSecondaryButtonDown() || event.isMiddleButtonDown()) {
-                double dx = event.getSceneX() - dragStart[0];
-                double dy = event.getSceneY() - dragStart[1];
-
-                double newH = previewScroll.getHvalue()
-                        - dx / (previewPane.getWidth() - previewScroll.getViewportBounds().getWidth());
-                double newV = previewScroll.getVvalue()
-                        - dy / (previewPane.getHeight() - previewScroll.getViewportBounds().getHeight());
-
-                previewScroll.setHvalue(Math.max(0, Math.min(1, newH)));
-                previewScroll.setVvalue(Math.max(0, Math.min(1, newV)));
-
-                dragStart[0] = event.getSceneX();
-                dragStart[1] = event.getSceneY();
-                previewPane.setCursor(Cursor.MOVE);
-            }
-        });
-        previewPane.setOnMouseReleased(event -> {
-            previewPane.getChildren().forEach(n -> {
-                if (n instanceof Rectangle r) r.setCursor(Cursor.HAND);
-            });
-            previewPane.setCursor(Cursor.DEFAULT);
-        });
-
-        // ───────────────────────────
-        // Click on Image to select ──
-        // ───────────────────────────
-        previewPane.setOnMouseClicked(event -> {
-            if (atlasImage == null || event.getButton() != MouseButton.PRIMARY) return;
-
-            double atlasX = event.getX() / zoom;
-            double atlasY = event.getY() / zoom;
-
-            MTDTableRecord hit = null;
-            for (MTDTableRecord rec : entries) {
-                if (atlasX >= rec.getXPosition()
-                        && atlasY >= rec.getYPosition()
-                        && atlasX <= rec.getXPosition() + rec.getXExtend()
-                        && atlasY <= rec.getYPosition() + rec.getYExtend()) {
-                    hit = rec;
+        canvas.addEventHandler(MouseEvent.MOUSE_MOVED, event -> {
+            MTDTableRecord record = recordAt(event.getX(), event.getY());
+            if (record != hovered) {
+                hovered = record;
+                canvas.repaint();
+                if (record != null) {
+                    hoverTooltip.setText(record.name());
+                    Tooltip.install(canvas, hoverTooltip);
+                } else {
+                    Tooltip.uninstall(canvas, hoverTooltip);
                 }
             }
-
-            if (hit != null) {
-                entryList.getSelectionModel().select(hit);
-                entryList.scrollTo(hit);
-            }
         });
-    }
-
-    // ────────────────────
-    // Side + Bottom Bar ──
-    // ────────────────────
-
-    private void initSideBar() {
-
-    }
-
-    private void initBottomBar() {
-        statusLabel = new Label(bundle.getString("status.no_file"));
-        bottomBarItems.add(statusLabel);
-    }
-
-    // ──────────────────
-    // Atlas Rendering ──
-    // ──────────────────
-
-    private void refreshAtlasImage() {
-        try {
-            BufferedImage buf = megaTexture.getTexture().getImage(0, 0,
-                    megaTexture.getTexture().getWidth(), megaTexture.getTexture().getHeight());
-            if (buf == null) return;
-            atlasImage = bufferedToWritable(buf);
-            atlasView.setImage(atlasImage);
-
-            int w = buf.getWidth(), h = buf.getHeight();
-            atlasInfoLabel.setText("%d × %d px".formatted(w, h));
-
-            redrawAtlas();
-        } catch (Exception e) {
-            log.error("Failed to render atlas: " + e.getMessage());
-        }
-    }
-
-    private void redrawAtlas() {
-        if (atlasImage == null) return;
-
-        double imgW = atlasImage.getWidth();
-        double imgH = atlasImage.getHeight();
-        if (imgW <= 0 || imgH <= 0) return;
-
-        double w = imgW * zoom;
-        double h = imgH * zoom;
-
-        // ImageView handles scaling – no Canvas resize, no Prism RTTexture issues
-        atlasView.setFitWidth(w);
-        atlasView.setFitHeight(h);
-        previewPane.setMinSize(w, h);
-        previewPane.setPrefSize(w, h);
-
-        // Rebuild overlay rectangles
-        previewPane.getChildren().clear();
-        previewPane.getChildren().add(atlasView);
-
-        for (MTDTableRecord rec : entries) {
-            boolean selected = rec == selectedRecord;
-
-            Rectangle rect = new Rectangle(
-                    rec.getXPosition() * zoom,
-                    rec.getYPosition() * zoom,
-                    rec.getXExtend() * zoom,
-                    rec.getYExtend() * zoom
-            );
-            rect.setFill(selected ? OVERLAY_SELECTED : OVERLAY_DEFAULT);
-            rect.setStroke(selected ? BORDER_SELECTED : BORDER_DEFAULT);
-            rect.setStrokeWidth(selected ? 2.0 : 1.0);
-            rect.setStrokeType(StrokeType.INSIDE);
-            rect.setCursor(Cursor.HAND); // If mouse is over an image, the curser should
-            // be a pointer indicating the image can be clicked
-
-            if (rec.getXExtend() * zoom > 40 && rec.getYExtend() * zoom > 14) {
-                Text label = new Text(
-                        rec.getXPosition() * zoom + 3,
-                        rec.getYPosition() * zoom + 12,
-                        rec.getName()
-                );
-                label.setFont(Font.font(ATLAS_FONT, 10));
-                label.setFill(selected ? Color.rgb(249, 226, 175) : Color.rgb(137, 180, 250));
-                previewPane.getChildren().add(label);
-            }
-
-            previewPane.getChildren().add(rect);
-        }
-
-        // Scroll to selected entry
-        if (selectedRecord != null) {
-            double normX = (selectedRecord.getXPosition() * zoom) / w;
-            double normY = (selectedRecord.getYPosition() * zoom) / h;
-            previewScroll.setHvalue(Math.min(1.0, normX));
-            previewScroll.setVvalue(Math.min(1.0, normY));
-        }
-    }
-
-    // ───────────────
-    // Detail Panel ──
-    // ───────────────
-
-    private void drawEntryPreview(MTDTableRecord rec) {
-        if (rec == null || atlasImage == null) {
-            entryPreviewView.setImage(null);
-            return;
-        }
-        try {
-            WritableImage crop = new WritableImage(
-                    atlasImage.getPixelReader(),
-                    rec.getXPosition(), rec.getYPosition(),
-                    rec.getXExtend(), rec.getYExtend()
-            );
-            entryPreviewView.setImage(crop);
-        } catch (Exception e) {
-            log.warning("Could not draw entry preview: " + e.getMessage());
-        }
-    }
-
-    private void updateDetailPanel(MTDTableRecord rec) {
-        if (rec == null) {
-            nameLabel.setText("–");
-            xLabel.setText("–");
-            yLabel.setText("–");
-            wLabel.setText("–");
-            hLabel.setText("–");
-            alphaLabel.setText("–");
-            return;
-        }
-        nameLabel.setText(rec.getName());
-        xLabel.setText(String.valueOf(rec.getXPosition()));
-        yLabel.setText(String.valueOf(rec.getYPosition()));
-        wLabel.setText(rec.getXExtend() + " px");
-        hLabel.setText(rec.getYExtend() + " px");
-        alphaLabel.setText(rec.isAlpha() ? bundle.getString("yes") : bundle.getString("no"));
-    }
-
-    // ─────────
-    // Import ──
-    // ─────────
-
-    private void onImportTexture(boolean replace) {
-        // TODO: Replace with custom variant to allow theming and more control
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle(replace ? bundle.getString("button.replace_texture")
-                : bundle.getString("button.import_texture"));
-        chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter(bundle.getString("image_files"), "*.tga", "*.TGA")
-        );
-
-        File file = chooser.showOpenDialog(null);
-        if (file == null) return;
-
-        // If replacing, use selected entry's key; otherwise ask for new key
-        String key;
-        if (replace && selectedRecord != null) {
-            key = selectedRecord.getName();
-        } else {
-            HBox hbox = new HBox(8);
-            hbox.setPadding(new Insets(16));
-            TextField field = new TextField();
-            field.setText(file.getName().toUpperCase());
-            hbox.getChildren().addAll(new Label(bundle.getString("dialog.import.content")), field);
-            Alert keyDialog = new DialogBuilder()
-                    .setTitle(bundle.getString("dialog.import.title"))
-                    .setHeaderText(bundle.getString("dialog.import.header"))
-                    .setContent(hbox)
-                    .setOwner(getScene().getWindow())
-                    .build();
-            keyDialog.getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-            Optional<ButtonType> result = keyDialog.showAndWait();
-            if (result.isEmpty() || result.get().equals(ButtonType.CANCEL)) return;
-            key = field.getText().trim();
-            if (key.isBlank()) key = file.getName().toUpperCase();
-            if (!key.toUpperCase().endsWith(".TGA")) key += ".TGA";
-        }
-
-        try {
-            setStatus(bundle.getString("status.importing").formatted(file.getName()));
-            TGAFile tgaFile = new TGAFile(file);
-            BufferedImage image = tgaFile.getImage(0, 0, tgaFile.getWidth(), tgaFile.getHeight());
-            if (image == null) throw new Exception("Unsupported image format: %s".formatted(file.getName()));
-
-            setCursor(Cursor.WAIT);
-            previewPane.getChildren().forEach(n -> {
-                if (n instanceof Rectangle r) r.setCursor(null);
-            });
-
-            final String finalKey = key;
-            new Thread(() -> {
-                megaTexture.addTexture(finalKey, image);
-
-                Platform.runLater(() -> {
-                    // Rebuild entry list
-                    entries.clear();
-                    entries.addAll(megaTexture.getTextureDirectory().getRecords());
-
-                    applyFilter();
-
-                    refreshAtlasImage();
-                    updateCountLabel();
-                    markFileDirty();
-                    setStatus(bundle.getString("status.imported")
-                            .formatted(file.getName(), tgaFile.getWidth(), tgaFile.getHeight()));
-                    // Re-select or select new
-                    entries.stream().filter(r -> r.getName().equals(finalKey))
-                            .findFirst().ifPresent(r -> {
-                                entryList.getSelectionModel().select(r);
-                                entryList.scrollTo(r);
-                                log.message("Selected entry: " + r.getName());
-                            });
-
-                    setCursor(Cursor.DEFAULT);
-                });
-            }).start();
-        } catch (Exception e) {
-            log.error(e);
-            showError(bundle.getString("error.import_failed").formatted(e.getMessage()));
-        }
-    }
-
-    // ─────────
-    // Delete ──
-    // ─────────
-
-    private void onDeleteEntry() {
-        if (selectedRecord == null) return;
-
-        Alert dialog = new DialogBuilder()
-                .setAlertType(Alert.AlertType.CONFIRMATION)
-                .setTitle(bundle.getString("dialog.delete.title"))
-                .setHeaderText(bundle.getString("dialog.delete.header").formatted(selectedRecord.getName()))
-                .setContentText(bundle.getString("dialog.delete.content"))
-                .build();
-        dialog.showAndWait().ifPresent(btn -> {
-            if (btn == ButtonType.OK) {
-                String name = selectedRecord.getName();
-                int idx = megaTexture.getTextureDirectory().getKeys().indexOf(name);
-                if (idx >= 0) {
-                    megaTexture.getTextureDirectory().removeRecord(idx);
-                }
-                entries.remove(selectedRecord);
-                selectedRecord = null;
-                applyFilter();
-                updateCountLabel();
-                refreshAtlasImage();
-                updateDetailPanel(null);
-                drawEntryPreview(null);
-                markFileDirty();
-                setStatus(bundle.getString("status.deleted").formatted(name));
-            }
-        });
-    }
-
-    // ───────
-    // Copy ──
-    // ───────
-
-    private void onCopyEntry() {
-        if (selectedRecord == null) return;
-        // Lookup entry
-        BufferedImage image = megaTexture.getTexture(selectedRecord.getName());
-        if (image == null) return;
-        // Copy to clipboard
-        Clipboard clipboard = Clipboard.getSystemClipboard();
-        ClipboardContent content = new ClipboardContent();
-        content.putImage(bufferedToWritable(image));
-        clipboard.setContent(content);
-        // Notify using Notifications that the copy operation was successful
-        NotificationManager.getInstance().show(
-                new Notification(
-                        bundle.getString("notification.image_copied.title"),
-                        bundle.getString("notification.image_copied.content").formatted(selectedRecord.getName())
-                )
-        );
-    }
-
-    // ──────────
-    // Helpers ──
-    // ──────────
-
-    private ContextMenu createContextMenu() {
-        ContextMenu contextMenu = new ContextMenu();
-
-        MenuItem copyItem = new MenuItem(bundle.getString("menu.copy"));
-        copyItem.setOnAction(event -> onCopyEntry());
-        MenuItem deleteItem = new MenuItem(bundle.getString("menu.delete"));
-        deleteItem.setOnAction(event -> onDeleteEntry());
-
-        contextMenu.getItems().addAll(copyItem, deleteItem);
-
-        return contextMenu;
-    }
-
-    private void applyFilter() {
-        String query = searchField.getText().trim().toLowerCase();
-
-        filteredEntries.setPredicate(entry -> {
-            if (query.isEmpty()) return true;
-            return entry.getName().toLowerCase().contains(query);
+        canvas.addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
+            hovered = null;
+            canvas.repaint();
         });
 
-        updateCountLabel();
-    }
+        // Selected image
+        preview.setPrefHeight(150);
+        preview.setMinHeight(150);
+        preview.setMouseTransparent(true);
+        nameHint.getStyleClass().add("warning");
+        EditorUi.setShown(nameHint, false);
+        nameField.setOnAction(event -> rename());
+        nameField.focusedProperty().addListener((obs, old, focused) -> {
+            if (!focused) rename();
+        });
+        nameField.textProperty().addListener((obs, old, name) -> {
+            if (!updating) checkName(name);
+        });
+        GridPane info = EditorUi.fields();
+        EditorUi.addField(info, text("name"), nameField);
+        sizeValue = EditorUi.addValue(info, text("size"));
+        positionValue = EditorUi.addValue(info, text("position"));
+        entrySection = EditorUi.section(text("entry"), preview, info, nameHint);
+        entryActions = EditorUi.section(text("actions"),
+                EditorUi.actionButton("replace_image", text("replace"), this::replace),
+                EditorUi.actionButton("editor/export", text("export"), this::exportImage),
+                EditorUi.actionButton("content_copy", text("copy"), this::copy),
+                EditorUi.actionButton("delete", text("delete"), this::delete));
+        multipleSection = EditorUi.section(text("selection"), multipleLabel,
+                EditorUi.actionButton("editor/export", text("export_all"), this::exportSelected),
+                EditorUi.actionButton("delete", text("delete"), this::delete));
+        entryActions.disableProperty().bind(busyProperty());
+        multipleSection.disableProperty().bind(busyProperty());
+        selectionHint = EditorUi.hint(text("no_selection"));
+        VBox.setMargin(selectionHint, new Insets(12, 14, 12, 14));
+        GridPane atlasInfo = EditorUi.fields();
+        atlasValue = EditorUi.addValue(atlasInfo, text("size"));
+        entriesValue = EditorUi.addValue(atlasInfo, text("entries"));
+        VBox atlasSection = EditorUi.section(text("atlas"), atlasInfo);
+        atlasSection.getStyleClass().add("last");
+        sidePanel.getChildren().addAll(selectionHint, entrySection, entryActions, multipleSection, atlasSection);
 
-    private WritableImage bufferedToWritable(BufferedImage buf) {
-        WritableImage img = new WritableImage(buf.getWidth(), buf.getHeight());
-        PixelWriter pw = img.getPixelWriter();
-        for (int y = 0; y < buf.getHeight(); y++) {
-            for (int x = 0; x < buf.getWidth(); x++) {
-                pw.setArgb(x, y, buf.getRGB(x, y));
-            }
-        }
-        return img;
-    }
-
-    private void markFileDirty() {
-        fileDirty = true;
-        unsavedListeners.forEach(l -> l.accept(true));
-    }
-
-    private void updateCountLabel() {
-        int shown = filteredEntries.size();
-        int total = entries.size();
-        entryCountLabel.setText(shown == total
-                ? bundle.getString("entry_count").formatted(total)
-                : bundle.getString("entry_count.filtered").formatted(shown, total)
-        );
-    }
-
-    private void setStatus(String msg) {
-        Platform.runLater(() -> statusLabel.setText(msg));
-    }
-
-    private void showError(String msg) {
-        Alert alert = new DialogBuilder()
-                .setAlertType(Alert.AlertType.ERROR)
-                .setTitle(bundle.getString("name"))
-                .setContentText(msg)
-                .build();
-        alert.showAndWait();
-    }
-
-    // ─────────
-    // Editor ──
-    // ─────────
-
-    @Override
-    public void loadFile(File file) {
-        this.currentMtdFile = file;
-        this.currentTgaFile = FileUtil.findSubFile(file.getParentFile(),
-                "%s.tga".formatted(file.getName().split("\\.")[0]));
-
-        ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
-                UUID.randomUUID().toString(),
-                bundle.getString("notification.load").formatted(file.getName())
-        );
-        notification.setIndeterminate(true);
-
-        setStatus(bundle.getString("status.loading").formatted(file.getName()));
-        new Thread(() -> {
-            megaTexture = new MegaTextureDirectory(currentMtdFile, currentTgaFile);
-
-            if (megaTexture.getTextureDirectory() == null) {
-                setStatus(bundle.getString("error.load_failed"));
-                Platform.runLater(() ->
-                        ProgressNotificationManager.getInstance().removeNotification(notification.getId()));
+        addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            boolean typing = event.getTarget() instanceof TextField;
+            if (event.isShortcutDown() && event.getCode() == KeyCode.F) {
+                find(false);
+            } else if (event.getCode() == KeyCode.DELETE && !typing) {
+                delete();
+            } else if (event.isShortcutDown() && event.getCode() == KeyCode.C && !typing) {
+                copy();
+            } else {
                 return;
             }
+            event.consume();
+        });
+        addEventHandler(DragEvent.DRAG_OVER, event -> {
+            if (event.getDragboard().getFiles().stream().anyMatch(MTDEditor::isImage) && !busyProperty().get()) {
+                event.acceptTransferModes(TransferMode.COPY);
+                event.consume();
+            }
+        });
+        addEventHandler(DragEvent.DRAG_DROPPED, event -> {
+            importImages(event.getDragboard().getFiles().stream().filter(MTDEditor::isImage).toList());
+            event.setDropCompleted(true);
+            event.consume();
+        });
+        finishLayout();
+        showSelection(false);
+    }
 
-            Platform.runLater(() -> {
-                // Build atlas image from TGA
-                refreshAtlasImage();
+    private static boolean isImage(File file) {
+        return TextureContainer.byName(file.getName()) != null;
+    }
 
-                // Populate list
-                entries.clear();
-                entries.addAll(megaTexture.getTextureDirectory().getRecords());
-                applyFilter();
-                // Redraw atlas
-                redrawAtlas();
+    // ----------
+    // Content --
+    // ----------
 
-                fileDirty = false;
-                updateCountLabel();
-                setStatus(bundle.getString("status.loaded").formatted(file.getName(), entries.size()));
-                notification.setCompleted(true);
-                ProgressNotificationManager.getInstance().removeNotification(notification.getId());
-                initState.countDown();
-            });
-        }, "mtd-load-thread").start();
+    @Override
+    public boolean canFind(boolean replace) {
+        return !replace;
+    }
+
+    @Override
+    public void find(boolean replace) {
+        searchField.requestFocus();
+        searchField.selectAll();
+    }
+
+    @Override
+    protected MegaTextureDirectory read(byte[] data, String fileName) throws IOException {
+        File mtd = getCurrentFile();
+        if (mtd == null) {
+            throw new IOException(text("no_texture", fileName));
+        }
+        File texture = textureOf(mtd);
+        if (!texture.isFile()) {
+            throw new FileNotFoundException(text("no_texture", texture.getName()));
+        }
+        if (Instance.project != null) {
+            Backup.backupFiles(new File(System.getProperty("user.home"), "/.ue/Backup/MTD/"),
+                    SettingsManager.getInstance().getProject(ProjectSettings.class)
+                            .getInt(ProjectSettings.KEY_MTD_BACKUPS), mtd, texture);
+        }
+        return new MegaTextureDirectory(data, Files.readAllBytes(texture.toPath()));
+    }
+
+    /**
+     * The texture of an atlas: the file with the same name and the extension {@code .tga}, whatever its case.
+     */
+    private static File textureOf(File mtd) {
+        String name = mtd.getName().substring(0, mtd.getName().lastIndexOf('.')) + ".tga";
+        File[] matches = mtd.getAbsoluteFile().getParentFile()
+                .listFiles((folder, each) -> each.equalsIgnoreCase(name));
+        return matches == null || matches.length == 0 ? new File(mtd.getAbsoluteFile().getParentFile(), name)
+                : matches[0];
+    }
+
+    @Override
+    protected void show(MegaTextureDirectory atlas) {
+        this.atlas = atlas;
+        refresh(null);
+    }
+
+    /**
+     * Shows the current state of the atlas.
+     */
+    private void refresh(MTDTableRecord selected) {
+        TGAFile texture = atlas.getTexture();
+        updating = true;
+        records.setAll(atlas.getTextureDirectory().getRecords());
+        list.getSelectionModel().clearSelection();
+        updating = false;
+        canvas.setImage(texture.toTextureImage());
+        atlasValue.setText("%d × %d".formatted(texture.getWidth(), texture.getHeight()));
+        entriesValue.setText(String.valueOf(records.size()));
+        updateCount();
+        if (selected != null) {
+            select(selected, true);
+        } else {
+            showSelection(false);
+        }
+    }
+
+    @Override
+    protected byte[] write() {
+        return atlas.getTextureDirectory().getBytes();
+    }
+
+    @Override
+    protected void writeFiles(File target) throws IOException {
+        // The texture first: if it fails, the table still fits to it
+        atlas.getTexture().saveToFile(textureOf(target));
+        Files.write(target.toPath(), write());
     }
 
     @Override
     public void save() {
-        if (megaTexture == null) return;
+        rename();
+        super.save();
+    }
 
-        ProgressNotification notification = ProgressNotificationManager.getInstance().createNotification(
-                UUID.randomUUID().toString(),
-                bundle.getString("notification.save").formatted(currentMtdFile.getName())
-        );
-        notification.setIndeterminate(true);
-
-        setStatus(bundle.getString("status.saving"));
-        new Thread(() -> {
-            try {
-                megaTexture.saveFiles(currentMtdFile, currentTgaFile);
-                Platform.runLater(() -> {
-                    fileDirty = false;
-                    unsavedListeners.forEach(l -> l.accept(false));
-                    setStatus(bundle.getString("status.saved").formatted(currentMtdFile.getName()));
-                });
-            } catch (Exception e) {
-                log.error(e);
-                Platform.runLater(() -> showError("Save failed: " + e.getMessage()));
-            }
-            Platform.runLater(() -> {
-                saveButton.setDisable(false);
-                ProgressNotificationManager.getInstance().removeNotification(notification.getId());
+    @Override
+    protected void onSaved(File target) {
+        MegaTextureDirectory shared = Instance.getMegaTextureDirectory();
+        if (shared != null) {
+            runQuietly(() -> {
+                shared.reload(target);
+                return target;
+            }, file -> {
             });
-        }, "mtd-saving-thread").start();
-    }
-
-    @Override
-    public void saveAs(File file) {
-        currentMtdFile = file;
-        currentTgaFile = FileUtil.findSubFile(file.getParentFile(), "%s.tga".formatted(file.getName().split("\\.")[0]));
-        save();
-    }
-
-    @Override
-    public Node getNode() {
-        return this;
-    }
-
-    @Override
-    public boolean hasUnsavedChanges() {
-        return fileDirty;
-    }
-
-    @Override
-    public File getCurrentFile() {
-        return currentMtdFile;
-    }
-
-    @Override
-    public void dispose() {
-        // Nothing to do
-    }
-
-    @Override
-    public void gotoDestination(EditorDestination<?> destination) {
-        if (destination.is(String.class)) {
-            final String key = (String) destination.get();
-            new Thread(() -> {
-                try {
-                    initState.await();
-                } catch (InterruptedException e) {
-                    log.error(e);
-                    return;
-                }
-                Platform.runLater(() -> {
-                    MTDTableRecord record = entries.stream()
-                            .filter(r -> r.getName().equals(key))
-                            .findFirst()
-                            .orElse(null);
-                    if (record != null) {
-                        entryList.getSelectionModel().select(record);
-                        entryList.scrollTo(record);
-                    }
-                });
-            }).start();
         }
     }
 
     @Override
-    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
-        unsavedListeners.add(listener);
+    protected void navigate(EditorDestination<?> destination) {
+        if (destination.is(String.class)) {
+            MTDTableRecord record = atlas.getTextureDirectory().getRecord((String) destination.get());
+            if (record != null) {
+                select(record, true);
+            }
+        }
+    }
+
+    // ------------
+    // Selection --
+    // ------------
+
+    private void applyFilter() {
+        String search = searchField.getText().trim().toLowerCase(Locale.ROOT);
+        List<MTDTableRecord> selected = selection();
+        updating = true;
+        filtered.setPredicate(search.isEmpty() ? null
+                : record -> record.name().toLowerCase(Locale.ROOT).contains(search));
+        list.getSelectionModel().clearSelection();
+        selected.forEach(record -> list.getSelectionModel().select(record));
+        updating = false;
+        updateCount();
+        showSelection(false);
+    }
+
+    private void updateCount() {
+        countLabel.setText(filtered.size() == records.size() ? String.valueOf(records.size())
+                : filtered.size() + " / " + records.size());
+    }
+
+    private List<MTDTableRecord> selection() {
+        List<MTDTableRecord> selected = new ArrayList<>(list.getSelectionModel().getSelectedItems());
+        selected.removeIf(Objects::isNull);
+        return selected;
+    }
+
+    private void select(MTDTableRecord record, boolean reveal) {
+        if (!filtered.contains(record)) {
+            searchField.clear();
+            searchDelay.stop();
+            filtered.setPredicate(null);
+            updateCount();
+        }
+        updating = true;
+        list.getSelectionModel().clearSelection();
+        list.getSelectionModel().select(record);
+        updating = false;
+        list.scrollTo(Math.max(0, list.getItems().indexOf(record) - 4));
+        showSelection(reveal);
+    }
+
+    private void showSelection(boolean reveal) {
+        List<MTDTableRecord> selected = selection();
+        EditorUi.setShown(selectionHint, selected.isEmpty());
+        EditorUi.setShown(entrySection, selected.size() == 1);
+        EditorUi.setShown(entryActions, selected.size() == 1);
+        EditorUi.setShown(multipleSection, selected.size() > 1);
+        if (selected.size() == 1) {
+            MTDTableRecord record = selected.getFirst();
+            updating = true;
+            nameField.setText(record.name());
+            updating = false;
+            nameField.setUserData(record);
+            EditorUi.setShown(nameHint, false);
+            sizeValue.setText("%d × %d".formatted(record.xExtend(), record.yExtend()));
+            positionValue.setText("%d, %d".formatted(record.xPosition(), record.yPosition()));
+            preview.setImage(image(record));
+            if (reveal) {
+                canvas.reveal(record.xPosition(), record.yPosition(), record.xExtend(), record.yExtend());
+            }
+        } else {
+            multipleLabel.setText(text("selected", selected.size()));
+        }
+        canvas.repaint();
+    }
+
+    private TextureImage image(MTDTableRecord record) {
+        int width = Math.max(1, record.xExtend());
+        int height = Math.max(1, record.yExtend());
+        return new TextureImage(width, height,
+                atlas.getTexture().getPixels(record.xPosition(), record.yPosition(), width, height));
+    }
+
+    private MTDTableRecord recordAt(double x, double y) {
+        Point2D point = canvas.toImage(x, y);
+        MTDTableRecord found = null;
+        for (MTDTableRecord record : records) {
+            // The smallest one if several contain the position
+            if (point.getX() >= record.xPosition() && point.getX() < record.xPosition() + record.xExtend()
+                    && point.getY() >= record.yPosition() && point.getY() < record.yPosition() + record.yExtend()
+                    && (found == null || record.xExtend() * record.yExtend() < found.xExtend() * found.yExtend())) {
+                found = record;
+            }
+        }
+        return found;
+    }
+
+    private void paintFrames(GraphicsContext graphics) {
+        graphics.setLineWidth(1);
+        if (framesToggle.isSelected()) {
+            graphics.setStroke(FRAME);
+            records.forEach(record -> paintFrame(graphics, record, false));
+        }
+        if (hovered != null) {
+            graphics.setStroke(FRAME_HOVERED);
+            paintFrame(graphics, hovered, false);
+        }
+        graphics.setStroke(FRAME_SELECTED);
+        graphics.setFill(FILL_SELECTED);
+        graphics.setLineWidth(2);
+        selection().forEach(record -> paintFrame(graphics, record, true));
+    }
+
+    private void paintFrame(GraphicsContext graphics, MTDTableRecord record, boolean fill) {
+        Point2D from = canvas.toView(record.xPosition(), record.yPosition());
+        Point2D to = canvas.toView(record.xPosition() + record.xExtend(), record.yPosition() + record.yExtend());
+        if (to.getX() < 0 || to.getY() < 0 || from.getX() > canvas.getWidth() || from.getY() > canvas.getHeight()) {
+            return;
+        }
+        double x = Math.floor(from.getX()) + 0.5;
+        double y = Math.floor(from.getY()) + 0.5;
+        double width = Math.max(1, to.getX() - from.getX() - 1);
+        double height = Math.max(1, to.getY() - from.getY() - 1);
+        if (fill) {
+            graphics.fillRect(x, y, width, height);
+        }
+        graphics.strokeRect(x, y, width, height);
+    }
+
+    // --------
+    // Edits --
+    // --------
+
+    /** A change of the atlas; null if nothing was changed. */
+    private interface AtlasEdit {
+        List<MegaTextureDirectory.Change> apply() throws IOException;
+    }
+
+    /**
+     * Changes the atlas in the background, because searching for a free place in a large one takes a moment.
+     *
+     * @param selected name of the image to select afterwards, null for none
+     */
+    private void edit(AtlasEdit edit, String selected, String status) {
+        runInBackground(edit::apply, changes -> {
+            if (changes.isEmpty()) return;
+            Runnable select = () -> refresh(atlas.getTextureDirectory().getRecord(selected));
+            select.run();
+            setStatus(status);
+            pushEdit(Edit.of(() -> {
+                changes.reversed().forEach(MegaTextureDirectory.Change::undo);
+                select.run();
+            }, () -> {
+                changes.forEach(MegaTextureDirectory.Change::redo);
+                select.run();
+            }));
+        });
+    }
+
+    private boolean checkName(String name) {
+        MTDTableRecord record = (MTDTableRecord) nameField.getUserData();
+        MTDTableRecord other = atlas.getTextureDirectory().getRecord(name);
+        String problem = !MTDTableRecord.isValidName(name) ? text("name.invalid", MTDTableRecord.NAME_LENGTH - 1)
+                : other != null && !other.equals(record) && !name.equalsIgnoreCase(record.name())
+                ? text("name.exists") : null;
+        nameHint.setText(problem);
+        EditorUi.setShown(nameHint, problem != null);
+        return problem == null;
+    }
+
+    private void rename() {
+        if (!(nameField.getUserData() instanceof MTDTableRecord record) || !records.contains(record)) {
+            return;
+        }
+        String name = nameField.getText().trim();
+        if (name.equals(record.name())) {
+            return;
+        }
+        if (!checkName(name)) {
+            updating = true;
+            nameField.setText(record.name());
+            updating = false;
+            return;
+        }
+        nameField.setUserData(null);
+        // Directly, so that it is done when the file is saved next
+        MegaTextureDirectory.Change change = atlas.renameTexture(record, name);
+        refresh(atlas.getTextureDirectory().getRecord(name));
+        pushEdit(Edit.of(() -> {
+            change.undo();
+            refresh(atlas.getTextureDirectory().getRecord(record.name()));
+        }, () -> {
+            change.redo();
+            refresh(atlas.getTextureDirectory().getRecord(name));
+        }));
+    }
+
+    private void importImages() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(text("import"));
+        chooser.getExtensionFilters().add(imageFilter());
+        List<File> files = chooser.showOpenMultipleDialog(getScene().getWindow());
+        if (files != null) {
+            importImages(files);
+        }
+    }
+
+    private FileChooser.ExtensionFilter imageFilter() {
+        return filter(text("image_files"), "tga", "png", "dds", "jpg", "jpeg", "bmp");
+    }
+
+    /**
+     * Adds images under their file names; images of the same name are replaced.
+     */
+    public void importImages(List<File> files) {
+        if (files.isEmpty() || atlas == null) {
+            return;
+        }
+        Map<String, File> names = new LinkedHashMap<>();
+        for (File file : files) {
+            // The game uses names with the extension .tga, whatever the type of the source is
+            String name = file.getName().substring(0, file.getName().lastIndexOf('.')) + ".tga";
+            if (!MTDTableRecord.isValidName(name)) {
+                setStatus(text("name.invalid", MTDTableRecord.NAME_LENGTH - 1) + " " + name);
+                return;
+            }
+            names.put(name, file);
+        }
+        edit(() -> {
+            Map<String, TextureImage> images = new LinkedHashMap<>();
+            for (Map.Entry<String, File> entry : names.entrySet()) {
+                images.put(entry.getKey(), TextureFile.read(Files.readAllBytes(entry.getValue().toPath())).image());
+            }
+            return add(images);
+        }, names.keySet().iterator().next(), text("imported", names.size()));
+    }
+
+    /**
+     * Adds images one after another; if one fails, all are removed again.
+     */
+    private List<MegaTextureDirectory.Change> add(Map<String, TextureImage> images) {
+        List<MegaTextureDirectory.Change> changes = new ArrayList<>();
+        try {
+            images.forEach((name, image) -> changes.add(atlas.addTexture(name, image)));
+        } catch (RuntimeException e) {
+            changes.reversed().forEach(MegaTextureDirectory.Change::undo);
+            throw e;
+        }
+        return changes;
+    }
+
+    private void replace() {
+        File file = chooseOpenFile(text("replace"), imageFilter());
+        if (file != null && selection().size() == 1) {
+            String name = selection().getFirst().name();
+            edit(() -> add(Map.of(name, TextureFile.read(Files.readAllBytes(file.toPath())).image())), name,
+                    text("replaced", name));
+        }
+    }
+
+    private void delete() {
+        List<MTDTableRecord> selected = selection();
+        if (!selected.isEmpty() && !busyProperty().get()) {
+            edit(() -> List.of(atlas.removeTextures(selected)), null, text("deleted", selected.size()));
+        }
+    }
+
+    // ---------
+    // Export --
+    // ---------
+
+    private static byte[] encode(TextureImage image, String fileName) throws IOException {
+        TextureContainer type = TextureContainer.byName(fileName);
+        return TextureFile.write(image, new TextureFile.WriteOptions(type == null ? TextureContainer.PNG : type,
+                TextureFormat.ARGB8, false));
+    }
+
+    private static String withoutExtension(String name) {
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    private void exportImage() {
+        MTDTableRecord record = selection().getFirst();
+        File target = chooseSaveFile(text("export"), withoutExtension(record.name()), "png",
+                filter("PNG", "png"), filter("TGA", "tga"));
+        if (target != null) {
+            TextureImage image = image(record);
+            runInBackground(() -> {
+                Files.write(target.toPath(), encode(image, target.getName()));
+                return target;
+            }, file -> setStatus(text("exported", file.getName())));
+        }
+    }
+
+    private void exportSelected() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle(text("export_all"));
+        File folder = chooser.showDialog(getScene().getWindow());
+        if (folder == null) {
+            return;
+        }
+        List<MTDTableRecord> selected = selection();
+        runInBackground(() -> {
+            for (MTDTableRecord record : selected) {
+                String name = withoutExtension(record.name()) + ".tga";
+                Files.write(new File(folder, name).toPath(), encode(image(record), name));
+            }
+            return folder;
+        }, file -> setStatus(text("exported", file.getName())));
+    }
+
+    private void copy() {
+        List<MTDTableRecord> selected = selection();
+        if (selected.size() != 1) {
+            return;
+        }
+        TextureImage image = image(selected.getFirst());
+        WritableImage copy = new WritableImage(image.width(), image.height());
+        copy.getPixelWriter().setPixels(0, 0, image.width(), image.height(), PixelFormat.getIntArgbInstance(),
+                image.pixels(), 0, image.width());
+        ClipboardContent clipboard = new ClipboardContent();
+        clipboard.putImage(copy);
+        Clipboard.getSystemClipboard().setContent(clipboard);
+        setStatus(text("copied", selected.getFirst().name()));
     }
 
     @Override
-    public SidebarItem[] sidebarItems() {
-        return sideBarItems.toArray(SidebarItem[]::new);
-    }
-
-    @Override
-    public Node[] bottomBarItems() {
-        return bottomBarItems.toArray(Node[]::new);
+    protected void release() {
+        searchDelay.stop();
+        atlas = null;
+        canvas.setImage(null);
     }
 }

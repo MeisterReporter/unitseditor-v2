@@ -25,5 +25,5 @@ void main() {
     vec4 texColor = texture(BaseTexture, fragTexCoord);
 
     vec4 result = texColor * Color;
-    FragColor = vec4(result.bgr, result.a);
+    FragColor = result;
 }

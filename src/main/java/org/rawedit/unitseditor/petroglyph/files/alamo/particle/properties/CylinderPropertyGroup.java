@@ -58,7 +58,7 @@ public class CylinderPropertyGroup implements PropertyGroup {
     public Vector3f generateValue() {
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         float theta = rnd.nextFloat((float) -Math.PI, (float) Math.PI);
-        float r = onEdgeOnly ? radius : rnd.nextFloat(0, radius);
+        float r = onEdgeOnly ? radius : rnd.nextFloat() * radius;
         if (height <= 0) {
             return new Vector3f(
                     r * (float) Math.cos(theta),
@@ -66,7 +66,7 @@ public class CylinderPropertyGroup implements PropertyGroup {
                     0
             );
         }
-        float z = rnd.nextFloat(0, height);
+        float z = rnd.nextFloat() * height;
 
         return new Vector3f(
                 r * (float) Math.cos(theta),

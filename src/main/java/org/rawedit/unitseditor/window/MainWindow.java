@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
@@ -33,18 +34,22 @@ import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.components.GameFilesPanel;
 import org.rawedit.unitseditor.components.NotificationCenter;
 import org.rawedit.unitseditor.editor.EditorDestination;
-import org.rawedit.unitseditor.launcher.GameLauncher;
-import org.rawedit.unitseditor.launcher.SteamGameLauncher;
-import org.rawedit.unitseditor.components.Copilot;
+import org.rawedit.unitseditor.agent.AgentHub;
+import org.rawedit.unitseditor.agent.EditorServices;
+import org.rawedit.unitseditor.agent.EditorWorkspace;
+import org.rawedit.unitseditor.components.copilot.CopilotPanel;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
 import org.rawedit.unitseditor.components.ProjectExplorer;
 import org.rawedit.unitseditor.components.SvgImageView;
+import org.rawedit.unitseditor.components.RunBar;
 import org.rawedit.unitseditor.components.SystemMonitorComponent;
 import org.rawedit.unitseditor.components.terminal.TerminalConsole;
 import org.rawedit.unitseditor.components.editor.EditorArea;
+import org.rawedit.unitseditor.components.editor.EmptyEditorHint;
 import org.rawedit.unitseditor.components.editor.EditorTab;
 import org.rawedit.unitseditor.components.editors.TextEditor;
 import org.rawedit.unitseditor.data.Project;
@@ -58,10 +63,20 @@ import org.rawedit.unitseditor.settings.SettingsManager;
 import org.scenicview.ScenicView;
 
 import java.io.File;
+import org.fxmisc.richtext.CodeArea;
+import org.rawedit.javafx.DialogBuilder;
+import org.rawedit.logging.LoggingType;
+import org.rawedit.unitseditor.components.DocsPanel;
+import javafx.scene.control.Alert;
+import org.rawedit.unitseditor.Globals;
+import java.util.function.Consumer;
+import java.util.function.BiConsumer;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Queue;
 
-public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback, GameLauncher.Callback {
+public class MainWindow extends BaseWindow {
 
     public static final String LAYOUT = "org/rawedit/unitseditor/window/main_window.fxml";
     public static final String BUNDLE = "org.rawedit.unitseditor.bundle.main";
@@ -69,15 +84,9 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
 
     private static final Logger log = Logger.getClientInstance();
 
-    private static final int DIVIDER_RECALIBRATION_DELAY = 50;
-
     private final HashMap<ToggleButton, SidebarItem> editorSidebarItems = new HashMap<>();
 
     private final SettingsManager settings = SettingsManager.getInstance();
-
-    private final SteamGameLauncher steamLauncher = new SteamGameLauncher();
-    private final GameLauncher gameLauncher = new GameLauncher();
-    private Thread gameThread = null;
 
     @FXML
     private VBox root;
@@ -87,8 +96,26 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private BorderPane borderPane;
     @FXML
     private MenuBar menuBar;
-    private Button playButton;
-    private Button stopButton;
+    @FXML
+    private Menu editMenu;
+    @FXML
+    private Menu recentMenu;
+    @FXML
+    private EmptyEditorHint emptyHint;
+    @FXML
+    private MenuItem undoItem;
+    @FXML
+    private MenuItem redoItem;
+    @FXML
+    private MenuItem findItem;
+    @FXML
+    private MenuItem replaceItem;
+    @FXML
+    private MenuItem scenicViewItem;
+    @FXML
+    private ToggleButton docsButton;
+    private DocsPanel docsPanel;
+    private RunBar runBar;
 
     @FXML
     private StackPane centerStackPane;
@@ -103,16 +130,20 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     @FXML
     private ToggleButton projectExplorerButton;
     @FXML
+    private ToggleButton gameFilesButton;
+    private GameFilesPanel gameFiles;
+    @FXML
     private ToggleButton terminalButton;
     private TerminalConsole terminalConsole;
     private Node leftPanel;
+    private double leftWidth = 300;
     // Main Window
     @FXML
     private SplitPane centerSplit;
     @FXML
     private ProjectExplorer projectExplorer;
     @FXML
-    private Copilot copilot;
+    private CopilotPanel copilot;
     private SystemMonitorComponent systemMonitor;
     // Right Side Panel
     @FXML
@@ -126,6 +157,7 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     @FXML
     private ToggleButton monitorButton;
     private Node rightPanel;
+    private double rightWidth = 380;
     // Bottom Panel
     private Node bottomPanel;
     // Status Bar
@@ -135,6 +167,17 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     private ProgressNotificationCenter progressCenter;
     @FXML
     private EditorArea tabPane;
+
+    // Kept, because a method reference is a new object every time and could not be removed again
+    private final BiConsumer<File, EditorDestination<?>> openEditorListener = this::openEditor;
+    private final BiConsumer<File, String> forceOpenEditorListener = this::forceOpenEditor;
+    private final Consumer<Boolean> closeSidePanelListener = this::closeCurrentSidePanel;
+    private final Consumer<List<File>> filesChangedListener =
+            files -> Platform.runLater(() -> {
+                projectExplorer.filesChanged(files);
+                tabPane.filesChanged(files);
+                if (gameFiles != null && gameFiles.isVisible()) gameFiles.search();
+            });
 
     @Override
     public void putArguments(Queue<Object> args) {
@@ -171,18 +214,19 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         });
         // Initialize Instance
         Instance.loadResources();
-        if (settings.getGlobal().getBool(ProgramSettings.KEY_ENABLE_AI)) {
-            Instance.loadKnowledgeBase();
-        }
-        Instance.addOpenEditorListener(this::openEditor);
-        Instance.addForceOpenEditorListener(this::forceOpenEditor);
-        Instance.addCloseSidePanelListener(this::closeCurrentSidePanel);
+        Instance.addOpenEditorListener(openEditorListener);
+        Instance.addForceOpenEditorListener(forceOpenEditorListener);
+        Instance.addCloseSidePanelListener(closeSidePanelListener);
+        Instance.addFilesChangedListener(filesChangedListener);
         // Initialize UI
         projectExplorer.setRootDirectory(Instance.project.data());
         projectExplorer.setContextMenuSupplier(this::createProjectExplorerContextMenu);
         projectExplorer.setOnFileDoubleClicked(this::openFile);
         projectExplorerButton.setSelected(projectExplorer.isVisible());
         leftPanel = projectExplorer;
+        SplitPane.setResizableWithParent(projectExplorer, false);
+        Platform.runLater(this::placeDividers);
+        setUpMenus();
         // Notification Center
         NotificationCenter notificationCenter = NotificationManager.getInstance().getNotificationCenter();
         centerStackPane.getChildren().add(notificationCenter);
@@ -191,28 +235,39 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
                 openRightPanel(notificationItem.button(), notificationItem.content()));
         mainRightSidebar.getChildren().addFirst(notificationItem.button());
         // Copilot
-        copilot = new Copilot();
+        AgentHub.open(new EditorWorkspace(tabPane), new EditorServices(runBar));
+        String problem = AgentHub.applySettings();
+        if (problem != null) log.warning("The agent interface is not available: " + problem);
+        copilot = new CopilotPanel();
         copilot.setVisible(false);
-        copilot.setOnCollapseClicked(() -> openRightPanel(copilotButton, copilot));
+        copilot.setOnCollapse(() -> openRightPanel(copilotButton, copilot));
+        copilot.setOnOpenSettings(() -> openSettings(ProgramSettingsWindow.Page.COPILOT));
+        showCopilotButton();
         // System Monitor
         systemMonitor = new SystemMonitorComponent();
         systemMonitor.setVisible(false);
         // Tab Pane
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            copilot.updateContext();
+            closeEditorPanels();
             if (newVal instanceof EditorTab tab) {
                 addSidePanels(tab.getEditor());
                 addBottomBarContent(tab.getEditor());
+                if (tab.getEditor() != null) tab.getEditor().shown();
             } else {
-                editorSidebarItems.clear();
-                rightSidebar.getChildren().clear();
-                leftSidebar.getChildren().clear();
-                rightSidebarBottom.getChildren().clear();
-                leftSidebarBottom.getChildren().clear();
+                removeEditorButtons();
                 bottomBarContent.getChildren().clear();
             }
         });
+        stage.setOnCloseRequest(event -> {
+            if (!tabPane.confirmCloseAll()) event.consume();
+        });
         setOnCloseEvent(event -> {
-            GLContext.getInstance().cleanup();
+            Instance.removeOpenEditorListener(openEditorListener);
+            Instance.removeForceOpenEditorListener(forceOpenEditorListener);
+            Instance.removeCloseSidePanelListener(closeSidePanelListener);
+            Instance.removeFilesChangedListener(filesChangedListener);
+            AgentHub.close();
             IconManager.clearCache();
             systemMonitor.dispose();
             if (terminalConsole != null) terminalConsole.dispose();
@@ -220,24 +275,140 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
             if (Instance.fileWatcher != null)
                 Instance.fileWatcher.stop();
         });
-        steamLauncher.setCallback(this);
-        steamLauncher.setModPath(Instance.project.modPath());
-        gameLauncher.setCallback(this);
-        gameLauncher.setModPath(Instance.project.modPath());
     }
 
     private void closeCurrentSidePanel(Boolean side) {
         Node panel = side == SidebarItem.LEFT ? leftPanel : rightPanel;
-        editorSidebarItems.values().stream()
-                .filter(item -> item.side() == side && item.content() == panel)
-                .findFirst()
-                .ifPresent(trigger -> {
-                    if (side == SidebarItem.LEFT) {
-                        openLeftPanel(trigger.button(), trigger.content());
-                    } else {
-                        openRightPanel(trigger.button(), trigger.content());
-                    }
-                });
+        if (editorSidebarItems.values().stream().anyMatch(item -> item.content() == panel)) setPanel(side, null, null);
+    }
+
+    /** A panel belongs to the editor it came with. */
+    private void closeEditorPanels() {
+        for (SidebarItem item : List.copyOf(editorSidebarItems.values())) {
+            if (item.content() == bottomPanel) openBottomPanel(item.button(), item.content());
+            else if (item.content() == leftPanel || item.content() == rightPanel) setPanel(item.side(), null, null);
+        }
+    }
+
+    private void showCopilotButton() {
+        boolean enabled = settings.getGlobal().getBool(ProgramSettings.KEY_ENABLE_AI);
+        copilotButton.setVisible(enabled);
+        copilotButton.setManaged(enabled);
+        if (!enabled && rightPanel == copilot) setPanel(SidebarItem.RIGHT, null, null);
+    }
+
+    // --------
+    // Menus --
+    // --------
+
+    private void setUpMenus() {
+        scenicViewItem.setVisible(Logger.isPrinted(LoggingType.DEBUG));
+        recentMenu.getItems().clear();
+        for (String path : ProjectWindows.recent()) {
+            if (path.equals(Instance.project.path())) continue;
+            MenuItem item = new MenuItem(new File(path).getName());
+            item.setMnemonicParsing(false);
+            item.setOnAction(e -> switchTo(path));
+            recentMenu.getItems().add(item);
+        }
+        recentMenu.setDisable(recentMenu.getItems().isEmpty());
+        emptyHint.setEditorArea(tabPane);
+        editMenu.setOnShowing(e -> {
+            Editor editor = tabPane.currentEditor();
+            undoItem.setDisable(editor == null || !editor.canUndo());
+            redoItem.setDisable(editor == null || !editor.canRedo());
+            findItem.setDisable(editor == null || !editor.canFind(false));
+            replaceItem.setDisable(editor == null || !editor.canFind(true));
+        });
+        // Otherwise the shortcuts shown there would only work once the menu was open
+        editMenu.setOnHidden(e -> List.of(undoItem, redoItem, findItem, replaceItem).forEach(i -> i.setDisable(false)));
+    }
+
+    /** Opens another mod in place of this one. */
+    private void switchTo(String path) {
+        if (!tabPane.confirmCloseAll()) return;
+        // The old window has to let go of everything before the new one takes over
+        Platform.setImplicitExit(false);
+        stage.hide();
+        try {
+            ProjectWindows.open(path);
+        } finally {
+            Platform.setImplicitExit(true);
+        }
+    }
+
+    @FXML
+    private void openProject() {
+        String folder = ProjectWindows.chooseFolder(stage);
+        if (folder != null) switchTo(folder);
+    }
+
+    @FXML
+    private void closeProject() {
+        if (!tabPane.confirmCloseAll()) return;
+        settings.getGlobal().set(ProgramSettings.KEY_LAST_OPEN_PROJECT, null);
+        settings.getGlobal().save();
+        ProjectWindows.showChooser();
+        stage.hide();
+    }
+
+    @FXML
+    private void saveFile() {
+        tabPane.saveCurrentFile();
+    }
+
+    @FXML
+    private void saveAll() {
+        tabPane.saveAll();
+    }
+
+    @FXML
+    private void undo() {
+        Editor editor = tabPane.currentEditor();
+        if (editor != null) editor.undo();
+    }
+
+    @FXML
+    private void redo() {
+        Editor editor = tabPane.currentEditor();
+        if (editor != null) editor.redo();
+    }
+
+    @FXML
+    private void find() {
+        Editor editor = tabPane.currentEditor();
+        if (editor != null) editor.find(false);
+    }
+
+    @FXML
+    private void replace() {
+        Editor editor = tabPane.currentEditor();
+        if (editor != null) editor.find(true);
+    }
+
+    @FXML
+    private void toggleDocs() {
+        if (docsPanel == null) docsPanel = new DocsPanel();
+        setPanel(SidebarItem.RIGHT, docsButton, docsPanel);
+    }
+
+    /** Looks up the selected word. */
+    @FXML
+    private void showDocs() {
+        Editor editor = tabPane.currentEditor();
+        String word = editor == null || editor.codeArea() == null ? "" : editor.codeArea().getSelectedText();
+        if (rightPanel == null || rightPanel != docsPanel) toggleDocs();
+        docsPanel.show(word.contains("\n") ? "" : word);
+    }
+
+    @FXML
+    private void showAbout() {
+        new DialogBuilder()
+                .setAlertType(Alert.AlertType.INFORMATION)
+                .setTitle(bundle.getString("about.title"))
+                .setHeaderText("Units Editor " + Globals.VERSION)
+                .setContentText(bundle.getString("about.text"))
+                .build().showAndWait();
     }
 
     private void forceOpenEditor(File file, String s) {
@@ -251,30 +422,29 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         };
         if (editor != null) {
             tabPane.addEditor(editor);
-            addSidePanels(editor);
         }
     }
 
     private void openEditor(File file, EditorDestination<?> destination) {
         openFile(file);
         EditorTab tab = tabPane.getOpenTabs().get(file);
-        if (tab != null) {
-            Editor editor = tab.getEditor();
-            editor.gotoDestination(destination);
-            addSidePanels(editor);
+        if (tab != null) tab.getEditor().gotoDestination(destination);
+    }
+
+    /** The bars also hold buttons that belong to the window. */
+    private void removeEditorButtons() {
+        for (VBox bar : List.of(leftSidebar, rightSidebar, leftSidebarBottom, rightSidebarBottom)) {
+            bar.getChildren().removeAll(editorSidebarItems.keySet());
         }
+        editorSidebarItems.clear();
     }
 
     private void addSidePanels(Editor editor) {
-        leftSidebar.getChildren().clear();
-        rightSidebar.getChildren().clear();
-        leftSidebarBottom.getChildren().clear();
-        rightSidebarBottom.getChildren().clear();
-        editorSidebarItems.clear();
+        removeEditorButtons();
         for (SidebarItem item : editor.sidebarItems()) {
             ToggleButton b = item.button();
             if (b.getTooltip() == null) {
-                b.setTooltip(new Tooltip(editor.getClass().getSimpleName()));
+                b.setTooltip(new Tooltip(editor.getCurrentFile().getName()));
             }
             b.setOnAction(this::toggleEditorButton);
             editorSidebarItems.put(b, item);
@@ -313,23 +483,7 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         settingsButton.setStyle("-fx-padding: 4px");
         settingsButton.setOnAction(this::openProgramSettings);
 
-        Label projectNameLabel = new Label();
-        projectNameLabel.setText(Instance.project.modPath());
-        projectNameLabel.getStyleClass().add("section-header");
-
-        playButton = new Button();
-        playButton.getStyleClass().add("icon-button");
-        playButton.setGraphic(createPlayGraphic(false));
-        playButton.setStyle("-fx-padding: 2px");
-        playButton.setOnAction(this::playGame);
-
-        stopButton = new Button();
-        stopButton.getStyleClass().add("icon-button");
-        stopButton.setGraphic(createStopGraphic(false));
-        stopButton.setStyle("-fx-padding: 2px");
-        stopButton.setOnAction(this::stopGame);
-        stopButton.setVisible(false);
-        stopButton.setManaged(false);
+        runBar = new RunBar(Instance.project, tabPane::saveAll);
 
         Region spacer20px = new Region();
         spacer20px.setPrefWidth(20);
@@ -337,60 +491,10 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         return new Node[]{
                 menuBar,
                 spacer,
-                projectNameLabel,
-                playButton,
-                stopButton,
+                runBar,
                 spacer20px,
                 settingsButton
         };
-    }
-
-    private Node createPlayGraphic(boolean filled) {
-        SvgImageView play = new SvgImageView();
-        play.setFitHeight(24);
-        play.setFitWidth(24);
-        play.setPath("/org/rawedit/unitseditor/assets/icons/play_arrow.svg");
-        if (!filled) {
-            play.setEffect(new Blend(
-                    BlendMode.MULTIPLY,
-                    new ColorAdjust(),
-                    new ColorInput(
-                            0, 0,
-                            play.getFitWidth(), play.getFitHeight(),
-                            Color.web("#57965c")
-                    )
-            ));
-            SvgImageView playClip = new SvgImageView();
-            playClip.setFitWidth(24);
-            playClip.setFitHeight(24);
-            playClip.setPath("/org/rawedit/unitseditor/assets/icons/play_arrow.svg");
-            play.setClip(playClip);
-        }
-        return play;
-    }
-
-    private Node createStopGraphic(boolean filled) {
-        SvgImageView stop = new SvgImageView();
-        stop.setFitHeight(24);
-        stop.setFitWidth(24);
-        stop.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
-        if (!filled) {
-            stop.setEffect(new Blend(
-                    BlendMode.MULTIPLY,
-                    new ColorAdjust(),
-                    new ColorInput(
-                            0, 0,
-                            stop.getFitWidth(), stop.getFitHeight(),
-                            Color.web("#ea6d6d")
-                    )
-            ));
-            SvgImageView stopClip = new SvgImageView();
-            stopClip.setFitWidth(24);
-            stopClip.setFitHeight(24);
-            stopClip.setPath("/org/rawedit/unitseditor/assets/icons/stop.svg");
-            stop.setClip(stopClip);
-        }
-        return stop;
     }
 
     // -----------------
@@ -408,14 +512,23 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
     }
 
     @FXML
+    private void toggleGameFiles() {
+        if (gameFiles == null) {
+            gameFiles = new GameFilesPanel();
+            SplitPane.setResizableWithParent(gameFiles, false);
+        }
+        setPanel(SidebarItem.LEFT, gameFilesButton, gameFiles);
+        if (leftPanel == gameFiles) gameFiles.focusQuery();
+    }
+
+    @FXML
     private void toggleCopilot() {
-        // Open/Close copilot window here
-        openRightPanel(copilotButton, copilot);
+        setPanel(SidebarItem.RIGHT, copilotButton, copilot);
     }
 
     @FXML
     private void toggleMonitor() {
-        openRightPanel(monitorButton, systemMonitor);
+        setPanel(SidebarItem.RIGHT, monitorButton, systemMonitor);
     }
 
     @FXML
@@ -438,103 +551,56 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
         }
     }
 
-    /**
-     * Toggles a panel on the left side of the view. It considers the state of the panel. And swaps panels if required.
-     *
-     * @param trigger The trigger the panel was opened with
-     * @param content The content to open, can be null to close regardless of the state.
-     */
     private void openLeftPanel(ToggleButton trigger, Node content) {
-        boolean same = leftPanel == content;
-        // Remove Panel if panel is Visible
-        if (leftPanel != null && leftPanel.isVisible()) {
-            double pos;
-            if (main.getDividerPositions().length > 1) pos = main.getDividerPositions()[1];
-            else {
-                pos = -1;
-            }
-            main.setDividerPosition(0, 0.0);
-            main.getItems().remove(leftPanel);
-            if (pos >= 0) {
-                new Thread(() -> {
-                    try {
-                        Thread.sleep(DIVIDER_RECALIBRATION_DELAY);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
-                    Platform.runLater(() -> main.setDividerPosition(0, pos));
-                }).start();
-            }
-            leftPanel.setVisible(false);
-            leftPanel = null;
-            trigger.setSelected(false);
-        }
-        // Add Panel if references differ
-        if (content != null && !same) {
-            main.getItems().addFirst(content);
-            main.setDividerPosition(0, 0.3);
-            leftPanel = content;
-            leftPanel.setVisible(true);
-            trigger.setSelected(true);
-        }
-        // Deselect Buttons
-        for (Node n : projectExplorerButton.getParent().getChildrenUnmodifiable()) {
-            if (n instanceof ToggleButton tb && tb != trigger) {
-                tb.setSelected(false);
-            }
-        }
-        for (Node n : leftSidebar.getChildren()) {
-            if (n instanceof ToggleButton tb && tb != trigger) {
-                tb.setSelected(false);
-            }
-        }
+        setPanel(SidebarItem.LEFT, trigger, content);
+    }
+
+    private void openRightPanel(ToggleButton trigger, Node content) {
+        setPanel(SidebarItem.RIGHT, trigger, content);
     }
 
     /**
-     * Toggles a panel on the right side of the view. It considers the state of the panel. And swaps panels if
-     * required.
+     * Shows a panel at a side in place of the one that is there, or hides it if it is shown already.
      *
-     * @param trigger The trigger the panel was opened with
-     * @param content The content to open, can be null to close regardless of the state.
+     * @param trigger the button the panel belongs to
+     * @param content the panel, null for none
      */
-    private void openRightPanel(ToggleButton trigger, Node content) {
-        boolean same = rightPanel == content;
-        // Remove Panel if panel is Visible
-        if (rightPanel != null && rightPanel.isVisible()) {
-            double zeroDivider = main.getDividerPositions()[0];
-            main.setDividerPosition(1, 1.0);
-            main.getItems().remove(rightPanel);
-            new Thread(() -> {
-                try {
-                    Thread.sleep(DIVIDER_RECALIBRATION_DELAY);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-                Platform.runLater(() -> main.setDividerPosition(0, zeroDivider));
-            }).start();
-            rightPanel.setVisible(false);
-            rightPanel = null;
-            trigger.setSelected(false);
+    private void setPanel(boolean side, ToggleButton trigger, Node content) {
+        boolean left = side == SidebarItem.LEFT;
+        Node old = left ? leftPanel : rightPanel;
+        Node next = old == content ? null : content;
+        // Remember what the user chose
+        if (leftPanel != null && leftPanel.getLayoutBounds().getWidth() > 0) leftWidth = leftPanel.getLayoutBounds().getWidth();
+        if (rightPanel != null && rightPanel.getLayoutBounds().getWidth() > 0) rightWidth = rightPanel.getLayoutBounds().getWidth();
+        if (old != null) {
+            main.getItems().remove(old);
+            old.setVisible(false);
         }
-        // Add Panel if references differ
-        if (content != null && !same) {
-            main.getItems().addLast(content);
-            main.setDividerPosition(1, 0.7);
-            rightPanel = content;
-            rightPanel.setVisible(true);
-            trigger.setSelected(true);
+        if (next != null) {
+            next.setVisible(true);
+            SplitPane.setResizableWithParent(next, false);
+            if (left) main.getItems().addFirst(next);
+            else main.getItems().addLast(next);
         }
-        // Deselect Buttons
-        for (Node n : copilotButton.getParent().getChildrenUnmodifiable()) {
-            if (n instanceof ToggleButton tb && tb != trigger) {
-                tb.setSelected(false);
-            }
+        if (left) leftPanel = next;
+        else rightPanel = next;
+        placeDividers();
+        // The split pane moves its dividers itself when it lays the new panel out
+        Platform.runLater(this::placeDividers);
+
+        List<Node> buttons = new ArrayList<>((left ? projectExplorerButton : copilotButton).getParent()
+                .getChildrenUnmodifiable());
+        buttons.addAll((left ? leftSidebar : rightSidebar).getChildren());
+        for (Node node : buttons) {
+            if (node instanceof ToggleButton button) button.setSelected(button == trigger && next != null);
         }
-        for (Node n : rightSidebar.getChildren()) {
-            if (n instanceof ToggleButton tb && tb != trigger) {
-                tb.setSelected(false);
-            }
-        }
+    }
+
+    private void placeDividers() {
+        double width = main.getWidth();
+        if (width <= 0) return;
+        if (leftPanel != null) main.setDividerPosition(0, leftWidth / width);
+        if (rightPanel != null) main.setDividerPosition(main.getDividers().size() - 1, 1 - rightWidth / width);
     }
 
     /**
@@ -577,70 +643,19 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
 
     @FXML
     private void openProgramSettings(ActionEvent evt) {
-        ProgramSettingsWindow window = (ProgramSettingsWindow) new WindowBuilder()
-                .setLayoutFile(ProgramSettingsWindow.LAYOUT)
-                .setTitle(ProgramSettingsWindow.TITLE)
-                .setResourceBundle(ProgramSettingsWindow.BUNDLE)
-                .setCustomTitleBar(true)
-                .setMinHeight(460).setMinWidth(600)
-                .create();
-        window.setOnSettingsChanged(() -> {
-            // Update Components after settings change
-            copilot.updateLargeLanguageModel();
+        openSettings(ProgramSettingsWindow.Page.GENERAL);
+    }
+
+    private void openSettings(ProgramSettingsWindow.Page page) {
+        ProgramSettingsWindow.open(page, () -> {
+            showCopilotButton();
+            copilot.updateModel();
         });
-    }
-
-    private void playGame(ActionEvent evt) {
-        if (gameThread == null) {
-            ProgressIndicator progressIndicator = new ProgressIndicator();
-            progressIndicator.getStyleClass().add("white");
-            progressIndicator.setPrefWidth(24);
-            progressIndicator.setPrefHeight(24);
-            playButton.setGraphic(progressIndicator);
-            playButton.getStyleClass().add("success");
-            stopButton.setVisible(true);
-            stopButton.setManaged(true);
-            gameThread = new Thread(() -> {
-                int vendor = settings.getGlobal().getInt(ProgramSettings.KEY_GAME_VENDOR);
-                if (vendor == 0) {
-                    try {
-                        steamLauncher.launchGame();
-                    } catch (SteamGameLauncher.GameLaunchException e) {
-                        log.error(e);
-                        Platform.runLater(() -> stopGame(null));
-                    }
-                } else if (vendor == 1) {
-                    // Start game by .exe
-                    gameLauncher.launchGame();
-                }
-                Platform.runLater(() -> stopGame(null));
-            });
-            gameThread.start();
-        }
-    }
-
-    private void stopGame(ActionEvent evt) {
-        playButton.setGraphic(createPlayGraphic(false));
-        playButton.getStyleClass().remove("success");
-        stopButton.setGraphic(createStopGraphic(false));
-        stopButton.getStyleClass().remove("error");
-        stopButton.setVisible(false);
-        stopButton.setManaged(false);
-        if (gameThread != null) {
-            int vendor = settings.getGlobal().getInt(ProgramSettings.KEY_GAME_VENDOR);
-            if (vendor == 0) {
-                steamLauncher.stopGame();
-            } else if (vendor == 1) {
-                gameLauncher.stopGame();
-            }
-            gameThread.interrupt();
-            gameThread = null;
-        }
     }
 
     @FXML
     private void closeProgram() {
-        hideWindow();
+        if (tabPane.confirmCloseAll()) hideWindow();
     }
 
     @FXML
@@ -654,63 +669,25 @@ public class MainWindow extends BaseWindow implements SteamGameLauncher.Callback
 
     private ContextMenu createProjectExplorerContextMenu(TreeView<ProjectExplorer.FileTreeItem> treeView) {
         ContextMenu menu = new ContextMenu();
-        final TreeItem<ProjectExplorer.FileTreeItem> selected = treeView.getSelectionModel().getSelectedItem();
-        boolean isDir = selected != null && selected.getValue().file().isDirectory();
-        boolean isFile = selected != null && selected.getValue().file().isFile();
-        boolean isData = isDir && selected.getValue().file().getName().equalsIgnoreCase("Data");
-        if (!isDir) {
-            MenuItem openItem = new MenuItem("Open");
-            openItem.setOnAction(e -> {
-                if (selected != null) {
-                    // Open File
-                    openFile(selected.getValue().file());
-                }
-            });
-            menu.getItems().add(openItem);
+        TreeItem<ProjectExplorer.FileTreeItem> selected = treeView.getSelectionModel().getSelectedItem();
+        if (selected == null) return menu;
+        File file = selected.getValue().file();
+        if (file.isFile()) menu.getItems().add(menuItem("explorer.open", () -> openFile(file)));
+        menu.getItems().add(menuItem("explorer.reveal", () -> ProjectExplorer.revealInExplorer(file)));
+        if (file.equals(Instance.project.data())) {
+            menu.getItems().add(menuItem("explorer.settings", () -> openSettings(ProgramSettingsWindow.Page.PROJECT)));
         }
-
-        MenuItem revealItem = new MenuItem("Reveal in Explorer");
-        revealItem.setOnAction(e -> {
-            if (selected != null) {
-                ProjectExplorer.revealInExplorer(selected.getValue().file());
-            }
-        });
-        menu.getItems().add(revealItem);
-
-        if (isData) {
-            MenuItem projectSettingsItem = new MenuItem("Project Settings");
-            projectSettingsItem.setOnAction(e -> new WindowBuilder()
-                    .setLayoutFile(ProjectSettingsWindow.LAYOUT)
-                    .setTitle(ProjectSettingsWindow.TITLE)
-                    .setResourceBundle(ProjectSettingsWindow.BUNDLE)
-                    .setCustomTitleBar(true)
-                    .setMinHeight(460).setMinWidth(600)
-                    .create());
-            menu.getItems().add(projectSettingsItem);
-        }
-
         return menu;
     }
 
-    private void openFile(File file) {
-        if (!file.exists() || file.isDirectory()) return;
-        System.out.println("Opening file: " + file.getAbsolutePath());
-        Editor editor = tabPane.openFile(file);
-        if (editor != null) {
-            addSidePanels(editor);
-        }
+    private MenuItem menuItem(String key, Runnable action) {
+        MenuItem item = new MenuItem(bundle.getString(key));
+        item.setOnAction(e -> action.run());
+        return item;
     }
 
-    // ──────────────────────────
-    // Steam Launcher Callback ──
-    // ──────────────────────────
-
-    @Override
-    public void onGameStarted() {
-        Platform.runLater(() -> {
-            playButton.setGraphic(createPlayGraphic(true));
-            stopButton.setGraphic(createStopGraphic(true));
-            stopButton.getStyleClass().add("error");
-        });
+    private void openFile(File file) {
+        // The tab that comes to the front brings its panels with it
+        if (file.isFile()) tabPane.openFile(file);
     }
 }

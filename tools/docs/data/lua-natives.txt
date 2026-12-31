@@ -1,0 +1,316 @@
+# Texts for host functions. They replace the text of lua-notes.xml.
+#   [Owner.]Name or [Owner.]Name(param:type, param:type?) | certainty | description
+# certainty: observed, implemented, inferred or unknown. Without a signature the parameters come from lua-notes.xml or
+# from the list of host functions.
+StringCompare(string1:string, string2:string) | implemented | Whether two strings are equal, ignoring case.
+_ScriptExit | implemented | Ends the script after the current thread yields. The library wraps it as ScriptExit.
+_ScriptMessage | observed | Writes to a debug log. Has no visible effect in the release game.
+_OuputDebug | observed | Writes to the debug output. The name is misspelt in the game too. Has no visible effect in the release game.
+_CustomScriptMessage | implemented | Writes a message to a log file of its own. No effect was seen in the release game.
+_MessagePopup | observed | A message box of the developers' build. Does nothing in the release game.
+_DebugBreak() | observed | Does nothing in the release game.
+lc(...:any) | observed | Prints to a console that the release game does not show.
+DumpCallStack | implemented | Returns the call stack of the running code as a string.
+GetThreadID | implemented | The id of the running thread, -1 outside of threads.
+EvaluatePerception(perception:string, player:PlayerObject, target:AITarget|GameObject?) | implemented | The value of an AI equation (Data/XML/AI/PerceptualEquations) for a player and an optional target. 0 when it cannot be evaluated.
+EvaluateTypeList(player:PlayerObject, target:AITarget, list:WeightedTypeList) | inferred | Evaluates a weighted type list for a target. What the result means is not known.
+GiveDesireBonus(player:PlayerObject, goal_name:string, target:AITarget|GameObject, bonus:number, seconds:number) | implemented | Adds a bonus to the desire of an AI goal for a target, for a number of seconds.
+GetNextStarbaseType(planet:PlanetObject) | inferred | The type of the next larger space station that can be built at the planet.
+GetNextGroundbaseType(planet:PlanetObject) | inferred | The type of the next larger ground base that can be built on the planet.
+WaitForGroundbase(planet:PlanetObject, level:number) | inferred | A block that finishes when the ground base of the planet has reached the level.
+WaitForStarbase(planet:PlanetObject, level:number) | inferred | A block that finishes when the space station of the planet has reached the level.
+Purge_Goals(player:PlayerObject) | inferred | Drops the AI goals of a player.
+Apply_Markup | inferred | Marks planets or other targets for the galactic AI with a value. The fourth argument is not understood.
+Get_Most_Defended_Position(position:Position|GameObject, player:PlayerObject) | inferred | The place a player defends best, seen from a position.
+Is_Point_In_Nebula | inferred | Whether the position lies in a nebula.
+Is_Point_In_Ion_Storm | inferred | Whether the position lies in an ion storm.
+Is_Point_In_Asteroid_Field | inferred | Whether the position lies in an asteroid field.
+Find_All_Objects_With_Hint | inferred | All objects that carry the hint set in the map editor.
+Find_Nearest(source:GameObject|Position, filter:string|GameObjectType?, player:PlayerObject?, owned:boolean?) | implemented | The nearest living unit or structure, or nil. filter is a type, a category or a property flag; several are joined with | such as "Frigate | Capital". With owned true only objects of the player count, with false only those of its enemies. Also callable as Find_Nearest(source, player, owned).
+Find_Nearest_Space_Field(source:GameObject|TaskForce|Position, kinds:string?) | implemented | The nearest asteroid field, nebula or ion storm, or nil. kinds is "Asteroid", "Nebula", "Ion_Storm" or a mask such as "Asteroid | Nebula".
+Find_All_Objects_Of_Type(type:string|GameObjectType|PlayerObject, player:PlayerObject?) | implemented | All living objects of a type, optionally of one player. A string that names no type is read as a category such as "Frigate | Capital". Called with a player only, it returns all units and structures of that player. Always returns a table.
+Find_First_Object(type:string|GameObjectType) | implemented | The first living object of a type, or nil.
+FindPlanet(name:string) | observed | The object of a planet type. The same kind of object as Find_First_Object, so it finds any type.
+FindPlanet.Get_All_Planets | observed | A table of all planets.
+Find_Object_Type(name:string) | implemented | The object type of that name, or nil.
+Find_Player(faction:string) | implemented | The player of a faction, ignoring case; "Neutral" gives the neutral player. With several players of the faction the first one.
+FindDeadlyEnemy(object:GameObject) | implemented | The nearest hostile object that attacks the object, or nil.
+Find_Best_Local_Threat_Center(objects:table, radius:number) | implemented | Finds where the enemies of a list stand closest together: returns the position with the largest sum of AI_Combat_Power within the radius, and that sum. nil, nil without a result.
+Project_By_Unit_Range(enemy:GameObject, unit:GameObject) | implemented | The position on the line from an enemy through the unit just outside of the enemy's range. Used to pull units back.
+Create_Position(x:number, y:number, z:number) | observed | Creates a position from three numbers.
+Create_Thread(function_name:string, parameter:any?) | implemented | Starts a function as a new thread at the next service and returns its id. Takes the name of the function as a string.
+Thread(function_name:string, parameter:any?) | observed | The same as Create_Thread.
+Thread.Create(function_name:string, parameter:any?) | observed | The same as Create_Thread.
+Thread.Kill_All | inferred | Ends all threads of the script.
+Thread.Is_Thread_Active | implemented | Whether the thread still runs.
+Thread.Get_Current_ID | implemented | The id of the running thread, -1 outside of threads.
+BlockForever() | observed | A block that never finishes. A script that waits for it only handles events from then on.
+GlobalValue(name:string) | observed | The same as GlobalValue.Get.
+GlobalValue.Get | implemented | Reads a value shared by all scripts of the running match or campaign mode.
+GlobalValue.Set(name:string, value:any) | observed | Writes a value shared by all scripts. Numbers, strings, booleans and tables work; game objects and other host objects are refused.
+ThreadValue.Get | implemented | Reads a value stored for the running thread.
+ThreadValue.Set | implemented | Stores a value for the running thread.
+ThreadValue.Reset | implemented | Removes all values of the running thread.
+GetCurrentTime() | implemented | The game time in seconds.
+GetCurrentTime.Frame | implemented | The game time in frames of 1/30 s.
+GetCurrentTime.Galactic_Time | inferred | The time of the galactic map, also while a battle runs.
+GameRandom.Free_Random | observed | A random number that need not be the same for all players. In multiplayer it uses the synchronised numbers all the same.
+GetEvent() | implemented | The next waiting event of the script: its handler function. The library calls it in PumpEvents.
+GetEvent.Params | implemented | The parameters of the event last taken with GetEvent, as a table.
+GetEvent.Reset | implemented | Drops the waiting events.
+FindTarget(source:TaskForce|PlayerObject|GameObject|AITarget, perception:string, targets:string, probability:number?, max_distance:number?) | implemented | The best AITarget for a perception, or nil. targets is a mask such as "Enemy_Unit | Enemy_Structure", see the target flags. The source is also the centre of max_distance.
+FindTarget.Reachable_Target(player:PlayerObject, perception:string, targets:string, reachability:string?, probability:number?, source:GameObject?, max_distance:number?) | implemented | The best AITarget for a perception that can be reached under the given reachability, or nil.
+FindTarget.Best_Of(taskforce:TaskForce, targets:table, perception:string) | inferred | The entry of a table of objects or targets with the highest value of a perception.
+WeightedTypeList() | observed | Global object. Create lists with WeightedTypeList.Create().
+WeightedTypeList.Create | observed | A new, empty weighted list of object types.
+WeightedTypeList.Parse(...:any) | observed | Fills the list from pairs of an object type or category and a weight.
+DiscreteDistribution() | observed | Global object. Create distributions with DiscreteDistribution.Create().
+DiscreteDistribution.Create | observed | A new, empty distribution for weighted random choices.
+DiscreteDistribution.Insert(value:any, weight:number) | observed | Adds a value with its weight.
+DiscreteDistribution.Sample | observed | Draws one value; larger weights are drawn more often.
+FogOfWar() | observed | Global object for revealing parts of the map.
+FogOfWar.Reveal(player:PlayerObject, target:GameObject|Position, radius:number?, radius2:number?) | implemented | Reveals a circle to a player. Around an object it follows the object. Returns a handle whose Undo_Reveal ends it. The meaning of the second radius is not known.
+FogOfWar.Reveal_All | implemented | Reveals the whole map to a player.
+FogOfWar.Temporary_Reveal(player:PlayerObject, object:GameObject, radius:number?) | implemented | Reveals a circle around an object, without a radius that of its own sight. How long it lasts is not known.
+FogOfWar.Disable_Rendering | inferred | Switches the drawing of the fog off or on.
+SFXManager() | observed | Global object that switches kinds of speech on and off.
+SFXManager.Allow_Localized_SFXEvents | inferred | Allows or forbids sounds in the player's language.
+SFXManager.Allow_HUD_VO | inferred | Allows or forbids announcements of the interface.
+SFXManager.Allow_Ambient_VO | inferred | Allows or forbids ambient speech.
+SFXManager.Allow_Enemy_Sighted_VO | inferred | Allows or forbids the announcement of sighted enemies.
+Master_Volume_Restore() | inferred | Restores the master volume, by its name after a script changed it.
+GUI_Component_Visibility(component:string, visible:boolean) | observed | Shows or hides a component of CommandBarComponents.xml.
+GUI_Component_Enable(component:string, enable:boolean) | observed | Enables or disables a component of CommandBarComponents.xml.
+GUI_Component_Text(component:string, text_id:string) | observed | Sets the text of a component.
+GUI_Component_Play_Anim(component:string, animation:string, value:number, flag:boolean) | inferred | Plays an animation of a component. The last two arguments are not understood.
+GUI_Component_Stop_Anim(component:string) | observed | Stops the animation of a component.
+GUI_Component_Color(component:string, r:number, g:number, b:number, a:number) | inferred | Tints a component.
+GUI_Component_Blink(component:string, flag1:boolean, flag2:boolean, flag3:boolean) | inferred | Makes a component blink. The meaning of the three switches is not known.
+GUI_Component_Flash(component:string, flash:boolean, value1:number, value2:number) | inferred | Makes a component flash. The two numbers are not understood.
+GUI_Component_Stop_Flash(component:string) | observed | Stops the flashing of a component.
+GUI_Text_Color(component:string, r:number, g:number, b:number, a:number) | inferred | Colours the text of a component.
+GUI_Button_Icon(component:string, icon:string, a:number, b:number, c:number, d:number) | inferred | Sets the icon of a button. The four numbers are not understood.
+Create_Cinematic_Transport | inferred | Creates a transport ship for a cutscene that lands, unloads or takes off.
+Create_Generic_Object(type:string|GameObjectType, position:Position|GameObject, player:PlayerObject) | implemented | Creates an object that is not a unit, such as a particle or a marker, and returns it, or nil.
+Spawn_Unit(type:GameObjectType, position:Position|GameObject, player:PlayerObject) | implemented | Creates a unit at a place. Returns a table: use Spawn_Unit(type, position, player)[1]. The table is empty when the unit could not be created.
+Reinforce_Unit | implemented | Brings a unit from hyperspace, or by transport on land. Returns a block with true, or false when nothing arrives.
+Hide_Object(object:GameObject, hide:number) | inferred | Hides an object with 1, shows it with 0.
+Hide_Sub_Object(object:GameObject, hide:number, sub_object:string) | inferred | Hides a mesh of the object's model with 1, shows it with 0.
+Enable_Fog | inferred | Switches the fog of war off or on.
+Enable_Distance_Fog | inferred | Switches the distance fog of the scene off or on.
+Stop_Bink_Movie | inferred | Stops the running movie.
+Stop_All_Music | inferred | Stops the music.
+Stop_All_Speech | inferred | Stops all speech.
+Resume_Mode_Based_Music | inferred | Returns to the music of the current mode after Play_Music.
+Add_Planet_Highlight(planet:PlanetObject, identifier:string) | inferred | Highlights a planet on the galactic map. Remove it with the same identifier.
+Remove_Planet_Highlight | inferred | Removes the highlight with that identifier.
+Allow_Localized_SFX | inferred | Allows or forbids sounds in the player's language.
+Set_New_Environment | inferred | Switches to another environment of the map by its number.
+Get_Game_Mode | implemented | The mode: "Space", "Land" or "Galactic".
+Is_Multiplayer_Mode | implemented | Whether the match is a multiplayer match.
+Debug_Should_Issue_Event_Alert | observed | Does nothing.
+Script.Is_Valid | observed | Whether the script still runs.
+Script.Call_Function(function_name:string, ...:any) | observed | Calls a function of another script and returns its results.
+Script.Set_Variable(name:string, value:any) | observed | Sets a global variable of another script.
+Script.Get_Variable(name:string) | observed | Reads a global variable of another script.
+GameObject.Is_Valid | observed | Whether the object still exists. False once it is dead; most other methods then return nothing.
+any.Is_Pool_Safe | unknown | No use known.
+CommandBlock.IsFinished | implemented | Whether the command has finished.
+CommandBlock.Result | implemented | The result of the finished command, for example whether a unit reached its target.
+Position.Is_Valid | observed | Whether the position is valid.
+Position.Get_XYZ | observed | The coordinates as three results: local x, y, z = position.Get_XYZ().
+AITarget.Is_Valid | observed | Whether the target still exists.
+AITarget.Get_Game_Object | implemented | The game object of the target, nil for a place.
+AITarget.Get_Distance | implemented | The distance to an object or position in world units.
+StoryPlotWrapper.Is_Valid | observed | Whether the plot exists.
+StoryEventWrapper.Is_Valid | observed | Whether the event exists.
+StoryEventWrapper.Clear_Dialog_Text | inferred | Removes the texts of the event's dialog.
+FreeStore.Is_Object_On_Free_Store | inferred | Whether no AI plan uses the object.
+FreeStore.Get_Object_Count(flag:boolean?) | inferred | The number of objects no AI plan uses. The meaning of the switch is not known.
+FreeStore.Move_Object | inferred | Sends a free unit to a planet.
+FreeStore.Is_Unit_In_Transit | inferred | Whether the unit travels between planets.
+FreeStore.Is_Unit_Safe | inferred | Whether the unit is not in danger where it is.
+Budget.Get_Unallocated_Resources | inferred | Credits of the plan's budget that are not assigned yet.
+Budget.Get_Spendable_Resources | inferred | Credits the plan can spend now.
+Budget.Allocate_Resources(credits:number) | inferred | Assigns credits to the plan.
+Budget.Wait_For_Spendable_Resources(credits:number) | inferred | A block that finishes when the plan can spend that many credits.
+Budget.Wait_For_Unallocated_Resources(credits:number) | inferred | A block that finishes when that many credits are not assigned.
+Budget.Give_Resources_To_Goal(credits:number, goal_name:string) | inferred | Passes credits to a goal.
+Budget.Take_Resources_From_Goal(credits:number, goal_name:string) | inferred | Takes credits back from a goal.
+Budget.Flush_Unallocated_Resources | inferred | Returns credits that are not assigned.
+Budget.Flush_All_Resources | inferred | Returns all credits of the budget.
+Budget.Flush_Category(category:string) | inferred | Returns the credits of one category.
+PlayerObject.Is_Valid | observed | Whether the player exists.
+PlayerObject.Is_Neutral | implemented | Whether this is the neutral player.
+PlayerObject.Is_Human | implemented | Whether a person plays it, not the AI.
+PlayerObject.Get_ID | implemented | The number of the player.
+PlayerObject.Give_Money(credits:number) | implemented | Gives credits; a negative number takes them. Never goes below 0. An AI player's Credit_Multiplier applies.
+PlayerObject.Get_Credits | implemented | The credits of the player.
+PlayerObject.Get_Faction_Name | implemented | The name of the faction in capital letters, such as "EMPIRE". Compare with capitals.
+PlayerObject.Get_Tech_Level | implemented | The technology level. In a skirmish it follows the level of the player's station.
+PlayerObject.Set_Tech_Level | inferred | Sets the technology level.
+PlayerObject.Get_Difficulty | implemented | "Easy", "Normal" or "Hard"; "Normal" for people.
+PlayerObject.Get_Enemy | implemented | The first player that is an enemy.
+PlayerObject.Get_Team | implemented | The number of the team, -1 for the neutral player.
+PlayerObject.Is_Ally | implemented | Whether the other player is the same player or on the same team.
+PlayerObject.Is_Enemy | implemented | Whether the other player is on another team. The neutral player is nobody's enemy.
+PlayerObject.Get_Space_Station | implemented | The space station of the player on the map, or nil.
+PlayerObject.Get_GameSpy_Stats_Player_ID | inferred | Number of the player for the former online statistics.
+PlayerObject.Give_Random_Sliceable_Tech | inferred | Unlocks a random type that can be stolen and returns it.
+PlayerObject.Unlock_Tech(type:GameObjectType) | inferred | Allows the player to build a type that is locked.
+PlayerObject.Lock_Tech(type:GameObjectType) | inferred | Forbids the player to build a type.
+PlayerObject.Set_Black_Market_Tutorial | inferred | Switch for the tutorial of the black market.
+PlayerObject.Set_Sabotage_Tutorial | inferred | Switch for the tutorial of sabotage.
+GameObjectType.Is_Valid | observed | Whether the type exists.
+GameObjectType.Get_Build_Cost | inferred | The price in galactic conquest (Build_Cost_Credits).
+GameObjectType.Get_Tactical_Build_Cost | inferred | The price in a battle (Tactical_Build_Cost_Multiplayer or _Campaign).
+GameObjectType.Get_Score_Cost_Credits | inferred | The value of the type in the score (Score_Cost_Credits).
+GameObjectType.Get_Bribe_Cost(object:GameObject) | inferred | The price for bribing a unit of the type.
+GameObjectType.Is_Hero | inferred | Whether the type is a hero.
+GameObjectType.Is_Affiliated_With(player:PlayerObject) | inferred | Whether the type belongs to the player's faction.
+GameObjectType.Is_Build_Locked(player:PlayerObject) | inferred | Whether the player is not allowed to build the type.
+GameObjectType.Is_Obsolete(player:PlayerObject) | inferred | Whether the type is replaced by a newer one for the player.
+GameObjectType.Get_Max_Range | inferred | The largest attack distance of the type.
+GameObjectType.Get_Min_Range | inferred | The smallest attack distance of the type.
+GameObject.Get_Object_ID | observed | The number of the object.
+GameObject.Get_Name | observed | The name of the object's type.
+GameObject.Get_Parent_Object | implemented | The object this one belongs to: for a fighter its squadron, for a squadron the carrier. nil without one.
+GameObject.Get_Parent_Mode_Object | inferred | In a battle: the object on the galactic map this unit stands for.
+GameObject.Get_Parent_Mode_Object_ID | inferred | In a battle: the number of the object on the galactic map this unit stands for.
+GameObject.Get_Owner | implemented | The player that owns the object.
+GameObject.Change_Owner | implemented | Gives the object, and the fighters of a squadron, to another player. Its target is dropped.
+GameObject.Get_Position | observed | The position of the object. The game keeps one position object per game object, so a stored one changes with the next call. Store the numbers of Get_XYZ() to keep a place.
+GameObject.Get_Bone_Position | implemented | The position of a bone of the object's model, or nil.
+GameObject.Get_Hull | implemented | Health between 0 and 1, including the hard points.
+GameObject.Get_Health | implemented | Health between 0 and 1.
+GameObject.Get_Shield | implemented | Shield between 0 and 1; 0 without a shield.
+GameObject.Get_Energy | implemented | Energy between 0 and 1; 0 without energy.
+GameObject.Get_Distance | implemented | The distance to an object or position in world units.
+GameObject.Get_Rate_Of_Damage_Taken | implemented | How fast the object loses health and shields at the moment.
+GameObject.Get_Time_Till_Dead | implemented | Seconds until the object dies at the current rate of damage; a very large number while it takes none.
+GameObject.Is_Category(category:string) | implemented | Whether CategoryMask contains the category, for example "Frigate". Several are joined with |.
+GameObject.Has_Property(property:string) | implemented | Whether Property_Flags contains the flag.
+GameObject.Is_Transport | inferred | Whether the object is a transport.
+GameObject.Release | unknown | No use known.
+GameObject.Get_Game_Scoring_Type | inferred | The object type used for the score.
+GameObject.Move_To | implemented | Moves the unit to a place. The block gives true on arrival, also when another order replaced it or the unit died.
+GameObject.Attack_Move | implemented | Moves the unit and attacks what it meets.
+GameObject.Attack_Target(target:GameObject|AITarget, hard_point_type:string?) | implemented | Attacks a target, optionally a kind of hard point. The block gives true when the target is destroyed, false when the attack ended otherwise.
+GameObject.Guard_Target(target:GameObject|Position|TaskForce) | implemented | Guards a friendly object. For a position it moves there and attacks what it meets.
+GameObject.Divert(position:Position|GameObject, value:number?) | implemented | Sends the unit on a detour, after which it takes up its order again. Returns whether it could.
+GameObject.Is_On_Diversion | implemented | Whether a detour of Divert is running.
+GameObject.Has_Active_Orders | implemented | Whether the unit carries out a move or an ordered attack. False while it is idle or guards.
+GameObject.Has_Attack_Target | implemented | Whether the unit attacks something.
+GameObject.Get_Attack_Target | implemented | What the unit attacks, or nil.
+GameObject.Lock_Current_Orders | implemented | Keeps the AI from giving the unit new orders until the current ones end.
+GameObject.Unlock_Current_Orders | inferred | Ends Lock_Current_Orders.
+GameObject.Explore_Area | implemented | Moves to a place near the target to scout.
+GameObject.Hyperspace_Away | implemented | Sends the ship into hyperspace and removes it from the battle.
+GameObject.Cancel_Hyperspace | inferred | Stops a ship that is about to enter hyperspace.
+GameObject.Teleport | implemented | Moves the object to a place at once, without changing its facing.
+GameObject.Face_Immediate | inferred | Turns the object to a place at once.
+GameObject.Turn_To_Face | inferred | Turns the unit to a place. The block finishes when it faces it.
+GameObject.Override_Max_Speed(speed:number|boolean) | inferred | Sets the top speed; false ends it.
+GameObject.Are_Engines_Online | inferred | Whether the engines of the ship work.
+GameObject.Activate_Ability(ability:string, parameter:boolean|GameObject|Position) | implemented | Uses an ability. Depending on the ability the second argument is true or false, a target object or a place, see the ability types. The block gives whether it worked.
+GameObject.Has_Ability | implemented | Whether the unit has the ability, for example "TURBO".
+GameObject.Is_Ability_Ready | implemented | Whether the unit has the ability and it is recharged.
+GameObject.Is_Ability_Active | implemented | Whether the ability is on.
+GameObject.Cancel_Ability | inferred | Stops an ability.
+GameObject.Force_Ability_Recharge(ability:string, seconds:number?) | inferred | Makes the ability recharge again. The number is probably the time in seconds.
+GameObject.Is_Ability_Autofire | inferred | Whether the ability is used automatically.
+GameObject.Set_Single_Ability_Autofire | inferred | Switches the automatic use of an ability.
+GameObject.Set_All_Abilities_Autofire | inferred | Switches the automatic use of all abilities.
+GameObject.Is_Under_Effects_Of_Ability(ability:string) | inferred | Whether an ability of another unit acts on this one.
+GameObject.Take_Damage(damage:number, hard_point:string?) | inferred | Deals damage to the object, optionally to one hard point.
+GameObject.Event_Object_In_Range(callback:function, range:number, filter:GameObjectType|PlayerObject?) | implemented | Calls callback(object, other) for every unit within the range. Use Register_Prox of PGCommands.lua, which keeps calling it.
+GameObject.Cancel_Event_Object_In_Range(callback:function) | implemented | Ends the calls started with that callback.
+GameObject.Service_Wrapper | implemented | Checks the ranges set with Event_Object_In_Range. The library calls it, scripts need not.
+GameObject.Set_Importance | inferred | Sets how important the object is for the AI's targeting.
+GameObject.Set_Targeting_Priorities(set_name:string, filter:string|GameObjectType?) | inferred | Uses another entry of TargetingPrioritySets.xml.
+GameObject.Set_Targeting_Stickiness_Time_Threshold(seconds:number, filter:string|GameObjectType?) | inferred | How long the unit keeps a target before it looks for a better one.
+GameObject.Is_Good_Against(target:GameObject|AITarget) | implemented | Whether the unit is good against the target according to Encyclopedia_Good_Against and Encyclopedia_Vulnerable_To.
+GameObject.Should_Switch_Weapons(target:GameObject, ai_target:AITarget) | inferred | Whether the other weapon would be better against the target.
+GameObject.Is_In_Nebula | implemented | Whether the ship is in a nebula.
+GameObject.Is_In_Ion_Storm | implemented | Whether the ship is in an ion storm.
+GameObject.Is_In_Asteroid_Field | implemented | Whether the ship is in an asteroid field.
+GameObject.Is_Selectable | implemented | Whether the player can select the object.
+GameObject.Get_Contained_Object_Count | implemented | The number of living members of a squadron or company.
+GameObject.Get_Garrisoned_Units | observed | A table of the units inside.
+GameObject.Is_In_Garrison | inferred | Whether the unit is inside another one.
+GameObject.Can_Garrison_Fire | inferred | Whether units inside can shoot out.
+GameObject.Set_Garrison_Spawn | implemented | With false the object launches no fighters or garrison units until it is switched on again.
+GameObject.Get_Build_Pad_Contents | implemented | What stands on a build pad, or nil.
+GameObject.Lock_Build_Pad_Contents | inferred | Locks what stands on a build pad.
+GameObject.Disable_Capture | inferred | Keeps the object from being captured.
+GameObject.Build | implemented | Builds a structure on a build pad.
+GameObject.Fire_Special_Weapon(target:GameObject, player:PlayerObject) | implemented | Fires a planet's special weapon at a target.
+GameObject.Play_SFX_Event(event:string, value:number?) | inferred | Plays a sound event at the object.
+GameObject.Stop_SFX_Event(event:string, value:number?) | inferred | Stops a sound event of the object.
+GameObject.Attach_Particle_Effect(type:string|GameObjectType, bone:string?) | inferred | Attaches a particle object, optionally to a bone, and returns it.
+GameObject.Show_Emitter | inferred | Shows or hides an emitter of a particle object.
+GameObject.Play_Cinematic_Engine_Flyby | inferred | Plays the sound of a ship flying past, for cutscenes.
+GameObject.Set_In_Limbo | inferred | Takes the object out of the game without deleting it, and brings it back.
+GameObject.Enable_Dynamic_LOD | inferred | Switches the choice of a model's detail level by distance.
+GameObject.Set_Check_Contested_Space | inferred | Whether the fleet starts a battle when it meets an enemy.
+GameObject.Can_Land_On_Planet | inferred | Whether the unit can land on the planet.
+PlanetObject.Get_Starbase_Level | inferred | The level of the planet's space station.
+PlanetObject.Get_Next_Starbase_Type | inferred | The type of the next larger space station of the planet.
+PlanetObject.Get_Final_Blow_Player | inferred | The player who destroyed the planet's defence.
+PlanetObject.Is_Planet_Destroyed | inferred | Whether the planet is destroyed.
+PlanetObject.Is_Corrupted | inferred | Whether the planet is corrupted by the Zann Consortium.
+PlanetObject.Get_Is_Planet_AI_Usable | inferred | Whether the AI may use the planet.
+TaskForce.Is_Valid | observed | Whether the task force exists.
+TaskForce.Get_Unit_Table | implemented | A table of the living members.
+TaskForce.Get_Force_Count | implemented | The number of living members.
+TaskForce.Get_Distance | implemented | The distance to an object or position in world units.
+TaskForce.Produce_Force(target:PlanetObject|AITarget, flag:boolean?) | implemented | Collects or builds the units of the plan's TaskForce table. The block finishes when they are together.
+TaskForce.Move_To | implemented | Moves all members to a place.
+TaskForce.Attack_Move | implemented | Moves all members and attacks what they meet.
+TaskForce.Attack_Target | implemented | All members attack a target.
+TaskForce.Guard_Target | implemented | All members guard an object; for a position they move there and attack what they meet.
+TaskForce.Activate_Ability | implemented | Uses an ability of every member that has it, with the same argument as for a unit.
+TaskForce.Explore_Area | implemented | Moves the task force near a place to scout it.
+TaskForce.Prepare_Ambush(target:GameObject|AITarget, direction:string, distance:number, spread:number, flag:boolean?) | implemented | Moves the task force to a side of the target: "front", "back", "left" or "right". nil when the place is outside the map.
+TaskForce.Reinforce(target:GameObject|AITarget|TaskForce, value:number?) | implemented | Brings the members that are still in reserve. The block finishes when all have arrived.
+TaskForce.Release_Unit | implemented | Gives one member back to the free store.
+TaskForce.Release_Forces | implemented | Gives a share of the members back to the free store; 1.0 releases all.
+TaskForce.Release_Reinforcements | inferred | Gives up the members that are still in reserve.
+TaskForce.Collect_All_Free_Units | implemented | Adds every free unit that can move to the task force.
+TaskForce.Set_As_Goal_System_Removable | implemented | Whether the AI may end the plan when its goal is no longer wanted.
+TaskForce.Set_Plan_Result | implemented | Reports to the AI whether the plan succeeded, which affects how soon the goal is tried again.
+TaskForce.Test_Target_Contrast | implemented | Whether the task force is strong enough compared with its target.
+TaskForce.Build_All | implemented | Builds the structures of the task force on its reserved build pads.
+TaskForce.Get_Reserved_Build_Pads | implemented | The free build pads the task force may use.
+TaskForce.Are_All_Units_On_Free_Store | implemented | Whether all members are available, none in reserve.
+TaskForce.Get_Type_Of_Unit(index:number) | inferred | The type of the member with that number.
+TaskForce.Add_Force(object:GameObject) | inferred | Adds a unit to the task force.
+TaskForce.Form_Units() | inferred | Moves the members into formation.
+TaskForce.Withdraw_Units | inferred | Withdraws the members.
+TaskForce.Block_Goal_Proposal | inferred | Keeps the AI from proposing the goal again.
+TaskForce.Unblock_Goal_Proposal | inferred | Ends Block_Goal_Proposal.
+TaskForce.Set_Targeting_Stickiness_Time_Threshold(seconds:number, filter:string|GameObjectType?) | inferred | How long the members keep a target before they look for a better one.
+TaskForce.Add_Opportunity_Fire_Event_Subscription(category:string) | inferred | Asks for events when a member can fire at something of its own accord. The meaning of the text is not known.
+TaskForce.Remove_Opportunity_Fire_Event_Subscription(category:string) | inferred | Ends Add_Opportunity_Fire_Event_Subscription.
+TaskForce.Clear_Opportunity_Fire_Event_Subscriptions | inferred | Ends all of these events.
+TaskForce.Get_AI_Power_Vs_Unit(target:GameObject|AITarget) | inferred | The strength of the task force against a unit as the AI rates it.
+TaskForce.Get_Self_Threat_Max | inferred | The largest threat among the places of the members, as the AI rates it.
+TaskForce.Get_Self_Threat_Sum | inferred | The sum of the threats at the members, as the AI rates it.
+TaskForce.Set_Single_Ability_Autofire(ability:string, autofire:boolean) | inferred | Switches the automatic use of an ability for all members.
+TaskForce.Set_All_Abilities_Autofire(autofire:boolean) | inferred | Switches the automatic use of all abilities for all members.
+TaskForce.Garrison(target:GameObject) | inferred | Sends the members into an object.
+TaskForce.Can_Garrison(target:GameObject|AITarget) | inferred | Whether the members can enter the object.
+TaskForce.Leave_Garrison() | inferred | Makes the members leave the object they are in.
+TaskForce.Get_Goal_Type_Name | inferred | The name of the AI goal the plan works for.
+TaskForce.Enable_Attack_Positioning(enable:boolean) | observed | Whether members look for a place to attack from. Does nothing in space.
+TaskForce.Find_Closest_Enemy(category:string) | inferred | The nearest enemy of a category.
+TaskForce.Bombing_Run(target:GameObject|AITarget) | inferred | Land: calls a bombing run on the target.
+TaskForce.Fire_Orbital_Bombardment(target:Position|GameObject) | inferred | Land: calls an orbital bombardment on the place.
+TaskForce.Refit_To_Definition(planet:PlanetObject, value:number) | inferred | Galactic: fills the task force up at a planet to what the plan defines.
+TaskForce.Force_Test_Space_Conflict | inferred | Galactic: starts a battle when an enemy is at the same planet.
+TaskForce.Is_Raid_Capable | implemented | Galactic: whether the task force is small enough for a raid.
+TaskForce.Raid(planet:PlanetObject) | inferred | Galactic: lands on a planet as a raid, past the space station.
+FowRevealClass.Undo_Reveal | implemented | Ends the reveal.
+ThreadValue(name:string) | inferred | The same as ThreadValue.Get.
+TaskForce.Fire_Special_Weapon(target:GameObject|AITarget) | inferred | Fires a planet's special weapon at the target.
+TaskForce.Build(type:GameObjectType, pad:GameObject) | implemented | Builds a structure on a reserved build pad. Returns whether it was placed.

@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A custom class for Logging. It supports message, success, info, warning and error printing. Every log output will be
- * written into a .log file in the logs directory. Further the Logger distinguishes between {@link LoggingSide#CLIENT}
+ * written into a .log file in {@code ~/.ue/logs}. Further the Logger distinguishes between {@link LoggingSide#CLIENT}
  * and {@link LoggingSide#SERVER} and uses ANSI coloring for the messages.
  *
  * @author Meister Reporter
@@ -42,7 +42,7 @@ public final class Logger {
     private static final Set<LoggingType> PRINT_TYPES = new HashSet<>(Set.of(LoggingType.DEBUG, LoggingType.MESSAGE,
             LoggingType.SUCCESS, LoggingType.INFO, LoggingType.WARNING, LoggingType.ERROR));
 
-    private static String parentPath = System.getProperty("user.dir");
+    private static String parentPath = new File(System.getProperty("user.home"), ".ue").getPath();
 
     private static Logger neutralSingleton;
     private static Logger clientSingleton;
@@ -56,7 +56,7 @@ public final class Logger {
         this.side = side;
         File logDirectory = new File(parentPath, "logs");
         // Create Logs directory if it does not exist
-        if (!logDirectory.exists() && logDirectory.mkdir()) {
+        if (!logDirectory.exists() && logDirectory.mkdirs()) {
             System.out.println("Created logs directory.");
         }
         File[] files = logDirectory.listFiles((dir, name) -> name.toLowerCase().endsWith(".log"));
@@ -186,6 +186,10 @@ public final class Logger {
         return getServerInstance();
     }
 
+    public static boolean isPrinted(LoggingType type) {
+        return PRINT_TYPES.contains(type);
+    }
+
     public static void shouldPrint(LoggingType type, boolean print) {
         if (print) {
             PRINT_TYPES.add(type);
@@ -300,7 +304,7 @@ public final class Logger {
      *
      * @param e The {@link Exception} which was thrown.
      */
-    public void error(Exception e) {
+    public void error(Throwable e) {
         error(getErrorStack(e));
     }
 
@@ -364,7 +368,7 @@ public final class Logger {
     // Private Helper Methods --
     // -------------------------
 
-    private String getErrorStack(Exception e) {
+    private String getErrorStack(Throwable e) {
         StringBuilder builder = new StringBuilder();
         builder.append(e.getMessage());
         for (StackTraceElement stackTrace : e.getStackTrace()) {

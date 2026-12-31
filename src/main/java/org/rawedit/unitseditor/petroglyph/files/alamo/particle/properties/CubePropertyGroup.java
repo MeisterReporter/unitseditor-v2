@@ -6,7 +6,7 @@ import org.rawedit.unitseditor.util.CustomMath;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Property group that generates values within an axis-aligned bounding box.
+ * Property group that generates values within a cube centered at origin.
  */
 public class CubePropertyGroup implements PropertyGroup {
 
@@ -47,6 +47,6 @@ public class CubePropertyGroup implements PropertyGroup {
 
     @Override
     public String toString() {
-        return String.format("Box[side=%.2f]", sideLength);
+        return String.format("Cube[side=%.2f]", sideLength);
     }
 }

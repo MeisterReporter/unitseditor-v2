@@ -15,11 +15,10 @@ public enum LargeLanguageModels {
 
     public List<String> getSubModels() {
         return switch (this) {
-            case GPT -> List.of("GPT-5 mini", "GPT-5", "GPT-5.1", "GPT-5.2", "GPT-4.1", "GPT-4o");
-            case CLAUDE -> List.of("claude-sonnet-4-5", "claude-sonnet-4-5", "claude-opus-4-5");
-            case GEMINI ->
-                    List.of("gemini-2.0-flash-lite", "gemini-2.0-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite",
-                            "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-3-pro-preview");
+            case GPT -> List.of("gpt-5-mini", "gpt-5", "gpt-5.1", "gpt-5.2");
+            case CLAUDE -> List.of("claude-sonnet-5-6", "claude-opus-5-6", "claude-haiku-5-5");
+            case GEMINI -> List.of("gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-flash-preview",
+                    "gemini-3-pro-preview");
             default -> List.of();
         };
     }

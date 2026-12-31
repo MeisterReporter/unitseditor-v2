@@ -10,7 +10,7 @@
 
   <!-- Step path: horizontal right, then up, then horizontal right -->
   <polyline points="2,12.5 10.5,12.5 10.5,2.5 14,2.5"
-            fill="none" stroke="#800000" stroke-width="1.5"
+            fill="none" stroke="#e3e3e3" stroke-width="1.5"
             stroke-linejoin="miter" stroke-linecap="round"/>
 
   <!-- Control point: bottom-left -->

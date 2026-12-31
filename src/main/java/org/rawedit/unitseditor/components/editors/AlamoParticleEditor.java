@@ -1,818 +1,843 @@
 package org.rawedit.unitseditor.components.editors;
 
-import javafx.animation.AnimationTimer;
-import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
-import javafx.scene.chart.XYChart;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
-import javafx.scene.control.RadioButton;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.TextField;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.TreeCell;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelFormat;
-import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
-import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import org.apache.commons.lang3.StringUtils;
-import org.rawedit.logging.Logger;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.rawedit.unitseditor.components.CurveEditor;
-import org.rawedit.unitseditor.components.SvgImageView;
-import org.rawedit.unitseditor.editor.Editor;
-import org.rawedit.unitseditor.editor.EditorDestination;
-import org.rawedit.unitseditor.notifications.ProgressNotification;
-import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.components.editors.alamo.AlamoEditor;
+import org.rawedit.unitseditor.components.editors.alamo.EditorButtons;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoWriter;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.EmitterConnections;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleEmitter;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleFile;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.BoxPropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.CubePropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.CylinderPropertyGroup;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.EmitterProperties;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.ExactPropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroupSet;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroupType;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.SpherePropertyGroup;
+import org.rawedit.unitseditor.petroglyph.files.alamo.particle.renderer.ParticleRenderer;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.InterpolationType;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.Keyframe;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.Track;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.TrackSet;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Framebuffer;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.AlamoRenderer;
-import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
-import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleFile;
-import org.rawedit.unitseditor.settings.Language;
-import org.rawedit.unitseditor.util.CustomMath;
-import org.rawedit.unitseditor.util.FXUtil;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.ResourceBundle;
-import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
-public class AlamoParticleEditor extends HBox implements Editor {
+/**
+ * Edits Alamo particle systems (.alo) with a live preview. The list shows the system and its emitters; an emitter that is
+ * started by another one hangs below it. The values that change over the life of a particle are curves below the view.
+ */
+public class AlamoParticleEditor extends AlamoEditor<ParticleFile> {
 
-    private static final Logger log = Logger.getClientInstance();
+    private static final String ICONS = "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_";
+    private static final Map<String, Image> IMAGES = new ConcurrentHashMap<>();
 
-    private ResourceBundle bundle;
-
-    // ─────────────
-    // Components ──
-    // ─────────────
-
-    // Outliner
-    @FXML
-    private ListView<ParticleEmitterItem> listViewOutliner;
-    @FXML
-    private Button buttonAddEmitter;
-    @FXML
-    private Button buttonRemoveEmitter;
-    @FXML
-    private Button buttonChangeVisibility;
-    @FXML
-    private Button buttonShowAll;
-    @FXML
-    private Button buttonHideAll;
-
-    // Emitter Settings
-    @FXML
-    private TextField textFieldEmitterName;
-    @FXML
-    private Spinner<Double> spinnerInitialSpawnDelay;
-    @FXML
-    private Spinner<Double> spinnerSkipTime;
-    @FXML
-    private Spinner<Double> spinnerFreezeTime;
-    @FXML
-    private RadioButton radioBurstsMode;
-    @FXML
-    private RadioButton radioContinuousStream;
-    @FXML
-    private RadioButton radioWeatherParticle;
-
-    // Generation
-    private ToggleGroup toggleGroupGenerationMode;
-    // Burst Mode
-    @FXML
-    private VBox boxBurstMode;
-    @FXML
-    private Spinner<Integer> spinnerBursts;
-    @FXML
-    private Spinner<Double> spinnerBurstDelay;
-    @FXML
-    private Spinner<Integer> spinnerParticlesPerBurst;
-    // Continuous Stream
-    @FXML
-    private VBox boxContinuousStream;
-    @FXML
-    private Spinner<Integer> spinnerParticlesPerSecond;
-    // Weather Particle
-    @FXML
-    private VBox boxWeatherParticle;
-    @FXML
-    private Spinner<Integer> spinnerParticles;
-    @FXML
-    private Spinner<Double> spinnerDistanceFromCamera;
-    @FXML
-    private Spinner<Double> spinnerCubeSize;
-    // Lifetime
-    @FXML
-    private Spinner<Double> spinnerMaximumLifetime;
-    @FXML
-    private Spinner<Double> spinnerMinimumLifetime;
-
-    // Connections
-    @FXML
-    private CheckBox checkBoxLinkParticles;
-    @FXML
-    private ComboBox<String> comboBoxEmitMode;
-    @FXML
-    private Spinner<Double> spinnerEmitOffset;
-
-    // Render Preview
-    @FXML
-    private AnchorPane renderContainer;
-    @FXML
-    private ImageView imageView;
-    private WritableImage renderTarget;
-
-    @FXML
-    private CurveEditor curveRed;
-    @FXML
-    private CurveEditor curveGreen;
-    @FXML
-    private CurveEditor curveBlue;
-    @FXML
-    private CurveEditor curveAlpha;
-    @FXML
-    private CurveEditor curveScale;
-    @FXML
-    private CurveEditor curveIndex;
-    @FXML
-    private CurveEditor curveRotationSpeed;
-
-    // ─────────────
-    // Attributes ──
-    // ─────────────
-
-    private File file;
-
-    private ParticleFile particle;
-    private Thread alamoLoadingThread;
-
-    private int lastSelectedIndex = 0;
-
-    // Rendering
-    private AlamoRenderer renderer;
-    private Framebuffer buffer;
-    private AnimationTimer renderLoop;
-    private CountDownLatch rendererSetup;
-
-    private long lastFrameTime = 0;
     /**
-     * Maximum time a frame should need to render for ~60 FPS, in nanoseconds.
+     * Names of the tracks in file order, as used in the resource bundle.
      */
-    private final long frameDelay = 16_666_667;
+    private static final List<String> TRACKS = List.of("red", "green", "blue", "alpha", "scale", "index", "rotation");
+    private static final int COLOR_TRACKS = 4;
+    private static final int BLEND_MODES = 14;
+    private static final int GRADIENT_STEPS = 24;
 
-    private int width = 800;
-    private int height = 600;
+    private final TreeView<Object> tree = new TreeView<>();
+    private final Button duplicateButton;
+    private final Button removeButton;
 
-    private boolean isResizing = false;
+    // Tracks
+    private final CurveEditor curve = new CurveEditor();
+    private final Region gradient = new Region();
+    private final VBox trackPanel = new VBox();
+    private int shownTrack = 0;
 
-    // Mouse Input
-    private double lastMouseX;
-    private double lastMouseY;
-    private boolean isDragging = false;
+    // Preview
+    private final Label particleCount = new Label();
+    private final Set<ParticleEmitter> hiddenEmitters = Collections.newSetFromMap(new IdentityHashMap<>());
+    private boolean needsReload = false;
+    private boolean paused = false;
+    private double sinceCount = 0;
 
     public AlamoParticleEditor() {
-        this.rendererSetup = new CountDownLatch(1);
-        initUI();
-        initGL();
+        tree.setCellFactory(ignored -> new EmitterCell());
+        tree.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> onSelected());
+
+        duplicateButton = EditorButtons.button("content_copy", text("particle.duplicate"), this::duplicateEmitter);
+        removeButton = EditorButtons.button("delete", text("particle.remove"), this::removeEmitter);
+        setElements(text("particle.elements"), tree,
+                EditorButtons.button("visibility_all", text("particle.show_all"), () -> showAll(true)),
+                EditorButtons.button("visibility_off_all", text("particle.hide_all"), () -> showAll(false)),
+                EditorButtons.button("add", text("particle.add"), this::addEmitter),
+                duplicateButton, removeButton);
+
+        particleCount.getStyleClass().add("muted");
+        viewport.addTools(
+                EditorButtons.button("skip_previous", text("particle.restart"), this::reloadPreview),
+                EditorButtons.toggle("pause", text("play.pause"), false, value -> paused = value),
+                EditorButtons.toggle("curve_interpolate_smooth", text("particle.show_tracks"), true, value -> {
+                    trackPanel.setVisible(value);
+                    trackPanel.setManaged(value);
+                }),
+                particleCount);
+        viewport.setOnFrame(this::updatePreview);
+
+        createTrackPanel();
+        viewBox.getChildren().add(trackPanel);
     }
 
-    private void initUI() {
-        FXMLLoader loader = new FXMLLoader(
-                getClass().getClassLoader().getResource("org/rawedit/unitseditor/components/particle_editor.fxml")
-        );
-        this.bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
-                Language.getLocale(), getClass().getClassLoader());
-        loader.setResources(this.bundle);
-        loader.setController(this);
+    private void createTrackPanel() {
+        ToggleGroup group = new ToggleGroup();
+        HBox selector = new HBox(4);
+        selector.setAlignment(Pos.CENTER_LEFT);
+        selector.setPadding(new Insets(8, 8, 0, 8));
+        for (int i = 0; i < TRACKS.size(); i++) {
+            int index = i;
+            ToggleButton button = new ToggleButton(text("track." + TRACKS.get(i)));
+            button.setStyle("-fx-padding: 2 8 2 8;");
+            button.setMinWidth(Region.USE_PREF_SIZE);
+            button.setToggleGroup(group);
+            button.setSelected(i == 0);
+            button.setOnAction(event -> {
+                // One track is always shown
+                button.setSelected(true);
+                shownTrack = index;
+                curve.clearSelection();
+                showTrack();
+            });
+            selector.getChildren().add(button);
+        }
+        gradient.setMinSize(20, 16);
+        gradient.setMaxHeight(16);
+        HBox.setHgrow(gradient, Priority.ALWAYS);
+        selector.getChildren().add(gradient);
 
-        try {
-            HBox root = loader.load();
-            getChildren().setAll(root.getChildren());
-            getStyleClass().setAll(root.getStyleClass());
-            setStyle(root.getStyle());
-            setSpacing(root.getSpacing());
-            setPadding(root.getPadding());
-            this.setMinWidth(100);
-            this.setMinHeight(0);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to load UnitEditor.fxml", e);
+        curve.setOnEdited(this::onCurveEdited);
+        VBox.setVgrow(curve, Priority.ALWAYS);
+        trackPanel.getChildren().addAll(selector, curve);
+        trackPanel.setPrefHeight(270);
+        trackPanel.setMinHeight(180);
+    }
+
+    // ----------
+    // Loading --
+    // ----------
+
+    @Override
+    protected ParticleFile parse(File file, byte[] bytes) throws IOException {
+        return new AlamoParser().parseParticle(bytes);
+    }
+
+    @Override
+    protected byte[] write(ParticleFile particle) {
+        return AlamoWriter.writeParticle(particle);
+    }
+
+    @Override
+    protected void onLoaded(ParticleFile particle) {
+        hiddenEmitters.clear();
+        reloadPreview();
+        float[] space = ParticleRenderer.estimateBounds(particle);
+        if (space == null) viewport.frame(new Vector3f(), 10);
+        else viewport.frame(new Vector3f(space[0], space[1], space[2]), Math.clamp(space[3] * 1.1f, 3, 2000));
+        buildTree(particle.getEmitterCount() > 0 ? particle.getEmitters().getFirst() : particle);
+    }
+
+    @Override
+    protected void onReverted() {
+        buildTree(selectedElement());
+        reloadPreview();
+    }
+
+    // ----------
+    // Preview --
+    // ----------
+
+    /**
+     * Starts the preview from the beginning before the next frame. Textures and spawn rates are only read then, all other
+     * properties take effect while it runs.
+     */
+    private void reloadPreview() {
+        needsReload = true;
+    }
+
+    private void updatePreview(double seconds) {
+        AlamoRenderer renderer = viewport.getRenderer();
+        if (renderer == null || getContent() == null) return;
+        if (needsReload) {
+            needsReload = false;
+            viewport.showMessage(null);
+            renderer.loadParticleSystem(getContent());
+            hiddenEmitters.forEach(renderer.getParticleRenderer()::hideEmitter);
+        }
+        ParticleRenderer particles = renderer.getParticleRenderer();
+        if (particles == null) return;
+        if (paused && !particles.isPaused()) particles.pause();
+        if (!paused && particles.isPaused()) particles.resume();
+
+        sinceCount += seconds;
+        if (sinceCount > 0.25) {
+            sinceCount = 0;
+            particleCount.setText(text("particle.count").formatted(particles.getActiveParticleCount()));
+        }
+    }
+
+    private void setShown(ParticleEmitter emitter, boolean shown) {
+        if (shown == !hiddenEmitters.contains(emitter)) return;
+        AlamoRenderer renderer = viewport.getRenderer();
+        ParticleRenderer particles = renderer != null ? renderer.getParticleRenderer() : null;
+        if (shown) {
+            hiddenEmitters.remove(emitter);
+            if (particles != null) particles.showEmitter(emitter);
+        } else {
+            hiddenEmitters.add(emitter);
+            if (particles != null) particles.hideEmitter(emitter);
+        }
+    }
+
+    private void showAll(boolean shown) {
+        if (getContent() == null) return;
+        getContent().getEmitters().forEach(emitter -> setShown(emitter, shown));
+        tree.refresh();
+    }
+
+    // -----------
+    // Emitters --
+    // -----------
+
+    private Object selectedElement() {
+        TreeItem<Object> item = tree.getSelectionModel().getSelectedItem();
+        return item != null ? item.getValue() : null;
+    }
+
+    private void buildTree(Object selected) {
+        ParticleFile particle = getContent();
+        List<ParticleEmitter> emitters = particle.getEmitters();
+        TreeItem<Object> root = new TreeItem<>(particle);
+        root.setExpanded(true);
+
+        List<TreeItem<Object>> items = new ArrayList<>();
+        for (ParticleEmitter emitter : emitters) {
+            TreeItem<Object> item = new TreeItem<>(emitter);
+            item.setExpanded(true);
+            items.add(item);
+        }
+        for (int i = 0; i < items.size(); i++) {
+            int parent = findParent(emitters, i);
+            (parent >= 0 ? items.get(parent) : root).getChildren().add(items.get(i));
+        }
+        tree.setRoot(root);
+        TreeItem<Object> selectedItem = root;
+        for (TreeItem<Object> item : items) {
+            if (item.getValue() == selected) selectedItem = item;
+        }
+        tree.getSelectionModel().select(selectedItem);
+        onSelected();
+    }
+
+    /**
+     * Finds the emitter that starts another one.
+     *
+     * @return its index, or -1 if the emitter starts by itself or the emitters start each other in a circle
+     */
+    private static int findParent(List<ParticleEmitter> emitters, int index) {
+        int parent = findSource(emitters, index);
+        int current = parent;
+        for (int i = 0; i <= emitters.size() && current >= 0; i++) {
+            if (current == index || i == emitters.size()) return -1;
+            current = findSource(emitters, current);
+        }
+        return parent;
+    }
+
+    private static int findSource(List<ParticleEmitter> emitters, int index) {
+        for (int i = 0; i < emitters.size(); i++) {
+            EmitterConnections connections = emitters.get(i).getConnections();
+            if (connections.getDeathEmitterIndex() == index || connections.getBirthEmitterIndex() == index) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Changes the list of emitters and remembers how to get back.
+     */
+    private void rearrange(Runnable change, Object selected) {
+        ParticleFile particle = getContent();
+        ParticleFile.Arrangement before = particle.getArrangement();
+        change.run();
+        ParticleFile.Arrangement after = particle.getArrangement();
+        history.perform(null, () -> particle.restore(after), () -> particle.restore(before));
+        reloadPreview();
+        buildTree(selected);
+    }
+
+    private void addEmitter() {
+        if (getContent() == null) return;
+        ParticleEmitter emitter = new ParticleEmitter();
+        emitter.setName(text("particle.new_emitter"));
+        emitter.getProperties().setNumParticlesPerSecond(20);
+        rearrange(() -> getContent().insertEmitter(getContent().getEmitterCount(), emitter), emitter);
+    }
+
+    private void duplicateEmitter() {
+        if (!(selectedElement() instanceof ParticleEmitter emitter)) return;
+        ParticleEmitter copy = emitter.copy();
+        copy.setName(text("particle.copy_name").formatted(emitter.getName()));
+        // At the end, so that the indices in the copied connections stay right
+        rearrange(() -> getContent().insertEmitter(getContent().getEmitterCount(), copy), copy);
+    }
+
+    private void removeEmitter() {
+        if (!(selectedElement() instanceof ParticleEmitter emitter)) return;
+        int index = getContent().getEmitters().indexOf(emitter);
+        rearrange(() -> getContent().removeEmitter(emitter), index > 0
+                ? getContent().getEmitters().get(index - 1) : getContent());
+    }
+
+    /**
+     * An emitter with an icon for the way it spawns particles. A click on the icon shows or hides it in the preview.
+     */
+    private final class EmitterCell extends TreeCell<Object> {
+
+        private final ImageView icon = new ImageView();
+        private final HBox iconBox = new HBox(icon);
+
+        private EmitterCell() {
+            icon.setFitWidth(16);
+            icon.setFitHeight(16);
+            iconBox.setAlignment(Pos.CENTER);
+            iconBox.setPickOnBounds(true);
+            iconBox.setOnMousePressed(event -> {
+                if (event.getButton() != MouseButton.PRIMARY || !(getItem() instanceof ParticleEmitter emitter)) return;
+                setShown(emitter, hiddenEmitters.contains(emitter));
+                getTreeView().refresh();
+                event.consume();
+            });
+            setContentDisplay(ContentDisplay.LEFT);
         }
 
-        imageView.fitWidthProperty().bind(renderContainer.widthProperty());
-        imageView.fitHeightProperty().bind(renderContainer.heightProperty());
-
-        setMinSize(0, 0);
-
-        setupMouseControls();
-
-        renderContainer.widthProperty().addListener((obs, oldVal, newVal) -> handleResize());
-        renderContainer.heightProperty().addListener((obs, oldVal, newVal) -> handleResize());
-
-        sceneProperty().addListener((obs, old, newScene) -> {
-            if (renderer != null && renderLoop != null) {
-                if (newScene != null) {
-                    renderLoop.start();
-                } else {
-                    renderLoop.stop();
+        @Override
+        protected void updateItem(Object element, boolean empty) {
+            super.updateItem(element, empty);
+            setOpacity(1);
+            switch (empty ? null : element) {
+                case ParticleEmitter emitter -> {
+                    boolean hidden = hiddenEmitters.contains(emitter);
+                    setText(emitter.getName());
+                    icon.setImage(image(iconOf(emitter) + (hidden ? "_disabled" : "")));
+                    setGraphic(iconBox);
+                    if (hidden) setOpacity(0.5);
                 }
-            }
-        });
-
-        // Initialize UI Elements
-        listViewOutliner.setCellFactory(lv -> new ListCell<>() {
-
-            private ImageView imageView = new ImageView();
-
-            @Override
-            protected void updateItem(ParticleEmitterItem item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
+                case ParticleFile particle -> {
+                    setText(particle.getName().isEmpty() ? getCurrentFile().getName() : particle.getName());
+                    setGraphic(null);
+                }
+                case null, default -> {
                     setText(null);
                     setGraphic(null);
-                    return;
                 }
-                ParticleEmitter emitter = particle.getEmitters().get(listViewOutliner.getItems().indexOf(item));
-                // Decide which icon to display
-                String iconPath;
-                if (item.getMode() == ParticleEmitterItem.MODE_DEATH) {
-                    iconPath = item.enabled ? "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_death.png"
-                            : "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_death_disabled.png";
-                } else if (emitter.getProperties().isInBursts() && emitter.getProperties().getNumBursts() > 0) {
-                    iconPath = item.enabled ? "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_sum.png"
-                            : "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_sum_disabled.png";
-                } else if (emitter.getProperties().isWeatherParticle()) {
-                    iconPath = item.enabled ? "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_weather.png"
-                            : "org/rawedit/unitseditor/assets/icons/particle_editor/particle_weather_disabled.png";
-                } else {
-                    iconPath = item.enabled ? "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_infinity.png"
-                            : "/org/rawedit/unitseditor/assets/icons/particle_editor/particle_infinity_disabled.png";
-                }
-                // Calculate Indentation for child elements
-                int count = 0;
-                ParticleEmitterItem parent = item;
-                while (parent.getParentIndex() >= 0) {
-                    count++;
-                    parent = listViewOutliner.getItems().get(parent.getParentIndex());
-                }
-                String indent = StringUtils.repeat("   ", count);
-                // Update UI
-                setText(indent + item.getName());
-                imageView.setImage(new Image(iconPath));
-                setGraphic(imageView);
             }
-        });
-        listViewOutliner.getSelectionModel().selectedIndexProperty().addListener((obs, oldIndex, newIndex) -> {
-            lastSelectedIndex = newIndex.intValue();
-            updateDetails(lastSelectedIndex);
-        });
-
-        toggleGroupGenerationMode = new ToggleGroup();
-        toggleGroupGenerationMode.getToggles().addAll(radioBurstsMode, radioContinuousStream, radioWeatherParticle);
-        toggleGroupGenerationMode.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
-            boxBurstMode.setDisable(true);
-            boxContinuousStream.setDisable(true);
-            boxWeatherParticle.setDisable(true);
-            if (newToggle == radioBurstsMode) {
-                boxBurstMode.setDisable(false);
-            } else if (newToggle == radioContinuousStream) {
-                boxContinuousStream.setDisable(false);
-            } else if (newToggle == radioWeatherParticle) {
-                boxWeatherParticle.setDisable(false);
-            }
-        });
-        radioBurstsMode.setToggleGroup(toggleGroupGenerationMode);
-        radioContinuousStream.setToggleGroup(toggleGroupGenerationMode);
-        radioWeatherParticle.setToggleGroup(toggleGroupGenerationMode);
-        toggleGroupGenerationMode.selectToggle(radioContinuousStream);
-    }
-
-    private void initGL() {
-        try {
-            // Create Context and reserve space
-            width = (int) Math.max(getWidth(), 1);
-            height = (int) Math.max(getHeight(), 1);
-            this.renderTarget = new WritableImage(width, height);
-
-            GLContext.getInstance().init();
-            GLContext.getInstance().makeCurrent();
-
-            if (this.renderer == null)
-                this.renderer = new AlamoRenderer();
-            this.renderer.init(width, height);
-
-            this.buffer = new Framebuffer(width, height);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
-        rendererSetup.countDown();
+
+        private String iconOf(ParticleEmitter emitter) {
+            int index = getContent() != null ? getContent().getEmitters().indexOf(emitter) : -1;
+            boolean startedByDeath = index >= 0 && getContent().getEmitters().stream()
+                    .anyMatch(other -> other.getConnections().getDeathEmitterIndex() == index);
+            if (startedByDeath) return "death";
+            if (emitter.getProperties().isWeatherParticle()) return "weather";
+            return emitter.getProperties().isInBursts() && emitter.getProperties().getNumBursts() > 0
+                    ? "sum" : "infinity";
+        }
     }
 
-    private void setupMouseControls() {
-        // Drag to Rotate
-        renderContainer.setOnMousePressed(event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                isDragging = true;
-                lastMouseX = event.getX();
-                lastMouseY = event.getY();
-            }
-        });
-
-        renderContainer.setOnMouseReleased(event -> {
-            isDragging = false;
-        });
-
-        renderContainer.setOnMouseDragged(event -> {
-            if (isDragging) {
-                double deltaX = event.getX() - lastMouseX;
-                double deltaY = event.getY() - lastMouseY;
-
-                lastMouseX = event.getX();
-                lastMouseY = event.getY();
-
-                // Rotate Camera
-                Camera camera = renderer.getCamera();
-                camera.rotate((float) -deltaX * 0.5f, (float) -deltaY * 0.5f);
-            }
-        });
-
-        // Scroll to Zoom
-        renderContainer.addEventFilter(ScrollEvent.SCROLL, event -> {
-            Camera camera = renderer.getCamera();
-            // TODO: Make scroll speed configurable
-            camera.zoom((float) event.getDeltaY() * 0.1f);
-            event.consume();
-        });
+    private static Image image(String name) {
+        return IMAGES.computeIfAbsent(name, key -> new Image(ICONS + key + ".png"));
     }
 
-    private void handleResize() {
-        if (renderContainer.getWidth() > 0 && renderContainer.getHeight() > 0) {
-            isResizing = true;
-            rendererSetup = new CountDownLatch(1);
-            int newWidth = (int) renderContainer.getWidth();
-            int newHeight = (int) renderContainer.getHeight();
+    private void onSelected() {
+        Object element = selectedElement();
+        boolean isEmitter = element instanceof ParticleEmitter;
+        duplicateButton.setDisable(!isEmitter);
+        removeButton.setDisable(!isEmitter);
+        trackPanel.setDisable(!isEmitter);
+        if (element == null) return;
+        showProperties();
+        if (isEmitter) showTrack();
+    }
 
-            if (newWidth != width || newHeight != height) {
-                width = newWidth;
-                height = newHeight;
+    // -------------
+    // Properties --
+    // -------------
 
-                buffer.resize(width, height);
-                renderer.resize(width, height);
-                Platform.runLater(() -> {
-                    renderTarget = new WritableImage(width, height);
-                    imageView.setImage(renderTarget);
-                    // Set the border radius of the image view
-                    FXUtil.cornerImageView(imageView, new Insets(12));
-                    rendererSetup.countDown();
-                    isResizing = false;
-                });
+    private void showProperties() {
+        Object element = selectedElement();
+        properties.show(element, () -> {
+            if (element instanceof ParticleEmitter emitter) {
+                showEmitter(emitter);
             } else {
-                isResizing = false;
-            }
-        }
-    }
-
-    private void startRenderLoop() {
-        renderLoop = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (now - lastFrameTime >= frameDelay && !isResizing) {
-                    renderFrame();
-                    renderer.update((now - lastFrameTime) / 1E9);
-                    lastFrameTime = now;
-                }
-            }
-        };
-        renderLoop.start();
-    }
-
-    private void renderFrame() {
-        if (buffer == null || !buffer.isReady() || renderer == null) return;
-
-        // OpenGL Rendering
-        GLContext.getInstance().makeCurrent();
-
-        buffer.bind();
-        renderer.render();
-        buffer.unbind();
-
-        // System.out.println("Active particles: " + renderer.getParticleRenderer().getActiveParticleCount());
-
-        // Write from OpenGL to JavaFX
-        ByteBuffer pixels = buffer.readPixels();
-
-        Platform.runLater(() -> {
-            if (renderTarget != null && buffer.getWidth() * buffer.getHeight() * 4 <= pixels.limit()) {
-                renderTarget.getPixelWriter().setPixels(
-                        0, 0,
-                        buffer.getWidth(),
-                        buffer.getHeight(),
-                        PixelFormat.getByteBgraInstance(), // BGRA for JavaFX
-                        pixels,
-                        buffer.getWidth() * 4
-                );
+                showSystem(getContent());
             }
         });
     }
 
-    // ───────────────────
-    // Update Functions ──
-    // ───────────────────
-
-    private void updateUI() {
-        updateListView();
+    private void showSystem(ParticleFile particle) {
+        properties.section(text("section.system"));
+        properties.text(text("field.name"), particle.getName(), name ->
+                history.change(null, particle.getName(), name, value -> {
+                    particle.setName(value);
+                    tree.refresh();
+                }));
+        properties.check(text("system.persist"), particle.isPersist(), value ->
+                history.change(null, particle.isPersist(), value, particle::setPersist));
+        properties.hint(text("system.persist_hint"));
+        properties.info(text("system.emitters"), Integer.toString(particle.getEmitterCount()));
     }
 
-    private void updateListView() {
-        listViewOutliner.getItems().clear();
+    private void showEmitter(ParticleEmitter emitter) {
+        Fields fields = new Fields(emitter.getProperties());
 
-        List<ParticleEmitterItem> items = particle.getEmitters().stream()
-                .map(emitter -> {
-                    if (emitter.getConnections().hasDeathEmitter()) {
-                        return ParticleEmitterItem.of(emitter.getName(),
-                                emitter.getConnections().getDeathEmitterIndex(), ParticleEmitterItem.MODE_DEATH);
-                    }
-                    if (emitter.getConnections().hasBirthEmitter()) {
-                        return ParticleEmitterItem.of(emitter.getName(),
-                                emitter.getConnections().getBirthEmitterIndex(), ParticleEmitterItem.MODE_LIFETIME);
-                    }
-                    return ParticleEmitterItem.of(emitter.getName());
-                })
-                .toList();
-        listViewOutliner.getItems().addAll(items);
-        listViewOutliner.getSelectionModel().select(lastSelectedIndex < items.size() ? lastSelectedIndex : 0);
+        properties.section(text("section.general"));
+        properties.text(text("field.name"), emitter.getName(), name ->
+                history.change(null, emitter.getName(), name, value -> {
+                    emitter.setName(value);
+                    tree.refresh();
+                }));
+        texture("emitter.color_texture", emitter.getColorTexture(), emitter::setColorTexture);
+        texture("emitter.depth_texture", emitter.getBumpDepthTexture(), emitter::setBumpDepthTexture);
+
+        showSpawning(emitter, fields);
+        showLifetime(emitter);
+
+        properties.section(text("section.position"));
+        showGroup(emitter, "position", PropertyGroupSet::getPosition, PropertyGroupSet::setPosition);
+        fields.choice("emitter.emit_mode", 4, EmitterProperties::getEmitMode, EmitterProperties::setEmitMode, true);
+        if (emitter.getProperties().getEmitMode() != 0) {
+            fields.number("emitter.emit_offset", 0.1, EmitterProperties::getEmitOffset,
+                    EmitterProperties::setEmitOffset);
+        }
+
+        properties.section(text("section.motion"));
+        showGroup(emitter, "speed", PropertyGroupSet::getInitialSpeed, PropertyGroupSet::setInitialSpeed);
+        fields.number("emitter.radial_speed", 1, EmitterProperties::getRadialSpeed,
+                EmitterProperties::setRadialSpeed);
+        Vector3f acceleration = emitter.getProperties().getAcceleration();
+        properties.vector(text("emitter.acceleration"),
+                new float[]{acceleration.x(), acceleration.y(), acceleration.z()}, 1, value ->
+                        history.change(List.of(emitter, "acceleration"), emitter.getProperties().getAcceleration(),
+                                new Vector3f(value), emitter.getProperties()::setAcceleration));
+        fields.check("emitter.object_space", EmitterProperties::isObjectSpaceAcceleration,
+                EmitterProperties::setObjectSpaceAcceleration, false);
+        fields.number("emitter.radial_acceleration", 1, EmitterProperties::getOutwardAcceleration,
+                EmitterProperties::setOutwardAcceleration);
+        fields.number("emitter.gravity", 1, EmitterProperties::getGravity, EmitterProperties::setGravity);
+        fields.check("emitter.wind", EmitterProperties::isAffectedByWind, EmitterProperties::setAffectedByWind, false);
+        fields.check("emitter.link", EmitterProperties::isLinkToSystem, EmitterProperties::setLinkToSystem, false);
+        fields.check("emitter.use_parent_speed", EmitterProperties::isUseEmitterSpeedMult,
+                EmitterProperties::setUseEmitterSpeedMult, true);
+        if (emitter.getProperties().isUseEmitterSpeedMult()) {
+            fields.number("emitter.parent_speed", 0.1, EmitterProperties::getEmitterSpeedMult,
+                    EmitterProperties::setEmitterSpeedMult);
+        }
+
+        showAppearance(emitter, fields);
+
+        properties.section(text("section.connections"));
+        properties.hint(text("emitter.connections_hint"));
+        connection("emitter.on_birth", emitter, EmitterConnections::getBirthEmitterIndex,
+                EmitterConnections::setBirthEmitterIndex);
+        connection("emitter.on_death", emitter, EmitterConnections::getDeathEmitterIndex,
+                EmitterConnections::setDeathEmitterIndex);
+
+        properties.section(text("section.ground"), false);
+        fields.choice("emitter.ground", 4, EmitterProperties::getGroundInteraction,
+                EmitterProperties::setGroundInteraction, false);
+        fields.number("emitter.bounciness", 0.1, EmitterProperties::getBounciness, EmitterProperties::setBounciness);
+        fields.check("emitter.wind_disturbance", EmitterProperties::isWindDisturbance,
+                EmitterProperties::setWindDisturbance, false);
     }
 
-    private void updateDetails(int idx) {
-        ParticleEmitter emitter = particle.getEmitters().get(idx);
-        updateDetailsBasic(emitter);
-        updateDetailsAppearance(emitter);
-        updateDetailsPhysics(emitter);
-
-        updateTracks(emitter);
-
-        enableControls(emitter);
-
-        updateStatus(idx);
-    }
-
-    private void updateDetailsBasic(ParticleEmitter emitter) {
-        textFieldEmitterName.setText(emitter.getName());
-        EmitterProperties properties = emitter.getProperties();
-        spinnerInitialSpawnDelay.getValueFactory().setValue((double) properties.getInitialDelay());
-        spinnerSkipTime.getValueFactory().setValue((double) properties.getSkipTime());
-        spinnerFreezeTime.getValueFactory().setValue((double) properties.getFreezeTime());
-
-        if (properties.isInBursts() || emitter.getConnections().hasDeathEmitter()) {
-            toggleGroupGenerationMode.selectToggle(radioBurstsMode);
-            spinnerBursts.getValueFactory().setValue(properties.getNumBursts());
-            spinnerBurstDelay.getValueFactory().setValue((double) properties.getBurstDelay());
-            spinnerParticlesPerBurst.getValueFactory().setValue(properties.getNumParticlesPerBurst());
-        } else if (properties.isWeatherParticle()) {
-            toggleGroupGenerationMode.selectToggle(radioWeatherParticle);
-            spinnerParticles.getValueFactory().setValue(properties.getNumParticlesPerSecond());
-            spinnerDistanceFromCamera.getValueFactory().setValue((double) properties.getWeatherCubeDistance());
-            spinnerCubeSize.getValueFactory().setValue((double) properties.getWeatherCubeSize());
+    private void showSpawning(ParticleEmitter emitter, Fields fields) {
+        EmitterProperties values = emitter.getProperties();
+        properties.section(text("section.spawning"));
+        int mode = values.isWeatherParticle() ? 2 : values.isInBursts() ? 1 : 0;
+        properties.choice(text("emitter.spawn_mode"), choices("emitter.spawn_mode", 3), mode, selected -> {
+            boolean[] before = {values.isInBursts(), values.isWeatherParticle()};
+            history.change(null, before, new boolean[]{selected == 1, selected == 2}, flags -> {
+                values.setInBursts(flags[0]);
+                values.setWeatherParticle(flags[1]);
+                reloadPreview();
+                tree.refresh();
+            });
+            showProperties();
+        });
+        if (mode == 1) {
+            fields.integer("emitter.bursts", -1, EmitterProperties::getNumBursts, EmitterProperties::setNumBursts);
+            fields.spawnNumber("emitter.burst_delay", 0.1, EmitterProperties::getBurstDelay,
+                    EmitterProperties::setBurstDelay);
+            fields.integer("emitter.per_burst", 0, EmitterProperties::getNumParticlesPerBurst,
+                    EmitterProperties::setNumParticlesPerBurst);
         } else {
-            toggleGroupGenerationMode.selectToggle(radioContinuousStream);
-            spinnerParticlesPerSecond.getValueFactory().setValue(properties.getNumParticlesPerSecond());
+            fields.integer(mode == 2 ? "emitter.weather_particles" : "emitter.per_second", 0,
+                    EmitterProperties::getNumParticlesPerSecond, EmitterProperties::setNumParticlesPerSecond);
         }
-        spinnerMaximumLifetime.getValueFactory().setValue((double) properties.getLifetime());
-        spinnerMinimumLifetime.getValueFactory().setValue((1.0 - properties.getRandomizedLifetime()) * 100.0);
-
-        checkBoxLinkParticles.setSelected(properties.isLinkToSystem());
-    }
-
-    private void updateDetailsAppearance(ParticleEmitter emitter) {
-
-    }
-
-    private void updateDetailsPhysics(ParticleEmitter emitter) {
-
-    }
-
-    private void updateTracks(ParticleEmitter emitter) {
-        TrackSet tracks = emitter.getTracks();
-
-        loadColorTrack(curveRed, tracks.getRed());
-        loadColorTrack(curveGreen, tracks.getGreen());
-        loadColorTrack(curveBlue, tracks.getBlue());
-        loadColorTrack(curveAlpha, tracks.getAlpha());
-        loadFloatTrack(curveScale, tracks.getScale());
-        loadFloatTrack(curveIndex, tracks.getTextureIndex());
-        loadFloatTrack(curveRotationSpeed, tracks.getRotationSpeed());
-    }
-
-
-    private <T extends Number> void loadColorTrack(CurveEditor editor, Track<T> track) {
-        editor.setXMin(0);
-        editor.setXMax(100);
-        editor.setXStep(10);
-        editor.setYMin(0);
-        editor.setYMax(255);
-        editor.setYStep(50);
-        loadTrackPoints(editor, track);
-    }
-
-    private <T extends Number> void loadFloatTrack(CurveEditor editor, Track<T> track) {
-        editor.setXMin(0);
-        editor.setXMax(100);
-        editor.setXStep(10);
-
-        // Compute Y range from actual data
-        double min = track.getFirstKey().doubleValue();
-        double max = track.getFirstKey().doubleValue();
-        min = Math.min(min, track.getLastKey().doubleValue());
-        max = Math.max(max, track.getLastKey().doubleValue());
-        for (Keyframe<T> kf : track.getKeyframes()) {
-            min = Math.min(min, kf.getValue().doubleValue());
-            max = Math.max(max, kf.getValue().doubleValue());
+        if (mode == 2) {
+            fields.number("emitter.weather_size", 10, EmitterProperties::getWeatherCubeSize,
+                    EmitterProperties::setWeatherCubeSize);
+            fields.number("emitter.weather_distance", 10, EmitterProperties::getWeatherCubeDistance,
+                    EmitterProperties::setWeatherCubeDistance);
+            fields.number("emitter.weather_fadeout", 10, EmitterProperties::getWeatherFadeoutDistance,
+                    EmitterProperties::setWeatherFadeoutDistance);
         }
-        double range = (max - min);
-        if (range == 0) range = Math.max(Math.abs(max), 1.0);
-        double padding = range * 0.2;
-        double yStep = Math.max(CustomMath.round(range / 5.0, 2), 0.01);
-
-        editor.setYMin(CustomMath.round(min - padding, 2));
-        editor.setYMax(CustomMath.round(max + padding, 2));
-        editor.setYStep(yStep);
-
-        loadTrackPoints(editor, track);
+        fields.spawnNumber("emitter.initial_delay", 0.1, EmitterProperties::getInitialDelay,
+                EmitterProperties::setInitialDelay);
+        fields.spawnNumber("emitter.skip_time", 0.1, EmitterProperties::getSkipTime, EmitterProperties::setSkipTime);
+        fields.spawnNumber("emitter.freeze_time", 0.1, EmitterProperties::getFreezeTime,
+                EmitterProperties::setFreezeTime);
     }
 
-    private <T extends Number> void loadTrackPoints(CurveEditor editor, Track<T> track) {
-        CurveEditor.InterpolationType interpType = mapInterpolationType(track.getInterpolation());
+    private record Lifetime(float maximum, float randomShare, PropertyGroup group) {
+    }
 
-        ObservableList<XYChart.Data<Number, Number>> points = FXCollections.observableArrayList();
-        points.add(new XYChart.Data<>(0.0, track.getFirstKey().doubleValue()));
-        for (Keyframe<T> kf : track.getKeyframes()) {
-            points.add(new XYChart.Data<>((double) kf.getTime() * 100.0, kf.getValue().doubleValue()));
+    private void showLifetime(ParticleEmitter emitter) {
+        EmitterProperties values = emitter.getProperties();
+        properties.section(text("section.lifetime"));
+        properties.number(text("emitter.lifetime"), values.getLifetime(), 0.001, 100000, 0.1, value ->
+                changeLifetime(emitter, (float) value, values.getRandomizedLifetime()));
+        properties.percent(text("emitter.min_lifetime"), 1 - values.getRandomizedLifetime(), 0, 1, value ->
+                changeLifetime(emitter, values.getLifetime(), (float) (1 - value)));
+    }
+
+    /**
+     * The lifetime is stored twice: as properties for editors, and as a range the game picks from.
+     */
+    private void changeLifetime(ParticleEmitter emitter, float maximum, float randomShare) {
+        EmitterProperties values = emitter.getProperties();
+        PropertyGroupSet groups = emitter.getPropertyGroups();
+        Lifetime before = new Lifetime(values.getLifetime(), values.getRandomizedLifetime(), groups.getLifetime());
+        groups.setLifetimeRange(maximum, randomShare);
+        Lifetime after = new Lifetime(maximum, randomShare, groups.getLifetime());
+        history.change(List.of(emitter, "lifetime"), before, after, lifetime -> {
+            values.setLifetime(lifetime.maximum());
+            values.setRandomizedLifetime(lifetime.randomShare());
+            groups.setLifetime(lifetime.group());
+            reloadPreview();
+        });
+    }
+
+    private void showAppearance(ParticleEmitter emitter, Fields fields) {
+        EmitterProperties values = emitter.getProperties();
+        properties.section(text("section.appearance"));
+        properties.choice(text("emitter.blend"), choices("emitter.blend", BLEND_MODES),
+                Math.floorMod(values.getShader(), BLEND_MODES), mode ->
+                        history.change(null, values.getShader(), mode, values::setShader));
+        fields.integer("emitter.texture_elements", 1, EmitterProperties::getNumTextureElements,
+                EmitterProperties::setNumTextureElements);
+        fields.percent("emitter.random_scale", EmitterProperties::getRandomizedScale,
+                EmitterProperties::setRandomizedScale);
+        Vector4f color = values.getRandomizedColor();
+        properties.color(text("emitter.random_color"), new float[]{color.x(), color.y(), color.z(), color.w()},
+                value -> history.change(List.of(emitter, "color"), values.getRandomizedColor(), new Vector4f(value),
+                        values::setRandomizedColor));
+        fields.check("emitter.random_gray", EmitterProperties::isRandomizedIsGrayscale,
+                EmitterProperties::setRandomizedIsGrayscale, false);
+        fields.check("emitter.random_rotation", EmitterProperties::isRandomizedRotationDirection,
+                EmitterProperties::setRandomizedRotationDirection, true);
+        if (values.isRandomizedRotationDirection()) {
+            fields.percent("emitter.rotation_variance", EmitterProperties::getRandomizedRotation,
+                    EmitterProperties::setRandomizedRotation);
         }
-        points.add(new XYChart.Data<>(100.0, track.getLastKey().doubleValue()));
-
-        editor.setPoints(points);
-
-        // Apply the track's global interpolation type to every outgoing segment
-        var editorPoints = editor.getPoints();
-        for (int i = 0; i < editorPoints.size() - 1; i++) {
-            editor.setPointInterpolationType(editorPoints.get(i), interpType);
+        fields.check("emitter.random_direction", properties -> properties.getRotationDirection() != 0,
+                (properties, value) -> properties.setRotationDirection((byte) (value ? 1 : 0)), false);
+        fields.check("emitter.tail", EmitterProperties::isHasTail, EmitterProperties::setHasTail, true);
+        if (values.isHasTail()) {
+            fields.number("emitter.tail_size", 1, EmitterProperties::getTailSize, EmitterProperties::setTailSize);
         }
+        fields.check("emitter.world_oriented", EmitterProperties::isNotBillboarded,
+                EmitterProperties::setNotBillboarded, false);
+        fields.check("emitter.heat", EmitterProperties::isHeatParticle, EmitterProperties::setHeatParticle, false);
+        fields.check("emitter.no_depth_test", EmitterProperties::isNoDepthTest, EmitterProperties::setNoDepthTest,
+                false);
+        fields.check("emitter.sort", EmitterProperties::isSortParticles, EmitterProperties::setSortParticles, false);
+        fields.integer("emitter.extra_vertices", 0, EmitterProperties::getNumAdditionalVertices,
+                EmitterProperties::setNumAdditionalVertices);
     }
 
-    private CurveEditor.InterpolationType mapInterpolationType(InterpolationType type) {
-        return switch (type) {
-            case LINEAR -> CurveEditor.InterpolationType.LINEAR;
-            case SMOOTH -> CurveEditor.InterpolationType.SMOOTH;
-            case STEP -> CurveEditor.InterpolationType.STEP;
-        };
+    private void texture(String key, String value, Consumer<String> setter) {
+        String[] current = {value};
+        properties.text(text(key), value, name -> {
+            history.change(null, current[0], name, changed -> {
+                setter.accept(changed);
+                reloadPreview();
+            });
+            current[0] = name;
+        });
     }
 
-    private void enableControls(ParticleEmitter emitter) {
-        EmitterProperties properties = emitter.getProperties();
-        spinnerSkipTime.setDisable(properties.isWeatherParticle());
-        spinnerFreezeTime.setDisable(properties.isWeatherParticle());
-
-        boolean isDeathEmitter = emitter.getConnections().hasDeathEmitter();
-        radioBurstsMode.setDisable(isDeathEmitter);
-        radioContinuousStream.setDisable(isDeathEmitter);
-        radioWeatherParticle.setDisable(isDeathEmitter);
-        boxBurstMode.setDisable(isDeathEmitter);
-        spinnerParticlesPerBurst.setDisable(false);
-        boxContinuousStream.setDisable(isDeathEmitter);
-        boxWeatherParticle.setDisable(isDeathEmitter);
-
-        checkBoxLinkParticles.setDisable(properties.isWeatherParticle());
-        comboBoxEmitMode.setDisable(properties.isWeatherParticle());
-        int emitMode = comboBoxEmitMode.getSelectionModel().getSelectedIndex();
-        spinnerEmitOffset.getParent().setDisable(properties.isWeatherParticle() || emitMode <= 0);
+    private List<String> choices(String key, int count) {
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < count; i++) result.add(text(key + "." + i));
+        return result;
     }
 
-    private void updateStatus(int idx) {
-        ParticleEmitterItem item = listViewOutliner.getItems().get(idx);
-        SvgImageView icon = new SvgImageView();
-        icon.setFitHeight(16);
-        icon.setFitWidth(16);
-        if (item.enabled) {
-            icon.setPath("/org/rawedit/unitseditor/assets/icons/visibility.svg");
-        } else {
-            icon.setPath("/org/rawedit/unitseditor/assets/icons/visibility_off.svg");
+    private void connection(String key, ParticleEmitter emitter, Function<EmitterConnections, Integer> getter,
+                            BiConsumer<EmitterConnections, Integer> setter) {
+        List<ParticleEmitter> emitters = getContent().getEmitters();
+        List<String> names = new ArrayList<>();
+        names.add(text("emitter.nothing"));
+        for (int i = 0; i < emitters.size(); i++) names.add(i + ": " + emitters.get(i).getName());
+        properties.choice(text(key), names, getter.apply(emitter.getConnections()) + 1, index ->
+                rearrange(() -> setter.accept(emitter.getConnections(), index - 1), emitter));
+    }
+
+    // -- Property groups
+
+    private void showGroup(ParticleEmitter emitter, String key, Function<PropertyGroupSet, PropertyGroup> getter,
+                           BiConsumer<PropertyGroupSet, PropertyGroup> setter) {
+        PropertyGroupSet groups = emitter.getPropertyGroups();
+        PropertyGroup group = getter.apply(groups);
+        // Old values must not change, so every edit makes a new group
+        Consumer<PropertyGroup> change = value -> history.change(List.of(emitter, key), getter.apply(groups), value,
+                changed -> setter.accept(groups, changed));
+
+        List<String> types = new ArrayList<>();
+        for (PropertyGroupType type : PropertyGroupType.values()) {
+            types.add(text("group." + type.name().toLowerCase(Locale.ROOT)));
         }
-        buttonChangeVisibility.setGraphic(icon);
-    }
-
-    // ───────────────────
-    // Java FX Bindings ──
-    // ───────────────────
-
-    @FXML
-    private void onAddEmitter() {
-
-    }
-
-    @FXML
-    private void onRemoveEmitter() {
-
-    }
-
-    @FXML
-    private void onChangeVisibility() {
-        ParticleEmitterItem item = listViewOutliner.getItems().get(lastSelectedIndex);
-        item.enabled = !item.enabled;
-        ParticleEmitter emitter = particle.getEmitters().get(lastSelectedIndex);
-        if (item.enabled) {
-            renderer.getParticleRenderer().showEmitter(emitter);
-        } else {
-            renderer.getParticleRenderer().hideEmitter(emitter);
-        }
-        updateStatus(lastSelectedIndex);
-        listViewOutliner.refresh();
-    }
-
-    @FXML
-    private void onShowAll() {
-        for (int i = 0; i < listViewOutliner.getItems().size(); i++) {
-            ParticleEmitterItem item = listViewOutliner.getItems().get(i);
-            item.enabled = true;
-            ParticleEmitter emitter = particle.getEmitters().get(i);
-            renderer.getParticleRenderer().showEmitter(emitter);
-        }
-        updateStatus(lastSelectedIndex);
-        listViewOutliner.refresh();
-    }
-
-    @FXML
-    private void onHideAll() {
-        for (int i = 0; i < listViewOutliner.getItems().size(); i++) {
-            ParticleEmitterItem item = listViewOutliner.getItems().get(i);
-            item.enabled = false;
-            ParticleEmitter emitter = particle.getEmitters().get(i);
-            renderer.getParticleRenderer().hideEmitter(emitter);
-        }
-        updateStatus(lastSelectedIndex);
-        listViewOutliner.refresh();
-    }
-
-    // ───────────────────
-    // Editor Functions ──
-    // ───────────────────
-
-    @Override
-    public void loadFile(File file) {
-        // Do not load file
-        this.file = file;
-        final String id = UUID.randomUUID().toString();
-        ProgressNotificationManager manager = ProgressNotificationManager.getInstance();
-        ProgressNotification notification = manager.createNotification(id,
-                "Loading %s".formatted(file.getName()));
-        notification.setIndeterminate(false);
-        alamoLoadingThread = new Thread(() -> {
-            AlamoParser parser = new AlamoParser();
-            parser.setProgressListener((cur, max) -> {
-                Platform.runLater(() -> {
-                    notification.setProgress((double) cur / max);
-                    notification.setMessage("%d / %d Bytes".formatted(cur, max));
+        properties.choice(text("emitter." + key), types, group.getType().getId(), type -> {
+            change.accept(defaultGroup(PropertyGroupType.fromId(type)));
+            showProperties();
+        });
+        switch (group) {
+            case ExactPropertyGroup exact -> properties.vector(text("group.value"), toArray(exact.getValue()), 1,
+                    value -> change.accept(new ExactPropertyGroup(new Vector3f(value))));
+            case BoxPropertyGroup box -> {
+                properties.vector(text("group.min"), toArray(box.getMin()), 1, value -> change.accept(
+                        new BoxPropertyGroup(new Vector3f(value), current(groups, getter, box).getMax())));
+                properties.vector(text("group.max"), toArray(box.getMax()), 1, value -> change.accept(
+                        new BoxPropertyGroup(current(groups, getter, box).getMin(), new Vector3f(value))));
+            }
+            case CubePropertyGroup cube -> properties.number(text("group.side"), cube.getSideLength(), 1,
+                    value -> change.accept(new CubePropertyGroup((float) value)));
+            case SpherePropertyGroup sphere -> {
+                properties.number(text("group.radius"), sphere.getRadius(), 1, value -> change.accept(
+                        new SpherePropertyGroup((float) value, current(groups, getter, sphere).isOnEdgeOnly())));
+                properties.check(text("group.edge"), sphere.isOnEdgeOnly(), value -> change.accept(
+                        new SpherePropertyGroup(current(groups, getter, sphere).getRadius(), value)));
+            }
+            case CylinderPropertyGroup cylinder -> {
+                properties.number(text("group.radius"), cylinder.getRadius(), 1, value -> {
+                    CylinderPropertyGroup now = current(groups, getter, cylinder);
+                    change.accept(new CylinderPropertyGroup((float) value, now.getHeight(), now.isOnEdgeOnly()));
                 });
-            });
-            try {
-                particle = parser.parseParticle(new FileInputStream(file));
-                // ParticleDiagnostics.printReport(particle);
-            } catch (IOException e) {
-                log.error(e);
-                return;
+                properties.number(text("group.height"), cylinder.getHeight(), 1, value -> {
+                    CylinderPropertyGroup now = current(groups, getter, cylinder);
+                    change.accept(new CylinderPropertyGroup(now.getRadius(), (float) value, now.isOnEdgeOnly()));
+                });
+                properties.check(text("group.edge"), cylinder.isOnEdgeOnly(), value -> {
+                    CylinderPropertyGroup now = current(groups, getter, cylinder);
+                    change.accept(new CylinderPropertyGroup(now.getRadius(), now.getHeight(), value));
+                });
             }
-            Platform.runLater(() -> {
-                notification.setCompleted(true);
-                manager.removeNotification(id);
-            });
-            try {
-                rendererSetup.await();
-            } catch (InterruptedException e) {
-                log.error(e);
+            default -> {
             }
-            Platform.runLater(() -> {
-                updateUI();
-                if (renderer != null && particle != null) {
-                    GLContext.getInstance().makeCurrent();
-                    renderer.loadParticleSystem(particle);
-                    startRenderLoop();
-                } else {
-                    // TODO: Add Error dialog
-                    log.error("Renderer not initialized");
-                }
+        }
+    }
+
+    /**
+     * The group as it is now. The controls stay when a value changes, so theirs may be outdated.
+     */
+    @SuppressWarnings("unchecked")
+    private static <G extends PropertyGroup> G current(PropertyGroupSet groups,
+                                                       Function<PropertyGroupSet, PropertyGroup> getter, G shown) {
+        PropertyGroup now = getter.apply(groups);
+        return now.getClass() == shown.getClass() ? (G) now : shown;
+    }
+
+    private static PropertyGroup defaultGroup(PropertyGroupType type) {
+        return switch (type) {
+            case EXACT -> new ExactPropertyGroup(new Vector3f());
+            case BOX -> new BoxPropertyGroup(new Vector3f(-10), new Vector3f(10));
+            case CUBE -> new CubePropertyGroup(10);
+            case SPHERE -> new SpherePropertyGroup(10, false);
+            case CYLINDER -> new CylinderPropertyGroup(10, 10, false);
+        };
+    }
+
+    private static float[] toArray(Vector3f vector) {
+        return new float[]{vector.x(), vector.y(), vector.z()};
+    }
+
+    /**
+     * Adds rows for the simple properties of an emitter. The key of a label is also the key of the edit.
+     */
+    private final class Fields {
+
+        private final EmitterProperties values;
+
+        private Fields(EmitterProperties values) {
+            this.values = values;
+        }
+
+        private <V> void change(String key, Function<EmitterProperties, V> getter,
+                                BiConsumer<EmitterProperties, V> setter, V value, boolean reload) {
+            history.change(List.of(values, key), getter.apply(values), value, changed -> {
+                setter.accept(values, changed);
+                if (reload) reloadPreview();
             });
+        }
+
+        private void number(String key, double step, Function<EmitterProperties, Float> getter,
+                            BiConsumer<EmitterProperties, Float> setter) {
+            properties.number(text(key), getter.apply(values), step, value ->
+                    change(key, getter, setter, (float) value, false));
+        }
+
+        /**
+         * A number that is only read when an emitter starts. It cannot be negative.
+         */
+        private void spawnNumber(String key, double step, Function<EmitterProperties, Float> getter,
+                                 BiConsumer<EmitterProperties, Float> setter) {
+            properties.number(text(key), getter.apply(values), 0, Float.MAX_VALUE, step, value ->
+                    change(key, getter, setter, (float) value, true));
+        }
+
+        private void percent(String key, Function<EmitterProperties, Float> getter,
+                             BiConsumer<EmitterProperties, Float> setter) {
+            properties.percent(text(key), getter.apply(values), -1000, 1000, value ->
+                    change(key, getter, setter, (float) value, false));
+        }
+
+        private void integer(String key, int min, Function<EmitterProperties, Integer> getter,
+                             BiConsumer<EmitterProperties, Integer> setter) {
+            properties.integer(text(key), getter.apply(values), min, 1_000_000, value -> {
+                change(key, getter, setter, value, true);
+                tree.refresh();
+            });
+        }
+
+        /**
+         * @param refresh whether other rows depend on the value
+         */
+        private void check(String key, Function<EmitterProperties, Boolean> getter,
+                           BiConsumer<EmitterProperties, Boolean> setter, boolean refresh) {
+            properties.check(text(key), getter.apply(values), value -> {
+                change(key, getter, setter, value, false);
+                if (refresh) showProperties();
+            });
+        }
+
+        private void choice(String key, int count, Function<EmitterProperties, Integer> getter,
+                            BiConsumer<EmitterProperties, Integer> setter, boolean refresh) {
+            properties.choice(text(key), choices(key, count), getter.apply(values), value -> {
+                change(key, getter, setter, value, false);
+                if (refresh) showProperties();
+            });
+        }
+    }
+
+    // ---------
+    // Tracks --
+    // ---------
+
+    private void showTrack() {
+        if (!(selectedElement() instanceof ParticleEmitter emitter)) return;
+        Track<?> track = emitter.getTracks().all().get(shownTrack);
+        List<CurveEditor.Point> points = new ArrayList<>();
+        points.add(new CurveEditor.Point(0, track.getFirstKey().doubleValue()));
+        for (Keyframe<?> key : track.getKeyframes()) {
+            points.add(new CurveEditor.Point(key.getTime(), key.getValue().doubleValue()));
+        }
+        points.add(new CurveEditor.Point(1, track.getLastKey().doubleValue()));
+        boolean isColor = shownTrack < COLOR_TRACKS;
+        curve.setCurve(points, CurveEditor.InterpolationType.values()[track.getInterpolation().getId()],
+                isColor ? 0 : -Float.MAX_VALUE, isColor ? 255 : Float.MAX_VALUE, isColor);
+        updateGradient(emitter.getTracks());
+    }
+
+    private record TrackState(List<CurveEditor.Point> points, InterpolationType interpolation) {
+    }
+
+    private void onCurveEdited() {
+        if (!(selectedElement() instanceof ParticleEmitter emitter)) return;
+        Track<?> track = emitter.getTracks().all().get(shownTrack);
+        boolean isColor = shownTrack < COLOR_TRACKS;
+        TrackState before = stateOf(track);
+        TrackState after = new TrackState(curve.getPoints(),
+                InterpolationType.fromId(curve.getInterpolation().ordinal()));
+        history.change(track, before, after, state -> {
+            applyState(track, state, isColor);
+            updateGradient(emitter.getTracks());
         });
-        alamoLoadingThread.setDaemon(true);
-        alamoLoadingThread.start();
     }
 
-    @Override
-    public void save() {
-        // Do not save file
+    private static TrackState stateOf(Track<?> track) {
+        List<CurveEditor.Point> points = new ArrayList<>();
+        points.add(new CurveEditor.Point(0, track.getFirstKey().doubleValue()));
+        track.getKeyframes().forEach(key ->
+                points.add(new CurveEditor.Point(key.getTime(), key.getValue().doubleValue())));
+        points.add(new CurveEditor.Point(1, track.getLastKey().doubleValue()));
+        return new TrackState(points, track.getInterpolation());
     }
 
-    @Override
-    public void saveAs(File file) {
-        // Do not save file
-    }
-
-    @Override
-    public Node getNode() {
-        return this;
-    }
-
-    @Override
-    public boolean hasUnsavedChanges() {
-        return false;
-    }
-
-    @Override
-    public File getCurrentFile() {
-        return this.file;
-    }
-
-    @Override
-    public void dispose() {
-        this.file = null;
-    }
-
-    @Override
-    public void gotoDestination(EditorDestination<?> destination) {
-        // There is no line to goto
-    }
-
-    @Override
-    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
-        // No changed can be made to that file
-    }
-
-    // ────────────────
-    // Inner Classes ──
-    // ────────────────
-
-    private static class ParticleEmitterItem {
-
-        public static final int MODE_NONE = 0;
-        public static final int MODE_LIFETIME = 1;
-        public static final int MODE_DEATH = 2;
-
-        private String name;
-        private int parentIndex;
-        private int mode;
-        private boolean enabled;
-
-        private ParticleEmitterItem(String name, int parent, int mode) {
-            this.name = name;
-            this.parentIndex = parent;
-            this.mode = mode;
-            this.enabled = true;
+    @SuppressWarnings("unchecked")
+    private static void applyState(Track<?> track, TrackState state, boolean isColor) {
+        Track<Number> target = (Track<Number>) track;
+        Function<CurveEditor.Point, Number> valueOf = point -> isColor
+                ? (Number) (int) Math.round(point.value()) : (Number) (float) point.value();
+        List<CurveEditor.Point> points = state.points();
+        target.setInterpolation(state.interpolation());
+        target.setFirstKey(valueOf.apply(points.getFirst()));
+        target.setLastKey(valueOf.apply(points.getLast()));
+        target.getKeyframes().clear();
+        for (CurveEditor.Point point : points.subList(1, points.size() - 1)) {
+            target.addKeyframe(new Keyframe<>((float) point.time(), valueOf.apply(point)));
         }
+    }
 
-        public static ParticleEmitterItem of(String name) {
-            return new ParticleEmitterItem(name, -1, MODE_NONE);
+    /**
+     * Shows the color a particle has over its life.
+     */
+    private void updateGradient(TrackSet tracks) {
+        StringBuilder style = new StringBuilder("-fx-background-radius: 4; -fx-background-color: -color-base-dark, "
+                + "linear-gradient(to right");
+        for (int i = 0; i <= GRADIENT_STEPS; i++) {
+            float time = (float) i / GRADIENT_STEPS;
+            style.append(String.format(Locale.ROOT, ", rgba(%d, %d, %d, %.3f) %.1f%%",
+                    tracks.getRed().evaluate(time), tracks.getGreen().evaluate(time), tracks.getBlue().evaluate(time),
+                    tracks.getAlpha().evaluate(time) / 255.0, time * 100));
         }
-
-        public static ParticleEmitterItem of(String name, int parentIndex, int mode) {
-            return new ParticleEmitterItem(name, parentIndex, mode);
-        }
-
-        // ─────────
-        // Getter ──
-        // ─────────
-
-        public String getName() {
-            return name;
-        }
-
-        public int getParentIndex() {
-            return parentIndex;
-        }
-
-        public int getMode() {
-            return mode;
-        }
+        gradient.setStyle(style.append(");").toString());
     }
 }

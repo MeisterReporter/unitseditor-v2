@@ -1,370 +1,514 @@
 package org.rawedit.unitseditor.window;
 
-import javafx.event.ActionEvent;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
-import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
+import javafx.stage.DirectoryChooser;
+import javafx.util.StringConverter;
 import org.rawedit.ai.OllamaStatus;
 import org.rawedit.ai.llm.LargeLanguageModels;
 import org.rawedit.ai.llm.ModelProvider;
-import org.rawedit.ai.llm.model.Ollama;
-import org.rawedit.javafx.DialogBuilder;
+import org.rawedit.ai.llm.OllamaModel;
+import org.rawedit.ai.llm.OpenAiModel;
+import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.BaseWindow;
+import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.components.IslandsTitleBar;
+import org.rawedit.unitseditor.agent.AgentHub;
+import org.rawedit.unitseditor.agent.mcp.McpAccess;
+import org.rawedit.unitseditor.docs.ProjectValidator;
+import org.rawedit.unitseditor.data.Project;
+import org.rawedit.unitseditor.data.GameType;
+import org.rawedit.unitseditor.hardpoints.projectiles.ProjectileData;
 import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.settings.ProgramSettings;
+import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
+import org.rawedit.unitseditor.vfs.GameLocator;
 
+import java.io.File;
 import java.io.IOException;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
+import static org.rawedit.unitseditor.components.Form.hint;
+import static org.rawedit.unitseditor.components.Form.names;
+import static org.rawedit.unitseditor.components.Form.page;
+import static org.rawedit.unitseditor.components.Form.setShown;
+
+/**
+ * The settings of the program and of the open project, one page per topic.
+ */
 public class ProgramSettingsWindow extends BaseWindow {
+
+    public static final String LAYOUT = "org/rawedit/unitseditor/window/program_settings_window.fxml";
+    public static final String BUNDLE = "org/rawedit/unitseditor/bundle/settings";
+    public static final String TITLE = "Settings";
+
+    /** The pages other parts of the program can open directly. */
+    public enum Page {GENERAL, PROJECT, COPILOT, AGENTS, TERMINAL}
 
     private static final Logger log = Logger.getClientInstance();
 
-    public static final String LAYOUT = "org/rawedit/unitseditor/window/program_settings_window.fxml";
-    public static final String BUNDLE = "org/rawedit/unitseditor/bundle/project_settings";
-    public static final String TITLE = "Settings";
-
     @FXML
     private VBox root;
+    @FXML
+    private ListView<Page> navigation;
+    @FXML
+    private ScrollPane content;
+    @FXML
+    private Label message;
 
-    @FXML
-    private VBox buttonContainer;
-
-    @FXML
-    private VBox general;
-    @FXML
-    private VBox tools;
-    @FXML
-    private VBox terminal;
-    @FXML
-    private VBox ai;
-
-    @FXML
-    private Label pageTitle;
-    // General Settings
-    @FXML
-    private ComboBox<Language> language;
-    @FXML
-    private ComboBox<String> vendorSelection;
-    @FXML
-    private HBox executableContainer;
-    @FXML
-    private TextField executablePath;
-    // Tools Settings
-    @FXML
-    private CheckBox useParticleEditor;
-    @FXML
-    private CheckBox useMapEditor;
-    // Terminal Settings
-    @FXML
-    private TextField terminalShellPath;
-    @FXML
-    private ComboBox<String> terminalFontFamily;
-    @FXML
-    private Spinner<Integer> terminalFontSize;
-    // AI Settings
-    @FXML
-    private CheckBox enableAssistant;
-    @FXML
-    private ComboBox<String> aiProvider;
-    @FXML
-    private TextField aiApiUrl;
-    @FXML
-    private TextField aiApiKey;
-    @FXML
-    private ComboBox<String> aiModel;
-
-    private Runnable onSettingsChanged;
-    private boolean saved = false;
-
-    private final SettingsManager settingsManager = SettingsManager.getInstance();
-    private final ProgramSettings programSettings = settingsManager.getGlobal();
+    private final ProgramSettings settings = SettingsManager.getInstance().getGlobal();
+    private final Map<Page, Node> pages = new LinkedHashMap<>();
+    /** What to do when the settings are saved; every page adds its own. */
+    private final List<Runnable> savers = new ArrayList<>();
+    private Runnable onSettingsChanged = () -> {
+    };
+    private boolean reloadProject;
 
     @Override
     public void windowOpened() {
         super.windowOpened();
-        // Setup resize handler and title bar
-        ResizeHandler resizeHandler = new ResizeHandler(stage, (Region) scene.getRoot(), 600, 460, Double.MAX_VALUE,
+        ResizeHandler resizeHandler = new ResizeHandler(stage, (Region) scene.getRoot(), 640, 460, Double.MAX_VALUE,
                 Double.MAX_VALUE);
         resizeHandler.setEnableDrag(false);
         resizeHandler.install();
-        new IslandsTitleBar.Builder(root, stage)
+        stage.setTitle(text("title"));
+        new IslandsTitleBar.Builder(root, stage).setTitle(text("title")).enableMaximize(false).install();
+
+        pages.put(Page.GENERAL, general());
+        if (Instance.project != null) pages.put(Page.PROJECT, project());
+        pages.put(Page.COPILOT, copilot());
+        pages.put(Page.AGENTS, agents());
+        pages.put(Page.TERMINAL, terminal());
+        navigation.getItems().addAll(pages.keySet());
+        navigation.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(Page page, boolean empty) {
+                super.updateItem(page, empty);
+                setText(empty ? null : text("page." + page.name().toLowerCase()));
+            }
+        });
+        navigation.getSelectionModel().selectedItemProperty().addListener((obs, old, page) -> {
+            content.setContent(pages.get(page));
+            content.setVvalue(0);
+        });
+        navigation.getSelectionModel().selectFirst();
+    }
+
+    /**
+     * @param onSaved called once the settings are changed
+     */
+    public static void open(Page page, Runnable onSaved) {
+        ProgramSettingsWindow window = (ProgramSettingsWindow) new WindowBuilder()
+                .setLayoutFile(LAYOUT)
                 .setTitle(TITLE)
-                .enableMaximize(false)
-                .install();
-        // Load settings and Display them
-        initUi();
-
-        setOnCloseEvent(evt -> {
-            if (onSettingsChanged != null && saved) onSettingsChanged.run();
-        });
+                .setResourceBundle(BUNDLE)
+                .setCustomTitleBar(true)
+                .setMinHeight(560).setMinWidth(760)
+                .create();
+        window.show(page);
+        window.setOnSettingsChanged(onSaved);
     }
 
-    private void initUi() {
-        selectGeneral(null);
-        // Language
-        language.getItems().clear();
-        language.getItems().addAll(Language.values());
-        Language lang = programSettings.getEnum(ProgramSettings.KEY_LANGUAGE, Language.class);
-        language.setValue(lang);
-        // Vendor and Executable
-        String exePath = programSettings.getString(ProgramSettings.KEY_EXECUTABLE_PATH);
-        if (exePath != null)
-            executablePath.setText(exePath);
-        int vendor = programSettings.getInt(ProgramSettings.KEY_GAME_VENDOR);
-        executableContainer.setVisible(vendor == 1); // Standalone requires executable
-        vendorSelection.getSelectionModel().select(vendor);
-        vendorSelection.getSelectionModel().selectedIndexProperty().addListener((obs, oldVal, newVal) -> {
-            executableContainer.setVisible(newVal.intValue() == 1);
-        });
-        // Tools
-        Map<String, Boolean> map = programSettings.getMap(ProgramSettings.KEY_EXTERNAL_TOOLS, String.class,
-                Boolean.class);
-        boolean particleEditor = map.get(ProgramSettings.KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR);
-        boolean mapEditor = map.get(ProgramSettings.KEY_EXTERNAL_TOOLS_MAP_EDITOR);
-        useParticleEditor.setSelected(particleEditor);
-        useMapEditor.setSelected(mapEditor);
-        String shellPath = programSettings.getString(ProgramSettings.KEY_TERMINAL_SHELL_PATH);
-        if (shellPath != null) terminalShellPath.setText(shellPath);
-        terminalFontFamily.getItems().addAll(Font.getFamilies());
-        String fontFamily = programSettings.getString(ProgramSettings.KEY_TERMINAL_FONT_FAMILY);
-        if (fontFamily != null) terminalFontFamily.setValue(fontFamily);
-        terminalFontSize.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(8, 32,
-                programSettings.getInt(ProgramSettings.KEY_TERMINAL_FONT_SIZE)));
-        // AI
-        boolean enableAI = programSettings.getBool(ProgramSettings.KEY_ENABLE_AI);
-        enableAssistant.setSelected(enableAI);
-        aiProvider.getItems().addAll(Arrays.stream(ModelProvider.values())
-                .map(e -> bundle.getString(e.toStringLocalized())).toList());
-        // AI Provider
-        ModelProvider provider = programSettings.getEnum(ProgramSettings.KEY_AI_PROVIDER, ModelProvider.class);
-        aiProvider.getSelectionModel().selectedIndexProperty().addListener((obs, oldVal, newVal) -> {
-            refreshSettings();
-        });
-        aiProvider.getSelectionModel().select(Arrays.asList(ModelProvider.values()).indexOf(provider));
-        // AI Api Url & Key
-        aiApiUrl.setText(programSettings.getString(ProgramSettings.KEY_AI_PROVIDER_URL));
-        if (aiApiUrl.getText().isEmpty()) {
-            aiApiUrl.setText(switch (provider) {
-                case OLLAMA -> Ollama.DEFAULT_URL;
-                default -> "";
-            });
-        }
-        aiApiKey.setText(programSettings.getString(ProgramSettings.KEY_AI_API_KEY));
-        // Select Model
-        if (provider == ModelProvider.EXTERNAL) {
-            LargeLanguageModels llm = programSettings.getEnum(ProgramSettings.KEY_AI_MODEL, LargeLanguageModels.class);
-            String variant = programSettings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT);
-            String modelSelection = llm + ": " + variant;
-            aiModel.getSelectionModel().select(modelSelection);
-        } else {
-            String modelSelection = programSettings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT);
-            aiModel.getSelectionModel().select(modelSelection);
-        }
+    public void show(Page page) {
+        navigation.getSelectionModel().select(page);
     }
-
-    private void refreshSettings() {
-        ModelProvider provider = ModelProvider.values()[aiProvider.getSelectionModel().getSelectedIndex()];
-        aiApiUrl.setText(programSettings.getString(ProgramSettings.KEY_AI_PROVIDER_URL));
-        if (aiApiUrl.getText().isEmpty()) {
-            aiApiUrl.setText(switch (provider) {
-                case OLLAMA -> Ollama.DEFAULT_URL;
-                default -> "";
-            });
-        }
-        aiModel.getItems().clear();
-        if (provider == ModelProvider.EXTERNAL) {
-            aiApiUrl.getParent().setVisible(false);
-            aiApiUrl.getParent().setManaged(false);
-            aiApiKey.getParent().setVisible(true);
-            aiApiKey.getParent().setManaged(true);
-            for (LargeLanguageModels llm : LargeLanguageModels.values()) {
-                aiModel.getItems().addAll(llm.getSubModels().stream().map(s -> llm + ": " + s).toList());
-            }
-        } else if (provider == ModelProvider.OLLAMA) {
-            aiApiUrl.getParent().setVisible(true);
-            aiApiUrl.getParent().setManaged(true);
-            aiApiKey.getParent().setVisible(false);
-            aiApiKey.getParent().setManaged(false);
-            initOllama();
-        } else if (provider == ModelProvider.LOCAL_AI) {
-            // TODO: Add LocalAI Integration
-        }
-        if (!aiModel.getItems().isEmpty()) aiModel.getSelectionModel().select(0);
-    }
-
-    private void initOllama() {
-        boolean ollamaFound = OllamaStatus.start();
-        if (!ollamaFound) {
-            new DialogBuilder()
-                    .setAlertType(Alert.AlertType.ERROR)
-                    .setTitle("Ollama not installed")
-                    .setHeaderText("Ollama could not be found on your system")
-                    .setContentText("It seems that Ollama is not installed. " +
-                            "Please install it and make sure it's accessible from your system PATH.")
-                    .build().showAndWait();
-        } else {
-            Ollama ollama = new Ollama.Builder().build();
-            try {
-                aiModel.getItems().addAll(ollama.getAvailableModels());
-            } catch (IOException e) {
-                log.error(e);
-                new DialogBuilder()
-                        .setAlertType(Alert.AlertType.ERROR)
-                        .setTitle("Connection Failure")
-                        .setHeaderText("Failed to connect to Ollama API")
-                        .setContentText(
-                                "Ollama at %s did not answer. Check if Ollama is running and the URL is correct."
-                                        .formatted(aiApiUrl.getText()))
-                        .build().showAndWait();
-            }
-        }
-    }
-
-    private void deselectButtons(ToggleButton except) {
-        for (Node n : buttonContainer.getChildren()) {
-            if (n instanceof ToggleButton tb && tb != except) {
-                tb.setSelected(false);
-            }
-        }
-        except.setSelected(true);
-    }
-
-    // ------------
-    // Fx Events --
-    // ------------
-
-    @FXML
-    private void selectGeneral(ActionEvent actionEvent) {
-        general.setVisible(true);
-        general.setManaged(true);
-        tools.setVisible(false);
-        tools.setManaged(false);
-        terminal.setVisible(false);
-        terminal.setManaged(false);
-        ai.setVisible(false);
-        ai.setManaged(false);
-        pageTitle.setText("General");
-        if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
-    }
-
-    @FXML
-    private void selectTools(ActionEvent actionEvent) {
-        general.setVisible(false);
-        general.setManaged(false);
-        tools.setVisible(true);
-        tools.setManaged(true);
-        terminal.setVisible(false);
-        terminal.setManaged(false);
-        ai.setVisible(false);
-        ai.setManaged(false);
-        pageTitle.setText("Tools");
-        if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
-    }
-
-    @FXML
-    private void selectTerminal(ActionEvent actionEvent) {
-        general.setVisible(false);
-        general.setManaged(false);
-        tools.setVisible(false);
-        tools.setManaged(false);
-        terminal.setVisible(true);
-        terminal.setManaged(true);
-        ai.setVisible(false);
-        ai.setManaged(false);
-        pageTitle.setText(bundle.getString("terminal.settings_tab"));
-        if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
-    }
-
-    @FXML
-    private void selectAI(ActionEvent actionEvent) {
-        general.setVisible(false);
-        general.setManaged(false);
-        tools.setVisible(false);
-        tools.setManaged(false);
-        terminal.setVisible(false);
-        terminal.setManaged(false);
-        ai.setVisible(true);
-        ai.setManaged(true);
-        pageTitle.setText("Assistant");
-        if (actionEvent != null) deselectButtons((ToggleButton) actionEvent.getSource());
-    }
-
-    @FXML
-    private void selectExecutable(ActionEvent actionEvent) {
-
-    }
-
-    @FXML
-    private void onApplyAndClose(ActionEvent actionEvent) {
-        onApply(actionEvent);
-        hideWindow();
-        if (onSettingsChanged != null) onSettingsChanged.run();
-    }
-
-    @FXML
-    private void onApply(ActionEvent actionEvent) {
-        ProgramSettings settings = settingsManager.getGlobal();
-        // General
-        settings.set(ProgramSettings.KEY_LANGUAGE, language.getValue());
-        settings.set(ProgramSettings.KEY_GAME_VENDOR, vendorSelection.getSelectionModel().getSelectedIndex());
-        settings.set(ProgramSettings.KEY_EXECUTABLE_PATH, executablePath.getText());
-        // Tools
-        Map<String, Boolean> tools = settings.getMap(ProgramSettings.KEY_EXTERNAL_TOOLS, String.class,
-                Boolean.class);
-        tools.put(ProgramSettings.KEY_EXTERNAL_TOOLS_PARTICLE_EDITOR, useParticleEditor.isSelected());
-        tools.put(ProgramSettings.KEY_EXTERNAL_TOOLS_MAP_EDITOR, useMapEditor.isSelected());
-        settings.set(ProgramSettings.KEY_TERMINAL_SHELL_PATH, terminalShellPath.getText());
-        settings.set(ProgramSettings.KEY_TERMINAL_FONT_FAMILY, terminalFontFamily.getValue());
-        settings.set(ProgramSettings.KEY_TERMINAL_FONT_SIZE, terminalFontSize.getValue());
-        // AI
-        settings.set(ProgramSettings.KEY_ENABLE_AI, enableAssistant.isSelected());
-        ModelProvider provider = ModelProvider.values()[aiProvider.getSelectionModel().getSelectedIndex()];
-        settings.set(ProgramSettings.KEY_AI_PROVIDER, provider.toString());
-        settings.set(ProgramSettings.KEY_AI_PROVIDER_URL, aiApiUrl.getText());
-        settings.set(ProgramSettings.KEY_AI_API_KEY, aiApiKey.getText());
-        String modelSelection = aiModel.getSelectionModel().getSelectedItem();
-        if (provider == ModelProvider.EXTERNAL) {
-            String[] modelParts = modelSelection.split(": ");
-            LargeLanguageModels llm = LargeLanguageModels.valueOf(modelParts[0]);
-            settings.set(ProgramSettings.KEY_AI_MODEL, llm);
-            settings.set(ProgramSettings.KEY_AI_MODEL_VARIANT, modelParts[1]);
-        } else {
-            settings.set(ProgramSettings.KEY_AI_MODEL, LargeLanguageModels.LOCAL);
-            settings.set(ProgramSettings.KEY_AI_MODEL_VARIANT, modelSelection);
-        }
-
-        settings.save();
-        saved = true;
-
-        // Refresh based on Settings
-        if (settings.getBool(ProgramSettings.KEY_ENABLE_AI)) {
-            Instance.loadKnowledgeBase();
-        }
-    }
-
-    // ---------
-    // Setter --
-    // ---------
 
     public void setOnSettingsChanged(Runnable onSettingsChanged) {
         this.onSettingsChanged = onSettingsChanged;
+    }
+
+    @FXML
+    private void onSave() {
+        savers.forEach(Runnable::run);
+        settings.save();
+        String problem = AgentHub.applySettings();
+        if (problem != null) {
+            message.setText(text("agents.failed").formatted(problem));
+            navigation.getSelectionModel().select(Page.AGENTS);
+            return;
+        }
+        hideWindow();
+        onSettingsChanged.run();
+        if (reloadProject) Instance.loadResources();
+    }
+
+    @FXML
+    private void onCancel() {
+        hideWindow();
+    }
+
+    // --------
+    // Pages --
+    // --------
+
+    private Node general() {
+        ComboBox<Language> language = new ComboBox<>();
+        language.getItems().addAll(Language.values());
+        language.setValue(settings.getEnum(ProgramSettings.KEY_LANGUAGE, Language.class));
+
+        String configured = settings.getString(ProgramSettings.KEY_EXECUTABLE_PATH);
+        TextField game = new TextField(configured == null ? "" : configured);
+        GameLocator.Installation detected = GameLocator.findInstallation();
+        game.setPromptText(text("game.not_found"));
+        Label state = hint("");
+        state.textProperty().bind(Bindings.createStringBinding(() -> {
+            if (game.getText().isBlank()) return detected == null ? text("game.missing") : text("game.detected");
+            return GameLocator.installationAt(new File(game.getText())) == null ? text("game.wrong") : text("game.ok");
+        }, game.textProperty()));
+        savers.add(() -> {
+            settings.set(ProgramSettings.KEY_LANGUAGE, language.getValue());
+            String path = game.getText().isBlank() ? null : game.getText().trim();
+            if (!java.util.Objects.equals(path, configured)) reloadProject = Instance.project != null;
+            settings.set(ProgramSettings.KEY_EXECUTABLE_PATH, path);
+        });
+        return page(row("language", language, hint(text("language.hint"))),
+                row("game", withBrowse(game), state));
+    }
+
+    private Node project() {
+        ProjectSettings project = SettingsManager.getInstance().getProject(ProjectSettings.class);
+        List<String> before = project.getList(ProjectSettings.KEY_BASE_MODS, String.class);
+        ListView<String> mods = new ListView<>();
+        mods.getItems().addAll(before);
+        mods.setPrefHeight(120);
+        ComboBox<GameLocator.InstalledMod> installed = new ComboBox<>();
+        installed.setPromptText(text("mods.installed"));
+        installed.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(installed, Priority.ALWAYS);
+        installed.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(GameLocator.InstalledMod mod) {
+                return mod == null ? "" : mod.name();
+            }
+
+            @Override
+            public GameLocator.InstalledMod fromString(String s) {
+                return null;
+            }
+        });
+        inBackground(GameLocator::findMods, found -> installed.getItems().addAll(found));
+        installed.setOnAction(e -> {
+            GameLocator.InstalledMod mod = installed.getValue();
+            if (mod == null) return;
+            String path = mod.folder().getPath();
+            if (!mods.getItems().contains(path)) mods.getItems().add(path);
+            Platform.runLater(() -> installed.setValue(null));
+        });
+        Button browse = new Button(text("browse"));
+        browse.setOnAction(e -> {
+            File folder = chooseFolder(null);
+            if (folder != null && !mods.getItems().contains(folder.getPath())) mods.getItems().add(folder.getPath());
+        });
+        Button remove = new Button(text("remove"));
+        remove.disableProperty().bind(mods.getSelectionModel().selectedItemProperty().isNull());
+        remove.setOnAction(e -> mods.getItems().remove(mods.getSelectionModel().getSelectedItem()));
+
+        boolean unlistedBefore = project.getBool(ProjectSettings.KEY_UNLISTED_ARCHIVES);
+        CheckBox unlisted = new CheckBox(text("archives.unlisted"));
+        unlisted.setSelected(unlistedBefore);
+        CheckBox advanced = new CheckBox(text("advanced.enable"));
+        advanced.setSelected(project.getBool(ProjectSettings.KEY_EAW_ADVANCED));
+        ComboBox<GameType> edition = new ComboBox<>();
+        edition.getItems().addAll(GameType.EaW, GameType.FoC);
+        edition.setConverter(names(type -> text("edition." + type.name().toLowerCase())));
+        edition.setValue(Instance.project.gameType());
+
+        ListView<String> projectiles = new ListView<>();
+        projectiles.getItems().addAll(project.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class));
+        projectiles.setPrefHeight(70);
+        HBox.setHgrow(projectiles, Priority.ALWAYS);
+        Button choose = new Button(text("choose"));
+        choose.setMinWidth(Region.USE_PREF_SIZE);
+        choose.setOnAction(e -> {
+            ProjectileData data = Instance.getProjectileData();
+            if (data == null || !data.changeFile()) return;
+            Instance.loadProjectileData();
+            projectiles.getItems().setAll(project.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class));
+        });
+        Spinner<Integer> dat = new Spinner<>(1, 1000, project.getInt(ProjectSettings.KEY_DAT_BACKUPS));
+        Spinner<Integer> mtd = new Spinner<>(1, 1000, project.getInt(ProjectSettings.KEY_MTD_BACKUPS));
+        savers.add(() -> {
+            project.set(ProjectSettings.KEY_DAT_BACKUPS, dat.getValue());
+            project.set(ProjectSettings.KEY_MTD_BACKUPS, mtd.getValue());
+            project.save();
+            if (edition.getValue() != Instance.project.gameType()) {
+                Project.mark(Instance.project.path(), edition.getValue());
+                Instance.project = Project.fromPath(Instance.project.path());
+                reloadProject = true;
+            }
+            if (advanced.isSelected() != project.getBool(ProjectSettings.KEY_EAW_ADVANCED)) {
+                project.set(ProjectSettings.KEY_EAW_ADVANCED, advanced.isSelected());
+                project.save();
+                ProjectValidator.reset();
+            }
+            List<String> now = new ArrayList<>(mods.getItems());
+            if (now.equals(before) && unlisted.isSelected() == unlistedBefore) return;
+            project.set(ProjectSettings.KEY_BASE_MODS, now);
+            project.set(ProjectSettings.KEY_UNLISTED_ARCHIVES, unlisted.isSelected());
+            project.save();
+            reloadProject = true;
+        });
+        return page(row("edition", edition),
+                row("mods", new VBox(6, mods, new HBox(6, installed, browse, remove)), hint(text("mods.hint"))),
+                row("archives", unlisted, hint(text("archives.hint"))),
+                row("advanced", advanced, hint(text("advanced.hint"))),
+                row("projectiles", new HBox(6, projectiles, choose), hint(text("projectiles.hint"))),
+                row("backups.dat", dat), row("backups.mtd", mtd, hint(text("backups.hint"))));
+    }
+
+    private Node copilot() {
+        ComboBox<ModelProvider> provider = new ComboBox<>();
+        provider.getItems().addAll(ModelProvider.OLLAMA, ModelProvider.LOCAL_AI, ModelProvider.EXTERNAL);
+        provider.setConverter(names(p -> text("provider." + p.name().toLowerCase())));
+        ComboBox<LargeLanguageModels> vendor = new ComboBox<>();
+        vendor.getItems().addAll(LargeLanguageModels.CLAUDE, LargeLanguageModels.GEMINI, LargeLanguageModels.GPT);
+        vendor.setConverter(names(v -> switch (v) {
+            case CLAUDE -> "Claude (Anthropic)";
+            case GEMINI -> "Gemini (Google)";
+            case GPT -> "GPT (OpenAI)";
+            case LOCAL -> "";
+        }));
+        LargeLanguageModels savedVendor = settings.getEnum(ProgramSettings.KEY_AI_MODEL, LargeLanguageModels.class);
+        vendor.setValue(savedVendor == LargeLanguageModels.LOCAL ? LargeLanguageModels.CLAUDE : savedVendor);
+        TextField url = new TextField(settings.getString(ProgramSettings.KEY_AI_PROVIDER_URL));
+        PasswordField key = new PasswordField();
+        key.setText(settings.getString(ProgramSettings.KEY_AI_API_KEY));
+        ComboBox<String> model = new ComboBox<>();
+        model.setEditable(true);
+        model.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(model, Priority.ALWAYS);
+        Label state = hint("");
+        Button refresh = new Button(text("model.load"));
+
+        VBox urlRow = row("url", url);
+        VBox vendorRow = row("vendor", vendor);
+        VBox keyRow = row("key", key, hint(text("key.hint")));
+        Runnable load = () -> {
+            ModelProvider p = provider.getValue();
+            LargeLanguageModels v = vendor.getValue();
+            String address = url.getText(), secret = key.getText();
+            state.setText(text("model.loading"));
+            inBackground(() -> {
+                try {
+                    return switch (p) {
+                        case OLLAMA -> {
+                            if (!OllamaStatus.isRunning(address)) OllamaStatus.start();
+                            yield OllamaModel.installedModels(address);
+                        }
+                        case LOCAL_AI -> OpenAiModel.models(address, secret);
+                        case EXTERNAL -> v.getSubModels();
+                    };
+                } catch (IOException e) {
+                    log.warning("Models could not be listed: " + e.getMessage());
+                    return List.<String>of();
+                }
+            }, models -> {
+                if (provider.getValue() != p || vendor.getValue() != v) return;
+                String current = model.getEditor().getText();
+                model.getItems().setAll(models);
+                if (current.isBlank() && !models.isEmpty()) current = recommended(models);
+                model.getEditor().setText(current);
+                model.setValue(current);
+                state.setText(p == ModelProvider.EXTERNAL ? "" : models.isEmpty()
+                        ? text("model.none." + p.name().toLowerCase()) : text("model.found").formatted(models.size()));
+            });
+        };
+        refresh.setOnAction(e -> load.run());
+        refresh.setMinWidth(Region.USE_PREF_SIZE);
+        provider.valueProperty().addListener((obs, old, p) -> {
+            boolean external = p == ModelProvider.EXTERNAL;
+            setShown(urlRow, !external);
+            setShown(vendorRow, external);
+            setShown(keyRow, p != ModelProvider.OLLAMA);
+            url.setPromptText(p == ModelProvider.OLLAMA ? OllamaModel.DEFAULT_URL : OpenAiModel.LOCAL_URL);
+            if (old != null) {
+                url.clear();
+                model.getEditor().clear();
+            }
+            load.run();
+        });
+        vendor.valueProperty().addListener((obs, old, v) -> {
+            model.getEditor().clear();
+            load.run();
+        });
+        model.getEditor().setText(settings.getString(ProgramSettings.KEY_AI_MODEL_VARIANT));
+        provider.setValue(settings.getEnum(ProgramSettings.KEY_AI_PROVIDER, ModelProvider.class));
+
+        ComboBox<Integer> context = new ComboBox<>();
+        context.getItems().addAll(8192, 16384, 32768, 65536);
+        int size = settings.getInt(ProgramSettings.KEY_AI_CONTEXT_SIZE);
+        if (!context.getItems().contains(size)) context.getItems().add(size);
+        context.setValue(size);
+        Spinner<Integer> steps = new Spinner<>(3, 40, settings.getInt(ProgramSettings.KEY_AI_MAX_TOOL_CALLS));
+        steps.setEditable(true);
+        CheckBox approve = new CheckBox(text("approve"));
+        approve.setSelected(settings.getBool(ProgramSettings.KEY_AI_APPROVE_EDITS));
+        savers.add(() -> {
+            settings.set(ProgramSettings.KEY_AI_PROVIDER, provider.getValue().toString());
+            settings.set(ProgramSettings.KEY_AI_PROVIDER_URL, url.getText().trim());
+            settings.set(ProgramSettings.KEY_AI_API_KEY, key.getText().trim());
+            settings.set(ProgramSettings.KEY_AI_MODEL, provider.getValue() == ModelProvider.EXTERNAL
+                    ? vendor.getValue() : LargeLanguageModels.LOCAL);
+            settings.set(ProgramSettings.KEY_AI_MODEL_VARIANT, model.getEditor().getText().trim());
+            settings.set(ProgramSettings.KEY_AI_CONTEXT_SIZE, context.getValue());
+            settings.set(ProgramSettings.KEY_AI_MAX_TOOL_CALLS, steps.getValue());
+            settings.set(ProgramSettings.KEY_AI_APPROVE_EDITS, approve.isSelected());
+        });
+        CheckBox enabled = new CheckBox(text("copilot.enable"));
+        enabled.setSelected(settings.getBool(ProgramSettings.KEY_ENABLE_AI));
+        savers.add(() -> settings.set(ProgramSettings.KEY_ENABLE_AI, enabled.isSelected()));
+        return page(row("page.copilot", enabled), row("provider", provider, hint(text("provider.hint"))), urlRow, vendorRow, keyRow,
+                row("model", new HBox(6, model, refresh), state),
+                row("context", context, hint(text("context.hint"))),
+                row("steps", steps, hint(text("steps.hint"))),
+                row("approval", approve, hint(text("approve.hint"))));
+    }
+
+    /** What worked best in tests among the models that fit on an ordinary graphics card. */
+    private static String recommended(List<String> models) {
+        for (String good : List.of("gemma4:e4b", "qwen3:8b", "llama3.1:8b")) {
+            for (String model : models) if (model.startsWith(good)) return model;
+        }
+        return models.getFirst();
+    }
+
+    private Node agents() {
+        CheckBox enabled = new CheckBox(text("agents.enable"));
+        enabled.setSelected(settings.getBool(ProgramSettings.KEY_AGENT_SERVER));
+        Spinner<Integer> port = new Spinner<>(1024, 65535, settings.getInt(ProgramSettings.KEY_AGENT_SERVER_PORT));
+        port.setEditable(true);
+        TextArea claude = snippet(4);
+        TextArea json = snippet(11);
+        Runnable update = () -> {
+            try {
+                McpAccess access = McpAccess.forPort(port.getValue());
+                claude.setText(access.claudeCommand());
+                json.setText(access.json());
+            } catch (IOException e) {
+                log.error(e);
+                message.setText(e.getMessage());
+            }
+        };
+        VBox how = new VBox(18, row("agents.claude", withCopy(claude), hint(text("agents.claude.hint"))),
+                row("agents.json", withCopy(json), hint(text("agents.json.hint"))));
+        // The secret is only created once somebody wants to use it
+        enabled.selectedProperty().addListener((obs, old, on) -> {
+            setShown(how, on);
+            if (on) update.run();
+        });
+        port.valueProperty().addListener((obs, old, value) -> {
+            if (enabled.isSelected()) update.run();
+        });
+        setShown(how, enabled.isSelected());
+        if (enabled.isSelected()) update.run();
+        savers.add(() -> {
+            settings.set(ProgramSettings.KEY_AGENT_SERVER, enabled.isSelected());
+            settings.set(ProgramSettings.KEY_AGENT_SERVER_PORT, port.getValue());
+        });
+        return page(row("agents", enabled, hint(text("agents.hint"))), row("agents.port", port), how);
+    }
+
+    private Node terminal() {
+        String saved = settings.getString(ProgramSettings.KEY_TERMINAL_SHELL_PATH);
+        TextField shell = new TextField(saved == null ? "" : saved);
+        shell.setPromptText(text("shell.default"));
+        ComboBox<String> font = new ComboBox<>();
+        font.getItems().addAll(Font.getFamilies());
+        font.setValue(settings.getString(ProgramSettings.KEY_TERMINAL_FONT_FAMILY));
+        font.setPromptText(text("font.default"));
+        Spinner<Integer> size = new Spinner<>(8, 32, settings.getInt(ProgramSettings.KEY_TERMINAL_FONT_SIZE));
+        savers.add(() -> {
+            settings.set(ProgramSettings.KEY_TERMINAL_SHELL_PATH, shell.getText().isBlank() ? null : shell.getText());
+            settings.set(ProgramSettings.KEY_TERMINAL_FONT_FAMILY, font.getValue());
+            settings.set(ProgramSettings.KEY_TERMINAL_FONT_SIZE, size.getValue());
+        });
+        return page(row("shell", shell), row("font", font), row("font_size", size));
+    }
+
+    // -----------
+    // Building --
+    // -----------
+
+    private String text(String key) {
+        return bundle.getString(key);
+    }
+
+    private VBox row(String key, Node control, Node... below) {
+        return org.rawedit.unitseditor.components.Form.row(text(key), control, below);
+    }
+
+    private static TextArea snippet(int rows) {
+        TextArea area = new TextArea();
+        area.setEditable(false);
+        area.setWrapText(true);
+        area.setPrefRowCount(rows);
+        area.getStyleClass().add("settings-snippet");
+        HBox.setHgrow(area, Priority.ALWAYS);
+        return area;
+    }
+
+    private Node withCopy(TextArea area) {
+        Button copy = new Button(text("copy"));
+        copy.setMinWidth(Region.USE_PREF_SIZE);
+        copy.setOnAction(e -> {
+            ClipboardContent clip = new ClipboardContent();
+            clip.putString(area.getText());
+            Clipboard.getSystemClipboard().setContent(clip);
+        });
+        return new HBox(6, area, copy);
+    }
+
+    private Node withBrowse(TextField field) {
+        HBox.setHgrow(field, Priority.ALWAYS);
+        Button browse = new Button(text("browse"));
+        browse.setOnAction(e -> {
+            File folder = chooseFolder(field.getText());
+            if (folder != null) field.setText(folder.getPath());
+        });
+        HBox box = new HBox(6, field, browse);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return box;
+    }
+
+    private File chooseFolder(String start) {
+        DirectoryChooser chooser = new DirectoryChooser();
+        if (start != null && new File(start).isDirectory()) chooser.setInitialDirectory(new File(start));
+        return chooser.showDialog(stage);
+    }
+
+    private static <T> void inBackground(Supplier<T> work, java.util.function.Consumer<T> done) {
+        Thread thread = new Thread(() -> {
+            T result = work.get();
+            Platform.runLater(() -> done.accept(result));
+        }, "Settings");
+        thread.setDaemon(true);
+        thread.start();
     }
 }

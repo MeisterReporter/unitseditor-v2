@@ -81,8 +81,8 @@ public abstract class Settings {
 
     public <T> void set(String key, T value) {
         Object v = value;
-        if (value.getClass().isEnum()) {
-            v = ((Enum<?>) value).name();
+        if (value instanceof Enum<?> constant) {
+            v = constant.name();
         }
         properties.put(key, v);
         if (SAVE_ON_CHANGE) {

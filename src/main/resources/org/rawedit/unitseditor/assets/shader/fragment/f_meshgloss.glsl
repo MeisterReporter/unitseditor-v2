@@ -14,9 +14,9 @@ uniform vec3 viewPos;
 uniform vec3 lightColor;
 
 // Material Properties
-uniform vec3 Emissive;
-uniform vec3 Diffuse;
-uniform vec3 Specular;
+uniform vec4 Emissive;
+uniform vec4 Diffuse;
+uniform vec4 Specular;
 uniform float Shininess;
 
 uniform sampler2D BaseTexture;
@@ -41,14 +41,14 @@ void main() {
     float specFactor = pow(max(dot(N, H), 0.0), Shininess);
 
     // Apply the Gloss Mask to the specular light!
-    vec3 specularLight = Specular * specFactor * lightColor * glossMask;
+    vec3 specularLight = Specular.rgb * specFactor * lightColor * glossMask;
 
     // Calculate Final EaW "2x Diffuse" Color
     // Original HLSL: diffuse = In.Diff.rgb * base_texel.rgb * 2.0;
-    vec3 finalDiffuse = (Diffuse * diffuseLight) + Emissive;
+    vec3 finalDiffuse = (Diffuse.rgb * diffuseLight) + Emissive.rgb;
     vec3 finalRGB = texel.rgb * finalDiffuse * 2.0;
 
     finalRGB += specularLight;
 
-    FragColor = vec4(finalRGB.bgr, 1.0);
+    FragColor = vec4(finalRGB, 1.0);
 }

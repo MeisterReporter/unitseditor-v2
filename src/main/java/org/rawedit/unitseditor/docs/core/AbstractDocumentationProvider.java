@@ -1,12 +1,15 @@
 package org.rawedit.unitseditor.docs.core;
 
+import org.rawedit.logging.Logger;
+
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 /**
  * Base provider for a language's documentation. Similar role to ProjectileData: manages parsing, indexing and lookup
@@ -14,10 +17,10 @@ import java.util.function.BiConsumer;
  */
 public abstract class AbstractDocumentationProvider {
 
-    protected static final int THREAD_POOL_SIZE = Math.max(2, Runtime.getRuntime().availableProcessors() - 1);
+    private static final Logger log = Logger.getClientInstance();
 
     protected final DocumentationIndex index = new DocumentationIndex();
-    protected final List<BiConsumer<Integer, Integer>> listeners = new ArrayList<>();
+    protected final List<BiConsumer<Integer, Integer>> listeners = new CopyOnWriteArrayList<>();
 
     /**
      * Index project files (implementation specific).
@@ -26,7 +29,8 @@ public abstract class AbstractDocumentationProvider {
 
     /**
      * Index a list of files. The files get filtered by {@link #acceptsFile(File)} before being passed to
-     * {@link #indexFilesInternal(List)}.
+     * {@link #indexFilesInternal(List)}. Entries of files that were indexed before are replaced, those of deleted files
+     * removed.
      */
     public void indexFiles(List<File> files) {
         indexFilesInternal(files.stream().filter(this::acceptsFile).toList());
@@ -36,46 +40,25 @@ public abstract class AbstractDocumentationProvider {
      * Index a list of files. Internal method which is actually responsible for indexing.
      */
     protected void indexFilesInternal(List<File> files) {
-        try (ExecutorService executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE)) {
-            List<DocumentationEntry> allEntries = new ArrayList<>();
-            Object entriesLock = new Object();
-
-            int totalFiles = files.size();
-            int[] processedCount = {0};
-
-            for (File file : files) {
-                executor.submit(() -> {
-                    try {
-                        List<DocumentationEntry> fileEntries = indexFile(file);
-                        synchronized (entriesLock) {
-                            allEntries.addAll(fileEntries);
-                            processedCount[0]++;
-                            notifyLoadingListeners(processedCount[0], totalFiles);
-                        }
-                    } catch (Exception ex) {
-                        // log or ignore file
-                    }
-                });
-            }
-
-            // Wait for all tasks to complete
-            executor.shutdown();
+        if (files.isEmpty()) return;
+        AtomicInteger processed = new AtomicInteger();
+        // A handful of changed files is not worth starting threads for
+        Stream<File> stream = files.size() < 8 ? files.stream() : files.parallelStream();
+        stream.forEach(file -> {
+            List<DocumentationEntry> entries = List.of();
             try {
-                if (!executor.awaitTermination(5, TimeUnit.MINUTES)) {
-                    executor.shutdownNow();
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                executor.shutdownNow();
+                if (file.isFile()) entries = indexFile(file);
+            } catch (Exception e) {
+                log.error("Failed to index the documentation of '%s'.".formatted(file));
+                log.error(e);
             }
-
-            // Add all collected entries to index
-            allEntries.forEach(index::add);
-        }
+            index.replace(file, entries);
+            notifyLoadingListeners(processed.incrementAndGet(), files.size());
+        });
     }
 
     /**
-     * Indexes a single XML file using regex-based parsing. More efficient than character-by-character scanning.
+     * Extracts the documentation entries of a single file.
      */
     protected abstract List<DocumentationEntry> indexFile(File file) throws Exception;
 
@@ -95,9 +78,7 @@ public abstract class AbstractDocumentationProvider {
     }
 
     /**
-     * Find documentation entries by name and optional type.
-     * <p>
-     * If you want to check case insensitively, convert the name to lower case before calling this.
+     * Find documentation entries by name and optional type, those of the project first.
      */
     public List<DocumentationEntry> find(String name, String type) {
         return index.find(name, type);
@@ -110,13 +91,25 @@ public abstract class AbstractDocumentationProvider {
     public abstract boolean acceptsFile(File file);
 
     /**
-     * Add documentation source file to index.
+     * Documentation of whatever stands at a position of a text, the most fitting entry first.
      *
-     * @param docSource source file
+     * @param file the file the text belongs to, or null. Its own comments win over those of other files.
      */
-    public void addSource(File docSource) {
-        DocumentationSource source = new DocumentationSource(docSource);
-        index.addAll(source.loadEntries());
+    public abstract List<DocumentationEntry> describe(String text, int pos, File file);
+
+    /**
+     * Suggestions for the word at a position of a text, the most likely first.
+     */
+    public abstract List<Completion> complete(String text, int pos);
+
+    /**
+     * Sorts entries of the given file to the front and leaves the order alone otherwise.
+     */
+    protected static List<DocumentationEntry> preferFile(List<DocumentationEntry> entries, File file) {
+        if (file == null || entries.size() < 2) return entries;
+        List<DocumentationEntry> sorted = new ArrayList<>(entries);
+        sorted.sort(Comparator.comparing(e -> !file.equals(e.sourceFile())));
+        return sorted;
     }
 
     public void addLoadingListener(BiConsumer<Integer, Integer> listener) {

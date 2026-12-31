@@ -1,488 +1,705 @@
 package org.rawedit.unitseditor.components.editors;
 
-import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
-import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelFormat;
-import javafx.scene.image.WritableImage;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import org.joml.Vector3f;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.components.SvgImageView;
-import org.rawedit.unitseditor.editor.Editor;
-import org.rawedit.unitseditor.editor.EditorDestination;
-import org.rawedit.unitseditor.editor.SidebarItem;
-import org.rawedit.unitseditor.notifications.ProgressNotification;
-import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.unitseditor.components.editors.alamo.AlamoEditor;
+import org.rawedit.unitseditor.components.editors.alamo.AlamoFiles;
+import org.rawedit.unitseditor.components.editors.alamo.CommitField;
+import org.rawedit.unitseditor.components.editors.alamo.EditorButtons;
+import org.rawedit.unitseditor.components.editors.alamo.ModelView;
+import org.rawedit.unitseditor.components.editors.alamo.NumberField;
+import org.rawedit.unitseditor.components.editors.alamo.PlaybackBar;
+import org.rawedit.unitseditor.petroglyph.files.alamo.animation.AlamoAnimation;
+import org.rawedit.unitseditor.petroglyph.files.alamo.animation.AlamoAnimationParser;
+import org.rawedit.unitseditor.petroglyph.files.alamo.animation.AnimationFiles;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.LightChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MaterialInfo;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MaterialParameter;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MeshChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.ProxyChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.SubMeshChunk;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
 import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Camera;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Framebuffer;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
-import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.GLMesh;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.AlamoRenderer;
-import org.rawedit.unitseditor.settings.Language;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoWriter;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.nio.ByteBuffer;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.ResourceBundle;
-import java.util.concurrent.CountDownLatch;
+import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
-public class AlamoObjectViewer extends StackPane implements Editor {
+/**
+ * Shows and edits Alamo models (.alo): names and flags of the meshes, their materials, bones, lights and proxies. The
+ * geometry itself stays as it is. The animations of the model can be played.
+ */
+public class AlamoObjectViewer extends AlamoEditor<AlamoObjectFile> {
 
-    public static final String NOTIFICATION_ID = "ALAMO_LOADING_%d";
     public static final String ROOT = "ROOT";
 
     private static final Logger log = Logger.getClientInstance();
 
-    // -------------
-    // Components --
-    // -------------
-
-    private final List<SidebarItem> items = new ArrayList<>();
-
-    private ResourceBundle bundle;
-
-    private ImageView imageView;
-    private WritableImage renderTarget;
-
-    private ToggleButton meshesButton;
-    private ToggleButton skeletonButton;
-    private TreeView<String> treeView;
-
-    // -------------
-    // Attributes --
-    // -------------
-
-    // File loading
-    private File file;
-    private AlamoObjectFile alo;
-
-    private Thread alamoLoadingThread;
-
-    // Rendering
-    private AlamoRenderer renderer;
-    private Framebuffer buffer;
-    private AnimationTimer renderLoop;
-    private CountDownLatch rendererSetup;
-
-    private long lastFrameTime = 0;
     /**
-     * Maximum time a frame should need to render for ~60 FPS, in nanoseconds.
+     * Elements of the tree that hold others. All other elements are the parts of the model themselves.
      */
-    private final long frameDelay = 16_666_667;
+    private enum Group {
+        MODEL, MESHES, SKELETON, LIGHTS, PROXIES, ANIMATIONS, REST_POSE
+    }
 
-    private int width = 800;
-    private int height = 600;
+    /**
+     * Up to this many materials are shown opened.
+     */
+    private static final int OPEN_MATERIALS = 2;
 
-    private boolean isResizing = false;
+    private final ModelView view = new ModelView(viewport);
+    private final TreeView<Object> tree = new TreeView<>();
+    private final Map<Object, TreeItem<Object>> treeItems = new IdentityHashMap<>();
+    private final Button removeButton;
+    private final PlaybackBar playback = new PlaybackBar(bundle);
 
-    // Mouse Input
-    private double lastMouseX;
-    private double lastMouseY;
-    private boolean isDragging = false;
+    private volatile List<AnimationFiles.Entry> animations = List.of();
+    private AlamoAnimation animation;
+    private AnimationFiles.Entry animationEntry;
+    private int[] animationBones;
 
     public AlamoObjectViewer() {
-        this.rendererSetup = new CountDownLatch(1);
-        initUI();
-        initGL();
-        initSidebarItems();
-    }
+        tree.setShowRoot(true);
+        tree.setCellFactory(ignored -> new ElementCell());
+        tree.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> onSelected());
 
-    private void initUI() {
-        this.bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
-                Language.getLocale(), getClass().getClassLoader());
-        this.imageView = new ImageView();
+        removeButton = EditorButtons.button("delete", text("model.remove_proxy"), this::removeProxy);
+        setElements(text("model.elements"), tree,
+                EditorButtons.button("bone", text("model.add_bone"), this::addBone),
+                EditorButtons.button("add", text("model.add_proxy"), this::addProxy),
+                removeButton);
 
-        imageView.fitWidthProperty().bind(widthProperty());
-        imageView.fitHeightProperty().bind(heightProperty());
-
-        getChildren().add(imageView);
-        setMinSize(0, 0);
-
-        setupMouseControls();
-
-        widthProperty().addListener((obs, oldVal, newVal) -> handleResize());
-        heightProperty().addListener((obs, oldVal, newVal) -> handleResize());
-
-        sceneProperty().addListener((obs, old, newScene) -> {
-            if (renderer != null && renderLoop != null) {
-                if (newScene != null) {
-                    renderLoop.start();
-                } else {
-                    renderLoop.stop();
-                }
-            }
+        viewport.addToggle("bone", text("view.bones"), false, view::setShowBones);
+        viewport.setOnFrame(seconds -> {
+            playback.advance(seconds);
+            view.update();
         });
+
+        playback.setOnFrameChanged(this::applyAnimation);
+        showPlayback(false);
+        viewBox.getChildren().add(playback);
     }
 
-    private void initSidebarItems() {
-        ToggleButton button = new ToggleButton();
-        button.getStyleClass().add("icon-button");
-        button.setStyle("-fx-padding: 4;");
-        SvgImageView svg = new SvgImageView();
-        svg.setFitWidth(16);
-        svg.setFitHeight(16);
-        svg.setPath("/org/rawedit/unitseditor/assets/icons/info.svg");
-        button.setGraphic(svg);
-        button.setTooltip(new Tooltip("Info"));
+    // ----------
+    // Loading --
+    // ----------
 
-        VBox box = new VBox();
-        HBox hbox = new HBox();
-        hbox.setAlignment(Pos.CENTER_LEFT);
-        hbox.setSpacing(8);
-        hbox.setPadding(new Insets(8));
-        meshesButton = new ToggleButton("Meshes");
-        meshesButton.setSelected(true);
-        meshesButton.setMaxWidth(Double.MAX_VALUE);
-        meshesButton.setOnAction(this::selectMeshes);
-        HBox.setHgrow(meshesButton, Priority.ALWAYS);
-        skeletonButton = new ToggleButton("Skeleton");
-        skeletonButton.setMaxWidth(Double.MAX_VALUE);
-        skeletonButton.setOnAction(this::selectSkeleton);
-        HBox.setHgrow(skeletonButton, Priority.ALWAYS);
-        hbox.getChildren().addAll(meshesButton, skeletonButton);
-        treeView = new TreeView<>();
-        treeView.setMinWidth(200);
-        treeView.setOnMouseClicked(this::onTreeItemClicked);
-        VBox.setVgrow(treeView, Priority.ALWAYS);
-        box.getChildren().addAll(hbox, treeView);
-
-        SidebarItem info = new SidebarItem(button, box, SidebarItem.RIGHT);
-
-        items.add(info);
+    @Override
+    protected AlamoObjectFile parse(File file, byte[] bytes) throws IOException {
+        AlamoObjectFile model = new AlamoParser().parseModel(bytes);
+        animations = AnimationFiles.findAnimations(file, AlamoFiles.getResourceProvider());
+        return model;
     }
 
-    private void loadHierarchy() {
-        if (meshesButton.isSelected()) {
-            TreeItem<String> root = new TreeItem<>(ROOT);
-            treeView.setRoot(root);
-            for (GLMesh chunk : renderer.getMeshes()) {
-                TreeItem<String> mesh = new TreeItem<>(chunk.getName());
-                CheckBox check = new CheckBox();
-                check.setSelected(chunk.isVisible());
-                check.setMouseTransparent(true);
-                mesh.setGraphic(check);
-                root.getChildren().add(mesh);
-            }
-            treeView.setShowRoot(true);
-            root.setExpanded(true);
-        } else if (skeletonButton.isSelected()) {
-            Map<Integer, TreeItem<String>> createdItems = new HashMap<>();
-            TreeItem<String> root = new TreeItem<>(ROOT);
-            treeView.setRoot(root);
-            createdItems.put(0, root);
+    @Override
+    protected byte[] write(AlamoObjectFile model) {
+        return AlamoWriter.writeModel(model);
+    }
 
-            List<Bone> bonesVisited = new ArrayList<>();
-            int parentIndex = 0;
-            while (parentIndex < alo.getBones().size()) {
-                root = createdItems.get(parentIndex);
-                final int finalParentIndex = parentIndex;
-                for (Bone b : alo.getBones().stream().filter(b -> b.getParentIndex() == finalParentIndex).toList()) {
-                    if (bonesVisited.contains(b)) continue;
-                    bonesVisited.add(b);
-                    TreeItem<String> bone = new TreeItem<>(b.getName());
-                    createdItems.put(alo.getBones().indexOf(b), bone);
-                    root.getChildren().add(bone);
-                }
-                parentIndex++;
-            }
+    @Override
+    protected void onLoaded(AlamoObjectFile model) {
+        view.show(model);
+        buildTree();
+        tree.getSelectionModel().select(tree.getRoot());
+    }
 
-            treeView.getRoot().setExpanded(true);
+    @Override
+    protected void onReverted() {
+        // Bones and proxies may have come or gone
+        buildTree();
+        view.updateSkeleton();
+        view.reload();
+        applyAnimation();
+        showProperties();
+    }
+
+    // -------
+    // Tree --
+    // -------
+
+    private void buildTree() {
+        AlamoObjectFile model = getContent();
+        Object selected = selectedElement();
+        Map<Object, Boolean> expanded = new IdentityHashMap<>();
+        treeItems.forEach((element, item) -> expanded.put(element, item.isExpanded()));
+        treeItems.clear();
+
+        TreeItem<Object> root = createItem(Group.MODEL);
+        root.setExpanded(true);
+        addGroup(root, Group.MESHES, model.getMeshChunks());
+        TreeItem<Object> skeleton = createItem(Group.SKELETON);
+        root.getChildren().add(skeleton);
+        for (Bone bone : model.getBones()) {
+            // A parent always comes before its children
+            Bone parent = model.getBone(bone.getParentIndex());
+            TreeItem<Object> item = createItem(bone);
+            treeItems.getOrDefault(parent, skeleton).getChildren().add(item);
         }
-    }
-
-    @FXML
-    private void onTreeItemClicked(MouseEvent event) {
-        if (meshesButton.isSelected()) {
-            TreeItem<String> selected = treeView.getSelectionModel().getSelectedItem();
-            if (selected == null) return;
-            int index = treeView.getSelectionModel().getSelectedIndex();
-
-            // Single Click
-            if (event.getButton() == MouseButton.PRIMARY && index > 0) {
-                GLMesh mesh = renderer.getMeshes().get(index - 1);
-                mesh.setVisible(!mesh.isVisible());
-                CheckBox check = (CheckBox) selected.getGraphic();
-                check.setSelected(mesh.isVisible());
-            }
+        addGroup(root, Group.LIGHTS, model.getLights());
+        addGroup(root, Group.PROXIES, model.getProxies());
+        if (!animations.isEmpty()) {
+            List<Object> entries = new ArrayList<>();
+            entries.add(Group.REST_POSE);
+            entries.addAll(animations);
+            addGroup(root, Group.ANIMATIONS, entries);
         }
-    }
 
-    private void initGL() {
-        try {
-            // Create Context and reserve space
-            width = (int) Math.max(getWidth(), 1);
-            height = (int) Math.max(getHeight(), 1);
-            this.renderTarget = new WritableImage(width, height);
-
-            GLContext.getInstance().init();
-            GLContext.getInstance().makeCurrent();
-
-            if (this.renderer == null)
-                this.renderer = new AlamoRenderer();
-            this.renderer.init(width, height);
-
-            this.buffer = new Framebuffer(width, height);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        if (expanded.isEmpty()) {
+            // Some models only have a skeleton
+            if (treeItems.containsKey(Group.MESHES)) treeItems.get(Group.MESHES).setExpanded(true);
+            // The root bone has nothing to say
+            if (!model.getBones().isEmpty()) treeItems.get(model.getBones().getFirst()).setExpanded(true);
         }
-        rendererSetup.countDown();
+        expanded.forEach((element, value) -> {
+            if (treeItems.containsKey(element)) treeItems.get(element).setExpanded(value);
+        });
+        tree.setRoot(root);
+        select(treeItems.containsKey(selected) ? selected : Group.MODEL);
     }
 
-    private void setupMouseControls() {
-        // Drag to Rotate
-        setOnMousePressed(event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                isDragging = true;
-                lastMouseX = event.getX();
-                lastMouseY = event.getY();
-            }
-        });
-
-        setOnMouseReleased(event -> {
-            isDragging = false;
-        });
-
-        setOnMouseDragged(event -> {
-            if (isDragging) {
-                double deltaX = event.getX() - lastMouseX;
-                double deltaY = event.getY() - lastMouseY;
-
-                lastMouseX = event.getX();
-                lastMouseY = event.getY();
-
-                // Rotate Camera
-                Camera camera = renderer.getCamera();
-                camera.rotate((float) -deltaX * 0.5f, (float) -deltaY * 0.5f);
-            }
-        });
-
-        // Scroll to Zoom
-        addEventFilter(ScrollEvent.SCROLL, event -> {
-            Camera camera = renderer.getCamera();
-            // TODO: Make scroll speed configurable
-            camera.zoom((float) event.getDeltaY() * 0.1f);
-            event.consume();
-        });
+    private TreeItem<Object> createItem(Object element) {
+        TreeItem<Object> item = new TreeItem<>(element);
+        treeItems.put(element, item);
+        return item;
     }
 
-    private void handleResize() {
-        if (getWidth() > 0 && getHeight() > 0) {
-            isResizing = true;
-            rendererSetup = new CountDownLatch(1);
-            int newWidth = (int) getWidth();
-            int newHeight = (int) getHeight();
+    private void addGroup(TreeItem<Object> root, Group group, List<?> elements) {
+        if (elements.isEmpty()) return;
+        TreeItem<Object> item = createItem(group);
+        for (Object element : elements) item.getChildren().add(createItem(element));
+        root.getChildren().add(item);
+    }
 
-            if (newWidth != width || newHeight != height) {
-                width = newWidth;
-                height = newHeight;
+    private Object selectedElement() {
+        TreeItem<Object> item = tree.getSelectionModel().getSelectedItem();
+        return item != null ? item.getValue() : null;
+    }
 
-                buffer.resize(width, height);
-                renderer.resize(width, height);
-                Platform.runLater(() -> {
-                    renderTarget = new WritableImage(width, height);
-                    imageView.setImage(renderTarget);
-                    rendererSetup.countDown();
-                    isResizing = false;
-                });
-            } else {
-                isResizing = false;
-            }
+    private void select(Object element) {
+        TreeItem<Object> item = treeItems.get(element);
+        if (item == null) return;
+        for (TreeItem<Object> parent = item.getParent(); parent != null; parent = parent.getParent()) {
+            parent.setExpanded(true);
         }
+        tree.getSelectionModel().select(item);
+        tree.scrollTo(Math.max(0, tree.getRow(item) - 3));
     }
 
-    private void startRenderLoop() {
-        renderLoop = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                if (now - lastFrameTime >= frameDelay && !isResizing) {
-                    renderFrame();
-                    renderer.update((now - lastFrameTime) / 1E9);
-                    lastFrameTime = now;
-                }
-            }
+    private String labelOf(Object element) {
+        AlamoObjectFile model = getContent();
+        if (model == null) return "";
+        return switch (element) {
+            case Group group -> switch (group) {
+                case MODEL -> getCurrentFile().getName();
+                case MESHES -> text("model.meshes").formatted(model.getMeshChunks().size());
+                case SKELETON -> text("model.skeleton").formatted(model.getBones().size());
+                case LIGHTS -> text("model.lights").formatted(model.getLights().size());
+                case PROXIES -> text("model.proxies").formatted(model.getProxies().size());
+                case ANIMATIONS -> text("model.animations").formatted(animations.size());
+                case REST_POSE -> text("model.rest_pose");
+            };
+            case MeshChunk mesh -> mesh.getName();
+            case Bone bone -> bone.getName();
+            case LightChunk light -> light.getName();
+            case ProxyChunk proxy -> proxy.getName();
+            default -> element.toString();
         };
-        renderLoop.start();
     }
 
-    private void renderFrame() {
-        if (buffer == null || !buffer.isReady() || renderer == null) return;
+    /**
+     * An element of the tree. Meshes have a box that shows or hides them in the view.
+     */
+    private final class ElementCell extends TreeCell<Object> {
 
-        // OpenGL Rendering
-        GLContext.getInstance().makeCurrent();
+        private final CheckBox shown = new CheckBox();
 
-        buffer.bind();
-        renderer.render();
-        buffer.unbind();
+        private ElementCell() {
+            shown.setFocusTraversable(false);
+            shown.setOnAction(event -> {
+                if (getItem() instanceof MeshChunk mesh) view.setMeshShown(mesh, shown.isSelected());
+            });
+        }
 
-        // Write from OpenGL to JavaFX
-        ByteBuffer pixels = buffer.readPixels();
-
-        Platform.runLater(() -> {
-            if (renderTarget != null && buffer.getWidth() * buffer.getHeight() * 4 <= pixels.limit()) {
-                renderTarget.getPixelWriter().setPixels(
-                        0, 0,
-                        buffer.getWidth(),
-                        buffer.getHeight(),
-                        PixelFormat.getByteBgraInstance(), // BGRA for JavaFX
-                        pixels,
-                        buffer.getWidth() * 4
-                );
+        @Override
+        protected void updateItem(Object element, boolean empty) {
+            super.updateItem(element, empty);
+            if (empty || element == null) {
+                setText(null);
+                setGraphic(null);
+                return;
             }
+            setText(labelOf(element));
+            if (element instanceof MeshChunk mesh) {
+                shown.setSelected(view.isMeshShown(mesh));
+                setGraphic(shown);
+            } else {
+                setGraphic(null);
+            }
+        }
+    }
+
+    private void onSelected() {
+        Object element = selectedElement();
+        removeButton.setDisable(!(element instanceof ProxyChunk));
+        view.setSelection(element);
+        if (element == Group.REST_POSE) {
+            stopAnimation();
+        } else if (element instanceof AnimationFiles.Entry entry && entry != animationEntry) {
+            loadAnimation(entry);
+        }
+        showProperties();
+    }
+
+    // -------------
+    // Properties --
+    // -------------
+
+    private void showProperties() {
+        if (getContent() == null) return;
+        Object element = selectedElement();
+        properties.show(element, () -> showProperties(element));
+    }
+
+    private void showProperties(Object element) {
+        switch (element) {
+            case MeshChunk mesh -> showMesh(mesh);
+            case Bone bone -> showBone(bone);
+            case LightChunk light -> showLight(light);
+            case ProxyChunk proxy -> showProxy(proxy);
+            case AnimationFiles.Entry entry -> showAnimation(entry);
+            case null, default -> showModel();
+        }
+    }
+
+    /**
+     * Makes an edit that changes a label of the tree.
+     */
+    private void rename(Object element, String oldName, String newName, Consumer<String> setter) {
+        history.change(List.of(element, "name"), oldName, newName, name -> {
+            setter.accept(name);
+            tree.refresh();
         });
     }
 
-    // ------------
-    // FX Events --
-    // ------------
+    private void showModel() {
+        AlamoObjectFile model = getContent();
+        properties.section(text("section.overview"));
+        properties.info(text("info.vertices"), "%,d".formatted(model.getVertexCount()));
+        properties.info(text("info.triangles"), "%,d".formatted(model.getTriangleCount()));
+        properties.info(text("info.meshes"), Integer.toString(model.getMeshChunks().size()));
+        properties.info(text("info.bones"), Integer.toString(model.getBones().size()));
+        properties.info(text("info.lights"), Integer.toString(model.getLights().size()));
+        properties.info(text("info.proxies"), Integer.toString(model.getProxies().size()));
 
-    @FXML
-    private void selectMeshes(ActionEvent event) {
-        skeletonButton.setSelected(false);
-        meshesButton.setSelected(true);
-        loadHierarchy();
-    }
+        if (view.getDetailLevels().size() > 1 || view.getDamageStates().size() > 1) {
+            properties.section(text("section.view"));
+            levelChoice("view.detail_level", view.getDetailLevels(), view.getDetailLevel(), view::setDetailLevel);
+            levelChoice("view.damage_state", view.getDamageStates(), view.getDamageState(), view::setDamageState);
+        }
 
-    @FXML
-    private void selectSkeleton(ActionEvent event) {
-        skeletonButton.setSelected(true);
-        meshesButton.setSelected(false);
-        loadHierarchy();
-    }
-
-    // -------------------
-    // Editor Functions --
-    // -------------------
-
-    @Override
-    public void loadFile(File file) {
-        this.file = file;
-        final String id = NOTIFICATION_ID.formatted(file.getAbsolutePath().hashCode());
-        ProgressNotificationManager manager = ProgressNotificationManager.getInstance();
-        ProgressNotification notification = manager.createNotification(id,
-                "Loading %s".formatted(file.getName()));
-        notification.setIndeterminate(false);
-        this.alamoLoadingThread = new Thread(() -> {
-            AlamoParser parser = new AlamoParser();
-            alo = null;
-            try {
-                parser.setProgressListener((cur, max) -> {
-                    Platform.runLater(() -> {
-                        notification.setProgress((double) cur / max);
-                        notification.setMessage("%d / %d Bytes".formatted(cur, max));
-                    });
-                });
-                alo = parser.parseModel(new FileInputStream(this.file));
-            } catch (FileNotFoundException e) {
-                log.error(e);
-            }
-            Platform.runLater(() -> {
-                notification.setCompleted(true);
-                manager.removeNotification(id);
-            });
-            try {
-                rendererSetup.await();
-            } catch (InterruptedException e) {
-                log.error(e);
-            }
-            Platform.runLater(() -> {
-                if (renderer != null && alo != null) {
-                    GLContext.getInstance().makeCurrent();
-                    renderer.loadModel(alo, Instance.project.data());
-                    startRenderLoop();
-                    loadHierarchy();
-                } else {
-                    // TODO: Add Error dialog
-                    log.error("Renderer not initialized");
+        TreeSet<String> shaders = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        TreeSet<String> textures = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (MeshChunk mesh : model.getMeshChunks()) {
+            for (SubMeshChunk subMesh : mesh.getMeshes()) {
+                shaders.add(subMesh.getMaterialInfo().getShaderName());
+                for (MaterialParameter parameter : subMesh.getMaterialInfo().getParameters()) {
+                    if (parameter.getType() == MaterialParameter.Type.TEXTURE) {
+                        textures.add((String) parameter.getValue());
+                    }
                 }
-            });
+            }
+        }
+        showNames(text("section.textures"), textures);
+        showNames(text("section.shaders"), shaders);
+    }
+
+    private void levelChoice(String key, List<Integer> levels, int selected, IntConsumer onChange) {
+        if (levels.size() < 2) return;
+        properties.choice(text(key), levels.stream().map(String::valueOf).toList(), levels.indexOf(selected), index -> {
+            onChange.accept(levels.get(index));
+            tree.refresh();
         });
-        alamoLoadingThread.setDaemon(true);
-        alamoLoadingThread.start();
     }
 
-    @Override
-    public void save() {
-        // Read only Editor
+    private void showNames(String title, TreeSet<String> names) {
+        if (names.isEmpty()) return;
+        properties.section(title);
+        names.forEach(name -> properties.wide(new Label(name)));
     }
 
-    @Override
-    public void saveAs(File file) {
-        // Read only Editor
+    // -- Mesh
+
+    private void showMesh(MeshChunk mesh) {
+        properties.section(text("section.mesh"));
+        properties.text(text("field.name"), mesh.getName(), name -> rename(mesh, mesh.getName(), name, mesh::setName));
+        properties.check(text("mesh.visible"), mesh.isVisible(), value ->
+                history.change(null, mesh.isVisible(), value, visible -> {
+                    mesh.setVisible(visible);
+                    view.resetShownMesh(mesh);
+                    tree.refresh();
+                }));
+        properties.check(text("mesh.collision"), mesh.hasCollision(), value ->
+                history.change(null, mesh.hasCollision(), value, mesh::setCollision));
+        boneChoice(mesh.getConstraintBoneIndex(), bone ->
+                history.change(null, mesh.getConstraintBoneIndex(), bone, index -> {
+                    mesh.setConstraintBoneIndex(index);
+                    view.reload();
+                }));
+        properties.info(text("info.vertices"), "%,d".formatted(mesh.getVertexCount()));
+        properties.info(text("info.triangles"), "%,d".formatted(mesh.getTriangleCount()));
+        properties.info(text("info.size"), "%s x %s x %s".formatted(sizeOf(mesh, 0), sizeOf(mesh, 1), sizeOf(mesh, 2)));
+
+        int count = mesh.getMeshes().size();
+        for (int i = 0; i < count; i++) {
+            String title = count == 1 ? text("section.material") : text("section.material_number").formatted(i + 1);
+            properties.section(title, i < OPEN_MATERIALS);
+            showMaterial(mesh.getMeshes().get(i));
+        }
     }
 
-    @Override
-    public Node getNode() {
-        return this;
+    private static String sizeOf(MeshChunk mesh, int axis) {
+        float size = mesh.getBoundsMax()[axis] - mesh.getBoundsMin()[axis];
+        return NumberField.format(Math.round(size * 10) / 10.0, false);
     }
 
-    @Override
-    public SidebarItem[] sidebarItems() {
-        return this.items.toArray(SidebarItem[]::new);
+    private void showMaterial(SubMeshChunk subMesh) {
+        MaterialInfo material = subMesh.getMaterialInfo();
+        ComboBox<String> shader = new ComboBox<>();
+        shader.getItems().addAll(MaterialInfo.ShaderList);
+        if (Arrays.stream(MaterialInfo.ShaderList).noneMatch(material.getShaderName()::equals)) {
+            shader.getItems().addFirst(material.getShaderName());
+        }
+        shader.getSelectionModel().select(material.getShaderName());
+        shader.setMaxWidth(Double.MAX_VALUE);
+        shader.setOnAction(event -> history.change(null, material.getShaderName(), shader.getValue(), name -> {
+            material.setShaderName(name);
+            view.reload();
+        }));
+        properties.row(text("material.shader"), shader);
+
+        for (MaterialParameter parameter : material.getParameters()) {
+            showParameter(material, parameter);
+        }
+        properties.info(text("info.vertex_format"), subMesh.getVertexFormat());
+        showNewParameter(material);
     }
 
-    @Override
-    public boolean hasUnsavedChanges() {
-        // Read only format, no changes to listen to
-        return false;
+    private void showParameter(MaterialInfo material, MaterialParameter parameter) {
+        Consumer<Object> change = value -> history.change(List.of(parameter, "value"), parameter.getValue(), value,
+                changed -> {
+                    material.setParameterValue(parameter, changed);
+                    if (parameter.getType() == MaterialParameter.Type.TEXTURE) view.reload();
+                });
+        Button remove = EditorButtons.button("close", text("material.remove_parameter"), () -> {
+            int index = material.getParameters().indexOf(parameter);
+            history.perform(null, () -> {
+                material.removeParameter(parameter);
+                view.reload();
+            }, () -> {
+                material.addParameter(index, parameter);
+                view.reload();
+            });
+            showProperties();
+        });
+
+        String name = parameter.getName();
+        switch (parameter.getType()) {
+            case INT -> properties.row(name, withButton(new NumberField((int) parameter.getValue(), true,
+                    Integer.MIN_VALUE, Integer.MAX_VALUE, 1, value -> change.accept((int) value)), remove));
+            case FLOAT -> properties.row(name, withButton(new NumberField((float) parameter.getValue(), false,
+                    -Float.MAX_VALUE, Float.MAX_VALUE, 0.1, value -> change.accept((float) value)), remove));
+            case TEXTURE -> properties.row(name, withButton(new CommitField((String) parameter.getValue(),
+                    change::accept), remove));
+            case FLOAT3, FLOAT4 -> {
+                float[] value = (float[]) parameter.getValue();
+                if (isColor(name)) {
+                    properties.color(name, value, change::accept, remove);
+                } else {
+                    properties.vector(name, value, 0.1, change::accept, remove);
+                }
+            }
+        }
     }
 
-    @Override
-    public File getCurrentFile() {
-        return file;
+    private static HBox withButton(CommitField field, Button button) {
+        HBox.setHgrow(field, Priority.ALWAYS);
+        return new HBox(4, field, button);
+    }
+
+    private static boolean isColor(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.contains("color") || lower.contains("diffuse") || lower.contains("specular")
+                || lower.contains("emissive") || lower.contains("colorization");
+    }
+
+    /**
+     * Adds a row to add a parameter, which a shader may need that the material had no use for before.
+     */
+    private void showNewParameter(MaterialInfo material) {
+        CommitField name = new CommitField("", value -> {
+        });
+        name.setPromptText(text("material.new_parameter"));
+        HBox.setHgrow(name, Priority.ALWAYS);
+        ComboBox<MaterialParameter.Type> type = new ComboBox<>();
+        type.getItems().addAll(MaterialParameter.Type.values());
+        type.getSelectionModel().select(MaterialParameter.Type.TEXTURE);
+        Button add = EditorButtons.button("add", text("material.add_parameter"), () -> {
+            String text = name.getText().trim();
+            if (text.isEmpty() || material.getParameter(text) != null) return;
+            MaterialParameter parameter = new MaterialParameter(null, text, type.getValue(),
+                    type.getValue().defaultValue());
+            history.perform(null, () -> {
+                material.addParameter(parameter);
+                view.reload();
+            }, () -> {
+                material.removeParameter(parameter);
+                view.reload();
+            });
+            showProperties();
+        });
+        properties.wide(new HBox(4, name, type, add));
+    }
+
+    // -- Bone
+
+    private void showBone(Bone bone) {
+        AlamoObjectFile model = getContent();
+        properties.section(text("section.bone"));
+        properties.text(text("field.name"), bone.getName(), name -> rename(bone, bone.getName(), name, bone::setName));
+        properties.info(text("bone.index"), Integer.toString(model.getBones().indexOf(bone)));
+        Bone parent = model.getBone(bone.getParentIndex());
+        properties.info(text("bone.parent"), parent != null ? parent.getName() : "-");
+        properties.check(text("bone.visible"), bone.isVisible(), value ->
+                history.change(null, bone.isVisible(), value, visible -> {
+                    bone.setVisible(visible);
+                    updateBones();
+                }));
+        properties.choice(text("bone.billboard"), Arrays.stream(Bone.Billboard.values())
+                        .map(mode -> text("bone.billboard." + mode.name().toLowerCase(Locale.ROOT))).toList(),
+                bone.getBillboard(), mode -> history.change(null, bone.getBillboard(), mode, bone::setBillboard));
+
+        // The root is the model itself, the game expects it to stay where it is
+        if (parent == null) return;
+        properties.section(text("section.transform"));
+        properties.hint(text("bone.transform_hint"));
+        float[] matrix = bone.getMatrix();
+        properties.vector(text("bone.position"), new float[]{matrix[3], matrix[7], matrix[11]}, 0.5, position -> {
+            // The rest of the matrix stays exactly as it is
+            float[] changed = bone.getMatrix().clone();
+            for (int i = 0; i < 3; i++) changed[i * 4 + 3] = position[i];
+            changeMatrix(bone, changed);
+        });
+        properties.vector(text("bone.rotation"), toArray(bone.getRotation()), 5, rotation ->
+                changeMatrix(bone, Bone.matrixOf(translationOf(bone), new Vector3f(rotation), bone.getScale())));
+        properties.vector(text("bone.scale"), toArray(bone.getScale()), 0.1, scale ->
+                changeMatrix(bone, Bone.matrixOf(translationOf(bone), bone.getRotation(), new Vector3f(scale))));
+    }
+
+    private void changeMatrix(Bone bone, float[] matrix) {
+        history.change(List.of(bone, "matrix"), bone.getMatrix(), matrix, changed -> {
+            bone.setMatrix(changed);
+            updateBones();
+        });
+    }
+
+    private static Vector3f translationOf(Bone bone) {
+        return new Vector3f(bone.getMatrix()[3], bone.getMatrix()[7], bone.getMatrix()[11]);
+    }
+
+    private static float[] toArray(Vector3f vector) {
+        return new float[]{vector.x(), vector.y(), vector.z()};
+    }
+
+    private void updateBones() {
+        view.updateSkeleton();
+        applyAnimation();
+    }
+
+    /**
+     * Adds a bone to the selected one, to attach something there. It comes last, so all others keep their index.
+     */
+    private void addBone() {
+        AlamoObjectFile model = getContent();
+        if (model == null || model.getBones().isEmpty()) return;
+        int parent = selectedElement() instanceof Bone selected ? model.getBones().indexOf(selected) : 0;
+        Bone bone = new Bone(text("model.new_bone"), model);
+        bone.setParentIndex(parent);
+        history.perform(null, () -> model.getBones().add(bone), () -> model.getBones().remove(bone));
+        updateBones();
+        buildTree();
+        select(bone);
+    }
+
+    // -- Light
+
+    private void showLight(LightChunk light) {
+        properties.section(text("section.light"));
+        properties.text(text("field.name"), light.getName(), name -> rename(light, light.getName(), name,
+                light::setName));
+        properties.choice(text("light.type"), List.of(text("light.type.omni"), text("light.type.directional"),
+                text("light.type.spot")), light.getType(), type ->
+                history.change(null, light.getType(), type, light::setType));
+        boneChoice(light.getConstraintBoneIndex(), bone ->
+                history.change(null, light.getConstraintBoneIndex(), bone, light::setConstraintBoneIndex));
+        properties.color(text("light.color"), light.getColor(), color ->
+                history.change(List.of(light, "color"), light.getColor(), color, light::setColor));
+        lightNumber(light, "light.intensity", light.getIntensity(), light::setIntensity);
+        lightNumber(light, "light.attenuation_start", light.getFarAttenuationStart(), light::setFarAttenuationStart);
+        lightNumber(light, "light.attenuation_end", light.getFarAttenuationEnd(), light::setFarAttenuationEnd);
+        lightNumber(light, "light.hotspot", light.getHotspotSize(), light::setHotspotSize);
+        lightNumber(light, "light.falloff", light.getFalloffSize(), light::setFalloffSize);
+    }
+
+    private void lightNumber(LightChunk light, String key, float value, Consumer<Float> setter) {
+        float[] current = {value};
+        properties.number(text(key), value, 0.1, number -> {
+            history.change(List.of(light, key), current[0], (float) number, setter);
+            current[0] = (float) number;
+        });
+    }
+
+    // -- Proxy
+
+    private void showProxy(ProxyChunk proxy) {
+        properties.section(text("section.proxy"));
+        properties.text(text("proxy.file"), proxy.getName(), name -> rename(proxy, proxy.getName(), name,
+                proxy::setName));
+        boneChoice(proxy.getBoneIndex(), bone ->
+                history.change(null, proxy.getBoneIndex(), bone, proxy::setBoneIndex));
+        properties.check(text("proxy.hidden"), proxy.isHidden(), value ->
+                history.change(null, proxy.isHidden(), value, proxy::setHidden));
+        properties.check(text("proxy.alt_stay_hidden"), proxy.isAltDecreaseStayHidden(), value ->
+                history.change(null, proxy.isAltDecreaseStayHidden(), value, proxy::setAltDecreaseStayHidden));
+        properties.hint(text("proxy.hint"));
+    }
+
+    private void addProxy() {
+        AlamoObjectFile model = getContent();
+        if (model == null || model.getBones().isEmpty()) return;
+        int bone = selectedElement() instanceof Bone selected ? model.getBones().indexOf(selected) : 0;
+        ProxyChunk proxy = new ProxyChunk(null, "p_new", bone);
+        history.perform(null, () -> model.getProxies().add(proxy), () -> model.getProxies().remove(proxy));
+        buildTree();
+        select(proxy);
+    }
+
+    private void removeProxy() {
+        AlamoObjectFile model = getContent();
+        if (model == null || !(selectedElement() instanceof ProxyChunk proxy)) return;
+        int index = model.getProxies().indexOf(proxy);
+        history.perform(null, () -> model.getProxies().remove(proxy), () -> model.getProxies().add(index, proxy));
+        buildTree();
+    }
+
+    /**
+     * Adds a row to choose the bone something hangs on.
+     */
+    private void boneChoice(int selected, IntConsumer onChange) {
+        List<Bone> bones = getContent().getBones();
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < bones.size(); i++) names.add(i + ": " + bones.get(i).getName());
+        properties.choice(text("field.bone"), names, selected, onChange);
+    }
+
+    // -------------
+    // Animations --
+    // -------------
+
+    private void loadAnimation(AnimationFiles.Entry entry) {
+        stopAnimation();
+        animationEntry = entry;
+        Thread thread = new Thread(() -> {
+            AlamoAnimation parsed = null;
+            try {
+                byte[] bytes = entry.file() != null ? Files.readAllBytes(entry.file().toPath())
+                        : AlamoFiles.getResourceProvider().read(entry.path());
+                if (bytes == null) throw new IOException("Cannot read " + entry.path());
+                parsed = AlamoAnimationParser.parse(bytes);
+            } catch (IOException | RuntimeException e) {
+                log.error(e);
+            }
+            AlamoAnimation result = parsed;
+            Platform.runLater(() -> {
+                // Something else may have been selected in the meantime
+                if (isDisposed() || animationEntry != entry) return;
+                if (result == null) {
+                    animationEntry = null;
+                    showError(text("animation.failed").formatted(entry.label()));
+                    return;
+                }
+                animation = result;
+                animationBones = result.resolveBones(getContent());
+                showPlayback(true);
+                playback.setAnimation(result.getFrameCount(), result.getFramesPerSecond());
+                playback.setPlaying(true);
+                showProperties();
+            });
+        }, "Alamo animation loader");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void applyAnimation() {
+        if (animation != null) {
+            view.applyPose(animation, animationBones, (float) playback.getFrame());
+        }
+    }
+
+    private void stopAnimation() {
+        animation = null;
+        animationEntry = null;
+        playback.setPlaying(false);
+        showPlayback(false);
+        view.resetPose();
+    }
+
+    private void showPlayback(boolean visible) {
+        playback.setVisible(visible);
+        playback.setManaged(visible);
+    }
+
+    private void showAnimation(AnimationFiles.Entry entry) {
+        if (animation == null) return;
+        properties.section(text("section.animation"));
+        properties.info(text("field.name"), entry.label());
+        properties.info(text("animation.frames"), Integer.toString(animation.getFrameCount()));
+        properties.info(text("animation.rate"), NumberField.format(animation.getFramesPerSecond(), false));
+        properties.info(text("animation.duration"), "%.2f s".formatted(animation.getDuration()));
+        properties.info(text("animation.tracks"), Integer.toString(animation.getTracks().size()));
+        if (entry.file() != null) {
+            Button open = new Button(text("animation.open"));
+            open.setOnAction(event -> Instance.openEditor(entry.file(), null));
+            properties.wide(open);
+        }
     }
 
     @Override
     public void dispose() {
-        if (renderLoop != null) {
-            renderLoop.stop();
-        }
-
-        if (renderer != null) {
-            GLContext.getInstance().makeCurrent();
-            renderer.cleanup();
-        }
-
-        if (buffer != null) {
-            buffer.dispose();
-        }
-
-        file = null;
-        alo = null;
-    }
-
-    @Override
-    public void gotoDestination(EditorDestination<?> destination) {
-        // Binary format has no lines
-    }
-
-    @Override
-    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
-        // Read only format, no changes to listen to
+        playback.setPlaying(false);
+        animation = null;
+        view.show(null);
+        super.dispose();
     }
 }

@@ -1,197 +1,98 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer;
 
-import org.lwjgl.system.MemoryUtil;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.Material;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.ShaderLibrary;
-import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.ShaderProgram;
+import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.SceneFrame;
+import org.rawedit.unitseditor.petroglyph.files.fx.FxShader.Attribute;
 
-import java.io.File;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
-import static org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP;
+import static org.lwjgl.opengl.GL33.*;
 
 /**
- * High-performance OpenGL mesh holder using VAO/VBO/EBO.
+ * OpenGL mesh holder using VAO/VBO/EBO.
  * <p>
- * This class uploads mesh data to GPU memory on construction and provides a very fast render() method that performs a
- * single draw call. It manages vertex buffers for positions, normals, texture coordinates and an optional element array
- * buffer (indices).
+ * This class uploads mesh data to GPU memory on construction and draws it with its material.
  */
 public class GLMesh {
 
-    private boolean isVisible;
+    private boolean visible;
 
-    private int vaoId;
-    private int vboVertices;
-    private int vboNormals;
-    private int vboTexCoords;
-    private int eboIndices;
-
-    private int indexCount;
-    private int vertexCount;
+    private final int vaoId;
+    private final int vboVertices;
+    private final int vboSkinNormals;
+    private final int eboIndices;
+    private final int indexCount;
 
     private final String name;
     private final Material material;
+    private final int boneIndex;
+    private final int[] boneMapping;
+    private final Vector3f center;
+    private final float radius;
 
     /**
-     * Creates a GPU-resident mesh from GLMeshData and associated data directory (used to resolve textures/materials).
+     * Creates a GPU-resident mesh from GLMeshData.
      *
-     * @param data          prepared mesh data
-     * @param dataDirectory base directory for material/texture lookup
+     * @param data prepared mesh data
      */
-    public GLMesh(GLMeshData data, File dataDirectory) {
+    public GLMesh(GLMeshData data) {
         this.name = data.getName();
-        this.isVisible = data.isVisible();
+        this.visible = data.isVisible();
+        this.boneIndex = data.getBoneIndex();
+        this.boneMapping = data.getBoneMapping();
+        this.center = data.getCenter();
+        this.radius = data.getRadius();
+        this.material = new Material(data.getMaterialInfo(), data.hasVertexColor());
 
-        String shaderName = data.getMaterialInfo() != null
-                ? data.getMaterialInfo().getShaderName()
-                : "alDefault.fx";
-
-        ShaderProgram shader = ShaderLibrary.getShader(shaderName);
-        this.material = new Material(data.getMaterialInfo(), shader, dataDirectory);
-
-        uploadToGPU(data);
-    }
-
-    /**
-     * Upload data to GPU. Called once on construction.
-     */
-    private void uploadToGPU(GLMeshData data) {
-        // VAO erstellen
         vaoId = glGenVertexArrays();
         glBindVertexArray(vaoId);
+        vboVertices = glGenBuffers();
+        glBindBuffer(GL_ARRAY_BUFFER, vboVertices);
+        glBufferData(GL_ARRAY_BUFFER, data.getVertices(), GL_STATIC_DRAW);
 
-        // Vertices (Position) - Location 0
-        if (data.getVertices() != null) {
-            vboVertices = createVBO(data.getVertices());
-            glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0);
-            glEnableVertexAttribArray(0);
+        int stride = data.getStride();
+        attribute(Attribute.POSITION0, 3, stride, AloToGLConverter.OFFSET_POSITION);
+        attribute(Attribute.NORMAL0, 3, stride, AloToGLConverter.OFFSET_NORMAL);
+        Attribute[] texCoords = {Attribute.TEXCOORD0, Attribute.TEXCOORD1, Attribute.TEXCOORD2, Attribute.TEXCOORD3};
+        for (int i = 0; i < texCoords.length; i++) {
+            attribute(texCoords[i], 2, stride, AloToGLConverter.OFFSET_TEX_COORD + i * 8);
         }
-
-        // Normals - Location 1
-        if (data.getNormals() != null) {
-            vboNormals = createVBO(data.getNormals());
-            glVertexAttribPointer(1, 3, GL_FLOAT, false, 0, 0);
-            glEnableVertexAttribArray(1);
+        attribute(Attribute.TANGENT0, 3, stride, AloToGLConverter.OFFSET_TANGENT);
+        attribute(Attribute.BINORMAL0, 3, stride, AloToGLConverter.OFFSET_BINORMAL);
+        if (data.hasVertexColor()) {
+            attribute(Attribute.COLOR0, 4, stride, AloToGLConverter.OFFSET_COLOR);
         }
-
-        // Texture Coordinates - Location 2
-        if (data.getTexCoords() != null) {
-            vboTexCoords = createVBO(data.getTexCoords());
-            glVertexAttribPointer(2, 2, GL_FLOAT, false, 0, 0);
-            glEnableVertexAttribArray(2);
-        }
-
-        // Indices (Element Buffer)
-        if (data.getIndices() != null) {
-            eboIndices = createEBO(data.getIndices());
-            indexCount = data.getIndices().length;
+        if (data.getSkinNormals() != null) {
+            vboSkinNormals = glGenBuffers();
+            glBindBuffer(GL_ARRAY_BUFFER, vboSkinNormals);
+            glBufferData(GL_ARRAY_BUFFER, data.getSkinNormals(), GL_STATIC_DRAW);
+            attribute(Attribute.NORMAL0, 4, 0, 0);
         } else {
-            vertexCount = data.getVertices().length / 3;
+            vboSkinNormals = 0;
         }
 
-        // Unbind VAO
+        eboIndices = glGenBuffers();
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, eboIndices);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, data.getIndices(), GL_STATIC_DRAW);
+        indexCount = data.getIndices().length;
+
         glBindVertexArray(0);
     }
 
-    /**
-     * Creates a VBO on the GPU and uploads float data.
-     *
-     * @param data float array to upload
-     *
-     * @return generated VBO id
-     */
-    private int createVBO(float[] data) {
-        FloatBuffer buffer = null;
-        try {
-            buffer = MemoryUtil.memAllocFloat(data.length);
-            buffer.put(data).flip();
-
-            int vboId = glGenBuffers();
-            glBindBuffer(GL_ARRAY_BUFFER, vboId);
-            glBufferData(GL_ARRAY_BUFFER, buffer, GL_STATIC_DRAW);
-
-            return vboId;
-        } finally {
-            if (buffer != null) {
-                // System.out.println("Freeing VBO FloatBuffer memory");
-                MemoryUtil.memFree(buffer);
-            }
-        }
+    private static void attribute(Attribute attribute, int components, int stride, int offset) {
+        glEnableVertexAttribArray(attribute.ordinal());
+        glVertexAttribPointer(attribute.ordinal(), components, GL_FLOAT, false, stride, offset);
     }
 
     /**
-     * Creates an element buffer (EBO) and uploads index data.
+     * Draws the mesh with its material, which has to be prepared.
      *
-     * @param indices integer index array
-     *
-     * @return generated EBO id
+     * @param world transform of the mesh in the space of the game
      */
-    private int createEBO(int[] indices) {
-        IntBuffer buffer = null;
-        try {
-            buffer = MemoryUtil.memAllocInt(indices.length);
-            buffer.put(indices).flip();
-
-            int eboId = glGenBuffers();
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, eboId);
-            glBufferData(GL_ELEMENT_ARRAY_BUFFER, buffer, GL_STATIC_DRAW);
-
-            return eboId;
-        } finally {
-            if (buffer != null) {
-                // System.out.println("Freeing EBO IntBuffer memory");
-                MemoryUtil.memFree(buffer);
-            }
-        }
-    }
-
-    /**
-     * Renders the mesh with a single draw call. The material is bound and common OpenGL state for depth testing and
-     * blending is managed here.
-     */
-    public void render() {
-        material.bind();
-        glEnable(GL_DEPTH_TEST);
-        if (material.requiresTransparency()) {
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_ONE, GL_ONE);
-            glDepthMask(false);
-        }
-        if (material.getShaderName().equalsIgnoreCase("MeshShadowVolume.fx")) {
-            glColorMask(false, false, false, false);
-            glDepthMask(false);
-            glEnable(GL_STENCIL_TEST);
-            glEnable(GL_DEPTH_CLAMP);
-            glStencilOpSeparate(GL_FRONT, GL_KEEP, GL_INCR_WRAP, GL_KEEP);
-            glStencilOpSeparate(GL_BACK, GL_KEEP, GL_DECR_WRAP, GL_KEEP);
-        }
-
+    public void render(SceneFrame frame, Matrix4f world) {
         glBindVertexArray(vaoId);
-
-        if (indexCount > 0) {
-            // Indexed Drawing (beste Performance)
-            glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
-        } else {
-            // Non-indexed Drawing (fallback)
-            glDrawArrays(GL_TRIANGLES, 0, vertexCount);
-        }
-
+        material.draw(frame, world, false, () -> glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0));
         glBindVertexArray(0);
-
-        material.unbind();
-        if (material.requiresTransparency()) {
-            glDisable(GL_BLEND);
-            glDisable(GL_DEPTH_CLAMP);
-            glDisable(GL_STENCIL_TEST);
-            glDepthMask(true);
-            glColorMask(true, true, true, true);
-            glCullFace(GL_BACK);
-        }
     }
 
     /**
@@ -199,18 +100,11 @@ public class GLMesh {
      * leaking GPU memory.
      */
     public void cleanup() {
-        glDisableVertexAttribArray(0);
-        glDisableVertexAttribArray(1);
-        glDisableVertexAttribArray(2);
-
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        if (vboVertices != 0) glDeleteBuffers(vboVertices);
-        if (vboNormals != 0) glDeleteBuffers(vboNormals);
-        if (vboTexCoords != 0) glDeleteBuffers(vboTexCoords);
-        if (eboIndices != 0) glDeleteBuffers(eboIndices);
-
-        glBindVertexArray(0);
+        material.release();
         glDeleteVertexArrays(vaoId);
+        glDeleteBuffers(vboVertices);
+        glDeleteBuffers(vboSkinNormals);
+        glDeleteBuffers(eboIndices);
     }
 
     public String getName() {
@@ -222,10 +116,37 @@ public class GLMesh {
     }
 
     public boolean isVisible() {
-        return isVisible;
+        return visible;
     }
 
     public void setVisible(boolean visible) {
-        isVisible = visible;
+        this.visible = visible;
+    }
+
+    public int getTriangleCount() {
+        return indexCount / 3;
+    }
+
+    /** The bone the mesh hangs on, -1 for none. */
+    int getBoneIndex() {
+        return boneIndex;
+    }
+
+    /** Whether every vertex follows a bone of its own. */
+    boolean isSkinned() {
+        return boneMapping.length > 0;
+    }
+
+    int[] getBoneMapping() {
+        return boneMapping;
+    }
+
+    /** Centre of the vertices in the space of the mesh. */
+    Vector3f getCenter() {
+        return center;
+    }
+
+    float getRadius() {
+        return radius;
     }
 }

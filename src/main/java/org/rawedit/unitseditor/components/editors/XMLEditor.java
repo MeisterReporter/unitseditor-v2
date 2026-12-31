@@ -1,6 +1,6 @@
 package org.rawedit.unitseditor.components.editors;
 
-import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.geometry.Orientation;
@@ -14,12 +14,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.web.WebView;
 import javafx.stage.Popup;
 import org.apache.commons.io.FileUtils;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.StyleSpan;
@@ -27,17 +23,22 @@ import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
 import org.rawedit.javafx.FXMLUtils;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.components.editor.GameFiles;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.animation.SizeTransition;
 import org.rawedit.unitseditor.data.IdentifierEntry;
 import org.rawedit.unitseditor.data.XmlContext;
-import org.rawedit.unitseditor.docs.XmlDocumentation;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
-import org.rawedit.unitseditor.docs.core.DocumentationLookup;
+import org.rawedit.unitseditor.docs.ui.CompletionPopup;
+import org.rawedit.unitseditor.docs.ui.DocumentationPopup;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.components.editor.CodeDocument;
+import org.rawedit.unitseditor.components.editors.common.FindBar;
+import org.rawedit.unitseditor.components.editor.CodeProblems;
+import org.rawedit.unitseditor.docs.ProjectValidator;
+import org.rawedit.unitseditor.docs.TagValidator;
 import org.rawedit.unitseditor.editor.EditorDestination;
-import org.rawedit.unitseditor.markdown.CodeBlockAttributeProvider;
+import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.util.EditorUtil;
 import org.rawedit.unitseditor.util.FXUtil;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -54,13 +55,13 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.ResourceBundle;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -69,37 +70,27 @@ public class XMLEditor extends AnchorPane implements Editor {
     private static final Logger log = Logger.getClientInstance();
 
     private static final String XML_CSS = "/org/rawedit/unitseditor/assets/css/xml-editor.css";
-    private static final String DOCUMENTATION_CSS = "/org/rawedit/unitseditor/assets/css/documentation.css";
-    private static final String HIGHLIGHT_CSS = "/org/rawedit/unitseditor/assets/css/atom-one-dark.min.css";
-    private static final String HIGHLIGHT_JS = "/org/rawedit/unitseditor/assets/js/highlight.min.js";
-    private static final Duration DOCUMENTATION_DELAY = Duration.ofMillis(800);
-
-    private static final boolean ASYNC = true;
+    private static final javafx.util.Duration DOCUMENTATION_DELAY = javafx.util.Duration.millis(800);
 
     private final CodeArea codeArea;
     private final ScrollBar vBar;
     private final ScrollBar hBar;
     private final ExecutorService executor;
     private final Subscription highlightingSubscription;
-    private final List<Consumer<Boolean>> unsavedChangesListeners;
+    private final CodeDocument document;
+    private final FindBar findBar;
+    private final CodeProblems problems;
 
-    private final ScheduledExecutorService docScheduler = Executors.newScheduledThreadPool(1, r -> {
-        Thread t = new Thread(r, "doc-lookup-scheduler");
-        t.setDaemon(true);
-        return t;
-    });
 
-    private File file;
-    private String content;
-
-    private ScheduledFuture<?> docLookupTask = null;
-    private ScheduledFuture<?> docCloseTask = null;
+    private final ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/editors/docs",
+            Language.getLocale(), getClass().getClassLoader());
+    private final DocumentationPopup documentation = new DocumentationPopup(this);
+    private final PauseTransition documentationDelay = new PauseTransition(DOCUMENTATION_DELAY);
+    private final CompletionPopup completion;
     /**
-     * WebView for displaying documentation popups
+     * Number of the latest lookup. Results of older ones are dropped.
      */
-    private WebView webView;
-    private Popup docPopup = null;
-    private int lastDocPos = -1;
+    private int documentationRequest = 0;
 
     private volatile StyleSpans<Collection<String>> currentHighlighting;
 
@@ -111,17 +102,15 @@ public class XMLEditor extends AnchorPane implements Editor {
     private double mouseX;
     private double mouseY;
 
-    private int initialLine = 0;
-    private int initialColumn = 0;
 
-    private boolean dirty = false;
-    private boolean loadError = false;
 
     public XMLEditor() {
         // Init Code Area
-        executor = Executors.newSingleThreadExecutor();
-        unsavedChangesListeners = new ArrayList<>();
-        createWebView();
+        executor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "highlighting");
+            t.setDaemon(true);
+            return t;
+        });
         codeArea = new CodeArea();
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.getStylesheets().add(FXMLUtils.loadCSS(XML_CSS));
@@ -130,36 +119,30 @@ public class XMLEditor extends AnchorPane implements Editor {
         AnchorPane.setRightAnchor(codeArea, 0.0);
         AnchorPane.setBottomAnchor(codeArea, 0.0);
         this.getChildren().add(codeArea);
-        codeArea.plainTextChanges().subscribe(change -> setDirty(true));
+        document = new CodeDocument(codeArea);
         codeArea.caretPositionProperty().addListener((obs, oldValue, newValue) -> {
             applyCaretHighlight(newValue);
         });
-        if (ASYNC) {
-            codeArea.setOnMouseClicked(this::handleMouseClick);
-            codeArea.setOnMouseMoved(this::handleMouseMove);
-            codeArea.setOnKeyPressed(this::handleKeyPress);
-            codeArea.setOnKeyReleased(this::handleKeyRelease);
-            highlightingSubscription = codeArea.multiPlainChanges()
-                    .successionEnds(Duration.ofMillis(500))
-                    .retainLatestUntilLater(executor)
-                    .supplyTask(this::computeHighlightingAsync)
-                    .awaitLatest(codeArea.multiPlainChanges())
-                    .filterMap(t -> {
-                        if (t.isSuccess()) {
-                            return Optional.of(t.get());
-                        } else {
-                            log.error(new Exception(t.getFailure()));
-                            return Optional.empty();
-                        }
-                    })
-                    .subscribe(this::applyHighlighting);
-        } else {
-            highlightingSubscription = null;
-            codeArea.textProperty().addListener((obs, oldText, newText) -> {
-                StyleSpans<Collection<String>> highlighting = new Styler(newText).style();
-                applyHighlighting(highlighting);
-            });
-        }
+        codeArea.setOnMouseClicked(this::handleMouseClick);
+        codeArea.setOnMouseMoved(this::handleMouseMove);
+        codeArea.setOnKeyPressed(this::handleKeyPress);
+        codeArea.setOnKeyReleased(this::handleKeyRelease);
+        problems = new CodeProblems(codeArea, bundle);
+        highlightingSubscription = codeArea.multiPlainChanges()
+                .successionEnds(Duration.ofMillis(300))
+                .retainLatestUntilLater(executor)
+                .supplyTask(this::analyseAsync)
+                .awaitLatest(codeArea.multiPlainChanges())
+                .filterMap(t -> {
+                    if (t.isSuccess()) {
+                        return Optional.of(t.get());
+                    } else {
+                        log.error(new Exception(t.getFailure()));
+                        return Optional.empty();
+                    }
+                })
+                .subscribe(this::apply);
+        completion = new CompletionPopup(codeArea, "xml", XMLEditor::startsCompletion);
         // Init Scrollbar
         vBar = new ScrollBar();
         vBar.setOrientation(Orientation.VERTICAL);
@@ -228,11 +211,7 @@ public class XMLEditor extends AnchorPane implements Editor {
         AnchorPane.setLeftAnchor(hBar, 0.0);
         AnchorPane.setRightAnchor(hBar, 0.0);
         this.getChildren().addAll(vBar, hBar);
-    }
-
-    public void saveLastCursorPosition() {
-        initialColumn = codeArea.getCaretColumn();
-        initialLine = codeArea.getCurrentParagraph();
+        findBar = FindBar.installAbove(this, codeArea);
     }
 
     private void handleMouseClick(MouseEvent event) {
@@ -280,7 +259,7 @@ public class XMLEditor extends AnchorPane implements Editor {
                     }
                 } else {
                     // no identifier found, display tooltip with message
-                    Label item = new Label("No definition found for '%s'".formatted(word));
+                    Label item = new Label(bundle.getString("no_definition").formatted(word));
                     FXUtil.showPopup(this, event.getScreenX(), event.getScreenY(), item);
                 }
             }
@@ -322,204 +301,114 @@ public class XMLEditor extends AnchorPane implements Editor {
     // ----------------
 
     private void showDocumentation(MouseEvent e) {
-        if (!codeArea.isHover()) return;
-        try {
-            int index = codeArea.hit(e.getX(), e.getY()).getInsertionIndex();
-            if (index < 0 || index == lastDocPos || docPopup != null) return;
-
-            String text = codeArea.getText();
-            AbstractDocumentationProvider provider = Instance.getDocsForLanguage("xml");
-            DocumentationLookup lookup = provider.getLookup(text, index);
-
-            if (lookup == null) {
-                closeDocumentation();
-                return;
-            }
-
-            List<DocumentationEntry> entries = provider.find(
-                    // Tags are case-insensitive in this XML format
-                    lookup.type().equals(XmlDocumentation.KEY_TAG) ? lookup.name().toLowerCase() : lookup.name(),
-                    lookup.type()
-            );
-
-            if (entries == null || entries.isEmpty()) {
-                closeDocumentation();
-                return;
-            }
-
-            DocumentationEntry entry = entries.stream()
-                    .filter(de -> de.sourceFile().equals(file))
-                    .findFirst().orElse(entries.getFirst());
-
-            lastDocPos = index;
-            Platform.runLater(() -> displayDocPopup(entry, e.getScreenX(), e.getScreenY()));
-        } catch (Exception ex) {
-            closeDocumentation();
-        }
+        AbstractDocumentationProvider provider = Instance.getDocsForLanguage("xml");
+        if (provider == null || !codeArea.isHover() || documentation.isShowing() || completion.isShowing()) return;
+        // Behind the end of a line there is no character
+        OptionalInt index = codeArea.hit(e.getX(), e.getY()).getCharacterIndex();
+        if (index.isEmpty()) return;
+        String text = codeArea.getText();
+        File current = document.file();
+        int request = ++documentationRequest;
+        executor.execute(() -> {
+            List<DocumentationEntry> entries = provider.describe(text, index.getAsInt(), current);
+            Platform.runLater(() -> {
+                if (request != documentationRequest || !codeArea.isHover()) return;
+                documentation.show(entries, e.getScreenX(), e.getScreenY());
+            });
+        });
     }
 
-    private void displayDocPopup(DocumentationEntry entry, double screenX, double screenY) {
-        closeDocumentation();
-
-        // Try to parse as Markdown
-        Parser parser = Parser.builder().build();
-        org.commonmark.node.Node document = parser.parse(entry.doc());
-        HtmlRenderer renderer = HtmlRenderer.builder()
-                .escapeHtml(false)
-                .softbreak("<br/>")
-                .attributeProviderFactory(c -> new CodeBlockAttributeProvider())
-                .build();
-        String html = renderer.render(document);
-
-        // Load to webview
-        String name = entry.name();
-        if (entry.type().equals(XmlDocumentation.KEY_TAG)) {
-            name = StringUtil.formatTagSnakeCase(name);
-        }
-        String htmlBody = """
-                <!DOCTYPE html>
-                <html>
-                    <head>
-                        <link rel="stylesheet" href="%s">
-                        <link rel="stylesheet" href="%s">
-                    </head>
-                    <body>
-                        <h1 style="margin: 0">%s</h1>
-                        %s
-                        <script src="%s"></script>
-                        <script>hljs.highlightAll();</script>
-                    </body>
-                </html>"""
-                .formatted(
-                        FXMLUtils.loadCSS(HIGHLIGHT_CSS),
-                        FXMLUtils.loadCSS(DOCUMENTATION_CSS),
-                        name,
-                        html,
-                        FXMLUtils.loadCSS(HIGHLIGHT_JS)
-                );
-        webView.getEngine().loadContent(htmlBody);
-
-        VBox content = new VBox();
-        content.setOpacity(0);
-        content.setMaxWidth(500);
-        content.setMaxHeight(400);
-        content.getChildren().add(webView);
-
-        content.setOnMouseExited(e -> docCloseTask = docScheduler.schedule(
-                () -> Platform.runLater(this::closeDocumentation),
-                DOCUMENTATION_DELAY.toMillis(),
-                TimeUnit.MILLISECONDS
-        ));
-        content.setOnMouseEntered(e -> {
-            if (docCloseTask != null && !docCloseTask.isDone()) {
-                docCloseTask.cancel(false);
-            }
-        });
-
-        docPopup = FXUtil.showPopup(this, screenX - 5, screenY - 5, content);
-        // Fade-In Animation
-        FadeTransition fadeIn = new FadeTransition(javafx.util.Duration.millis(500), content);
-        fadeIn.setFromValue(0);
-        fadeIn.setToValue(1);
-        fadeIn.play();
-        docPopup.setOnHidden(event -> {
-            docPopup = null;
-            lastDocPos = -1;
-            if (docCloseTask != null && !docCloseTask.isDone()) {
-                docCloseTask.cancel(false);
-            }
-        });
+    /**
+     * Whether suggestions open by themselves behind this text: in a name, and behind a start tag for its values.
+     */
+    private static boolean startsCompletion(String before) {
+        if (before.isEmpty()) return false;
+        char last = before.charAt(before.length() - 1);
+        boolean startTag = last == '>' && before.lastIndexOf('<') >= 0
+                && !before.startsWith("</", before.lastIndexOf('<')) && !before.endsWith("/>");
+        return last == '<' || before.endsWith("</") || startTag || Character.isLetterOrDigit(last) || last == '_';
     }
 
     private void closeDocumentation() {
-        if (docPopup != null) {
-            docPopup.hide();
-            docPopup = null;
-            lastDocPos = -1;
-        }
+        documentation.hide();
     }
 
     private void cancelDocumentationTask() {
-        // Cancel existing doc lookup task
-        if (docLookupTask != null && !docLookupTask.isDone()) {
-            docLookupTask.cancel(false);
-        }
+        documentationDelay.stop();
+        documentationRequest++;
     }
 
     private void scheduleDocumentationTask(MouseEvent event) {
-        docLookupTask = docScheduler.schedule(
-                () -> showDocumentation(event),
-                DOCUMENTATION_DELAY.toMillis(),
-                TimeUnit.MILLISECONDS
-        );
-    }
-
-    private void createWebView() {
-        webView = new WebView();
-        webView.setPrefWidth(400);
-        webView.setPrefHeight(500);
-        webView.setContextMenuEnabled(false);
-        webView.getEngine().documentProperty().addListener((obs, oldDoc, newDoc) -> {
-            new Thread(() -> {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-                if (newDoc != null) {
-                    Platform.runLater(() -> {
-                        try {
-                            Object result = webView.getEngine().executeScript(
-                                    "document.body.offsetHeight"
-                            );
-                            Object widthResult = webView.getEngine().executeScript(
-                                    "document.body.offsetWidth"
-                            );
-
-                            double height = ((Number) result).doubleValue() + 40;
-                            double width = ((Number) widthResult).doubleValue() + 20;
-
-                            height = Math.min(height, 500);
-                            width = Math.min(width, 400);
-
-                            /*webView.setPrefWidth(width);
-                            webView.setPrefHeight(height);*/
-
-                            SizeTransition transition = new SizeTransition(
-                                    webView,
-                                    javafx.util.Duration.millis(1000)
-                            );
-                            transition.playTo(width, height);
-                        } catch (Exception e) {
-                            log.error(e);
-                        }
-                    });
-                }
-            }).start();
-        });
+        documentationDelay.setOnFinished(e -> showDocumentation(event));
+        documentationDelay.playFromStart();
     }
 
     // ---------------
     // Highlighting --
     // ---------------
 
-    private Task<StyleSpans<Collection<String>>> computeHighlightingAsync() {
+    /** The colours of a text and what is wrong with it. */
+    private record Analysis(StyleSpans<Collection<String>> highlighting, List<TagValidator.Finding> findings) {
+    }
+
+    private Task<Analysis> analyseAsync() {
         String text = codeArea.getText();
-        Task<StyleSpans<Collection<String>>> task = new Task<>() {
+        Task<Analysis> task = new Task<>() {
             @Override
-            protected StyleSpans<Collection<String>> call() {
-                return new Styler(text).style();
+            protected Analysis call() {
+                StyleSpans<Collection<String>> highlighting = new Styler(text).style();
+                List<TagValidator.Finding> findings;
+                try {
+                    findings = ProjectValidator.validate(text);
+                } catch (RuntimeException e) {
+                    log.error(e);
+                    findings = List.of();
+                }
+                return new Analysis(findings.isEmpty() ? highlighting : underline(highlighting, findings), findings);
             }
         };
         executor.execute(task);
         return task;
     }
 
-    private void applyHighlighting(StyleSpans<Collection<String>> highlighting) {
-        Platform.runLater(() -> {
-            currentHighlighting = highlighting;
-            codeArea.setStyleSpans(0, highlighting);
+    private static StyleSpans<Collection<String>> underline(StyleSpans<Collection<String>> highlighting,
+                                                            List<TagValidator.Finding> findings) {
+        StyleSpansBuilder<Collection<String>> marks = new StyleSpansBuilder<>();
+        int end = 0;
+        for (TagValidator.Finding finding : findings) {
+            int start = finding.offset(), length = Math.min(finding.length(), highlighting.length() - start);
+            if (start < end || length <= 0) continue;
+            marks.add(List.of(), start - end);
+            marks.add(List.of("problem"), length);
+            end = start + length;
+        }
+        marks.add(List.of(), highlighting.length() - end);
+        return highlighting.overlay(marks.create(), (styles, mark) -> {
+            if (mark.isEmpty()) return styles;
+            List<String> both = new ArrayList<>(styles);
+            both.addAll(mark);
+            return both;
         });
+    }
+
+    private void apply(Analysis analysis) {
+        currentHighlighting = analysis.highlighting();
+        codeArea.setStyleSpans(0, currentHighlighting);
+        problems.show(analysis.findings());
+    }
+
+    /**
+     * Lets another view show a problem.
+     *
+     * @param onOpen gets the place in the text and returns whether it has shown it
+     */
+    public void setOnOpenProblem(IntPredicate onOpen) {
+        problems.setOnOpen(onOpen);
+    }
+
+    @Override
+    public Node[] bottomBarItems() {
+        return new Node[]{problems.node()};
     }
 
     // -----------------------
@@ -996,56 +885,47 @@ public class XMLEditor extends AnchorPane implements Editor {
 
     @Override
     public void loadFile(File file) {
-        String content;
-        try {
-            content = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            content = "Error loading file";
-            loadError = true;
-            log.error("Failed to load file: " + file.getAbsolutePath());
-            log.error(e);
-        }
-        this.file = file;
-        codeArea.clear();
-        codeArea.replaceText(content);
-        new Thread(() -> {
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-            Platform.runLater(() -> {
-                codeArea.moveTo(initialLine, Math.max(initialColumn, 0));
-                codeArea.requestFollowCaret();
-                codeArea.requestFocus();
-                initialLine = initialColumn = -1;
-            });
-        }).start();
-        setDirty(false);
+        document.load(file);
     }
 
     @Override
     public void save() {
-        if (file != null && !loadError) {
-            String backup = content;
-            content = codeArea.getText();
-            try {
-                FileUtils.write(file, content, StandardCharsets.UTF_8);
-                setDirty(false);
-            } catch (IOException e) {
-                log.error("Failed to save file: " + file.getAbsolutePath());
-                log.error(e);
-                content = backup;
-            }
-        }
+        if (!GameFiles.save(this)) document.save();
     }
 
     @Override
     public void saveAs(File file) {
-        if (file != null) {
-            this.file = file;
-            save();
-        }
+        document.saveAs(file);
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return document.isDirty();
+    }
+
+    @Override
+    public File getCurrentFile() {
+        return document.file();
+    }
+
+    @Override
+    public void gotoDestination(EditorDestination<?> destination) {
+        document.goTo(destination);
+    }
+
+    @Override
+    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
+        document.addDirtyListener(listener);
+    }
+
+    @Override
+    public CodeArea codeArea() {
+        return codeArea;
+    }
+
+    @Override
+    public void find(boolean replace) {
+        findBar.open(replace);
     }
 
     @Override
@@ -1054,56 +934,14 @@ public class XMLEditor extends AnchorPane implements Editor {
     }
 
     @Override
-    public boolean hasUnsavedChanges() {
-        return dirty;
-    }
-
-    @Override
-    public File getCurrentFile() {
-        return file;
-    }
-
-    @Override
     public void dispose() {
-        this.file = null;
-        this.content = null;
-        this.codeArea.dispose();
+        cancelDocumentationTask();
+        closeDocumentation();
+        this.completion.hide();
+        document.dispose();
+        problems.dispose();
         this.executor.shutdown();
         if (highlightingSubscription != null) highlightingSubscription.unsubscribe();
-    }
-
-    @Override
-    public void gotoDestination(EditorDestination<?> destination) {
-        if (destination.is(Integer[].class)) {
-            Integer[] lineColumn = (Integer[]) destination.get();
-            if (lineColumn.length > 0) {
-                int line = lineColumn[0];
-                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
-                if (initialColumn == 0 && initialLine == 0) {
-                    initialLine = line - 1;
-                    initialColumn = column;
-                } else {
-                    this.codeArea.moveTo(line - 1, column);
-                    this.codeArea.requestFollowCaret();
-                }
-            }
-        }
-    }
-
-    @Override
-    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
-        if (listener != null) {
-            unsavedChangesListeners.add(listener);
-        }
-    }
-
-    private void setDirty(boolean isDirty) {
-        if (this.dirty != isDirty) {
-            this.dirty = isDirty;
-            for (Consumer<Boolean> listener : unsavedChangesListeners) {
-                listener.accept(isDirty);
-            }
-        }
     }
 
     // ---------------

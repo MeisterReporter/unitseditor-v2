@@ -1,0 +1,26 @@
+# The same tag in different contexts. A line replaces the general entry for its context.
+#   Tag | context | type | certainty | description
+Type | HardPoint | keyword | observed | Kind of the hard point. It decides what the hard point does and what is lost with it: weapons fire, engines move the ship, shield generators regenerate its shield.
+Type | CommandBarComponent | keyword | implemented | Kind of the component: Shell, Button, TextButton, Bar or Icon.
+Type | UnitAbility | keyword | observed | The ability of the button. Many types do nothing on their own but work through the entry of <Abilities> named in GUI_Activated_Ability_Name.
+Type | GameObject | keyword | inferred | How a ground unit moves: Walk, Tracked, Hover or Fly.
+Priority | SFXEvent | small integer | implemented | Importance of the sound, lower is more important. When all voices are busy, a more important sound replaces the least important one.
+Priority | AITemplate | integer | inferred | Priority of the template.
+Radius | LightSource | float | implemented | Reach of the light in world units.
+Radius | LightningEffect | float | observed | Outward push of the bolt's spiral in world units. It grows from 0 at the start to this value at the end of the bolt; default 0.
+Radius | LensFlare | float | inferred | Size of one flare of the lens flare.
+Color | CommandBarComponent | RGBA colour (0–255) | implemented | Tint of every layer of the component.
+Color | Faction | RGBA colour (0–255) | implemented | Colour of the faction.
+Color | Radar | RGBA colour (0–255) | implemented | Colour of the passability class named by the attribute name.
+Size | CommandBarComponent | 2 floats | implemented | Width and height of a component whose bone has no mesh.
+Size | GuiDialog | float | implemented | Point size of a font.
+Text_ID | GameObject | text ID | implemented | Text ID of the display name in MasterTextFile_<language>.dat. The battle summary groups lost units by it.
+Text_ID | Planet | text ID | implemented | Text ID of the planet's name.
+Text_ID | Faction | text ID | implemented | Text ID of the faction's name.
+Text_ID | SFXEvent | text ID | implemented | Text ID of the subtitle, TEXT_NONE for none.
+Text_ID | SpeechEvent | text ID | implemented | Text ID of the subtitle.
+Text_ID | Campaign | text ID | inferred | Text ID of the campaign's name.
+Icon_Name | GameObject | texture name | implemented | Picture of the object on build buttons, in the selection and in the encyclopedia, with the ending .tga. It is an entry of the command bar atlas (MT_CommandBar) or a file in Art/Textures.
+Icon_Name | Faction | texture name | implemented | Picture of the faction.
+Icon_Name | BlackMarket | texture name | inferred | Picture of the item.
+Icon_Name | Weather | texture name | inferred | Picture of the weather in the encyclopedia.

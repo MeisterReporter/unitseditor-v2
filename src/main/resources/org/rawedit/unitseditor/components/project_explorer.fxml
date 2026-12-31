@@ -20,7 +20,7 @@
                 <SvgImageView fitHeight="16" fitWidth="16" path="/org/rawedit/unitseditor/assets/icons/search.svg" />
             </graphic>
             <tooltip>
-                <Tooltip text="Refresh" />
+                <Tooltip text="%project_explorer.search" />
             </tooltip>
         </Button>
         <Button fx:id="refresh" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" onAction="#onRefresh" styleClass="icon-button">
@@ -28,7 +28,7 @@
                 <Label alignment="CENTER" contentDisplay="TOP" text="🔄" />
             </graphic>
             <tooltip>
-                <Tooltip text="Refresh" />
+                <Tooltip text="%project_explorer.refresh" />
             </tooltip>
         </Button>
         <Button fx:id="collapse" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" onAction="#onCollapse" styleClass="icon-button">
@@ -36,7 +36,7 @@
                 <Label text="‒" />
             </graphic>
             <tooltip>
-                <Tooltip text="Collapse All" />
+                <Tooltip text="%project_explorer.collapse" />
             </tooltip>
         </Button>
         <padding>
@@ -49,23 +49,14 @@
 
     <!-- Search/Filter Box -->
     <HBox fx:id="searchContainer" alignment="CENTER_LEFT" spacing="5" styleClass="explorer-search">
-        <TextField fx:id="searchField" onKeyReleased="#onSearchChanged" promptText="Search..." HBox.hgrow="ALWAYS" />
+        <TextField fx:id="searchField" onKeyReleased="#onSearchChanged" promptText="%project_explorer.query" HBox.hgrow="ALWAYS" />
 
-        <ComboBox fx:id="searchModeCombo" prefWidth="100.0">
+        <MenuButton fx:id="filterMenuButton" styleClass="run-choice">
+            <graphic>
+                <SvgImageView fitHeight="16" fitWidth="16" path="/org/rawedit/unitseditor/assets/icons/filter_list.svg" />
+            </graphic>
             <tooltip>
-                <Tooltip text="Search mode" />
-            </tooltip>
-        </ComboBox>
-
-        <CheckBox fx:id="caseSensitiveCheck" text="Aa">
-            <tooltip>
-                <Tooltip text="Case sensitive" />
-            </tooltip>
-        </CheckBox>
-
-        <MenuButton fx:id="filterMenuButton" prefWidth="50.0">
-            <tooltip>
-                <Tooltip text="File type filters" />
+                <Tooltip text="%project_explorer.filter" />
             </tooltip>
         </MenuButton>
         <padding>

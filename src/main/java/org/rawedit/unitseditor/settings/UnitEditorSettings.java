@@ -14,6 +14,9 @@ public class UnitEditorSettings extends Settings {
     public static final String KEY_CALC_LEGACY = "useLegacyDamageCalc";
     public static final String KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE = "useEnergyForAverageDamage";
 
+    /** Whether units were last shown as a form. */
+    public static final String KEY_SHOW_FORM = "showForm";
+
     public UnitEditorSettings() {
         super(Instance.project.path() + "/.ue/uniteditor.json");
     }
@@ -26,6 +29,7 @@ public class UnitEditorSettings extends Settings {
         properties.put(KEY_EXCLUDED_PROJECTILES, new ArrayList<>());
         properties.put(KEY_CALC_LEGACY, false);
         properties.put(KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE, false);
+        properties.put(KEY_SHOW_FORM, true);
     }
 
 }

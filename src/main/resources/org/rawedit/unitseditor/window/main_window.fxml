@@ -14,50 +14,36 @@
         <top>
             <MenuBar fx:id="menuBar">
                 <Menu text="%menu.file">
-                    <MenuItem text="%menu.file.new" />
-                    <MenuItem text="%menu.file.open" />
-                    <MenuItem text="%menu.file.open_recent" />
-                    <MenuItem text="%menu.file.close" />
+                    <MenuItem accelerator="Shortcut+O" onAction="#openProject" text="%menu.file.open" />
+                    <Menu fx:id="recentMenu" text="%menu.file.open_recent" />
                     <SeparatorMenuItem />
-                    <MenuItem onAction="#openProgramSettings" text="%menu.file.program_settings" />
+                    <MenuItem accelerator="Shortcut+S" onAction="#saveFile" text="%menu.file.save" />
+                    <MenuItem accelerator="Shortcut+Shift+S" onAction="#saveAll" text="%menu.file.save_all" />
                     <SeparatorMenuItem />
-                    <MenuItem onAction="#closeProgram" text="%menu.file.exit" />
-                    <MenuItem onAction="#openScenicView" text="Debug with ScenicView" />
-                </Menu>
-                <Menu text="Bearbeiten">
-                    <MenuItem text="Ersätze Alle Tags" />
+                    <MenuItem accelerator="Shortcut+Comma" onAction="#openProgramSettings" text="%menu.file.program_settings" />
+                    <MenuItem fx:id="scenicViewItem" onAction="#openScenicView" text="ScenicView" />
                     <SeparatorMenuItem />
-                    <MenuItem text="Ziege XML" />
-                    <MenuItem text="Workspace ändern" />
-                    <MenuItem text="Projektildateien ändern" />
+                    <MenuItem onAction="#closeProject" text="%menu.file.close" />
+                    <MenuItem accelerator="Shortcut+Q" onAction="#closeProgram" text="%menu.file.exit" />
+                </Menu>
+                <Menu fx:id="editMenu" text="%menu.edit">
+                    <MenuItem fx:id="undoItem" onAction="#undo" text="%menu.edit.undo" />
+                    <MenuItem fx:id="redoItem" onAction="#redo" text="%menu.edit.redo" />
                     <SeparatorMenuItem />
-                    <MenuItem text="Schaden Mods ändern" />
-                    <MenuItem text="Schusszeit ändern" />
-                    <CheckMenuItem selected="true" text="Fähigkeits Schaden mitberechnen" />
-                    <CheckMenuItem selected="true" text="Schaden des Einheiten Hardpoints mitberechnen" />
-                    <MenuItem text="Schaden neu berechnen" />
+                    <MenuItem fx:id="findItem" accelerator="Shortcut+F" onAction="#find" text="%menu.edit.find" />
+                    <MenuItem fx:id="replaceItem" accelerator="Shortcut+H" onAction="#replace" text="%menu.edit.replace" />
                 </Menu>
-                <Menu text="Fenster">
-                    <MenuItem text="Modell Zeigen" />
-                    <MenuItem text="Thema" />
-                    <MenuItem text="Lade-Log" />
-                    <MenuItem text="Projektil Verteilung" />
-                    <MenuItem text="Einstellungen" />
+                <Menu text="%menu.view">
+                    <MenuItem accelerator="Alt+1" onAction="#toggleProjectExplorer" text="%sidebar.project" />
+                    <MenuItem accelerator="Shortcut+Shift+O" onAction="#toggleGameFiles" text="%sidebar.game_files" />
+                    <MenuItem accelerator="Alt+2" onAction="#toggleTerminal" text="%sidebar.terminal" />
+                    <MenuItem accelerator="Alt+3" onAction="#toggleCopilot" text="%sidebar.copilot" />
+                    <MenuItem accelerator="Alt+4" onAction="#toggleDocs" text="%sidebar.docs" />
+                    <MenuItem accelerator="Alt+5" onAction="#toggleMonitor" text="%sidebar.system_monitor" />
                 </Menu>
-                <Menu text="Werkzeuge">
-                    <MenuItem text="Referenzen neu laden" />
-                    <MenuItem text="Bone überprüfung" />
-                    <MenuItem text="Schlacht Simulieren" />
-                    <MenuItem text="Aktuelles Projektil abhängiges Text-Ersätzschema auf Hardpoints anwenden" />
-                    <MenuItem text="Aktuelles Projektil abhängiges Sound-Ersätzschema auf Hardpoints anwenden" />
-                    <MenuItem text="Projektil abhängiges Ersätzschemata auf Hardpoints anwenden" />
-                    <MenuItem text="Projektil abhängiges Ersätzschemata auf alle definierten Hardpoints anwenden" />
-                </Menu>
-                <Menu text="Info">
-                    <MenuItem text="Nach Updates suchen" />
-                    <MenuItem text="Versionsänderungen anzeigen" />
-                    <MenuItem text="Verwendete Bibliotheken" />
-                    <MenuItem text="Über" />
+                <Menu text="%menu.help">
+                    <MenuItem accelerator="F1" onAction="#showDocs" text="%menu.help.docs" />
+                    <MenuItem onAction="#showAbout" text="%menu.help.about" />
                 </Menu>
             </MenuBar>
         </top>
@@ -65,7 +51,7 @@
         <center>
             <StackPane fx:id="centerStackPane">
                 <HBox>
-                    <VBox alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                    <VBox alignment="TOP_CENTER" minWidth="40.0" prefWidth="40.0" spacing="8.0">
                         <ToggleButton fx:id="projectExplorerButton" onAction="#toggleProjectExplorer" style="-fx-padding: 4px;" styleClass="icon-button">
                             <graphic>
                                 <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/file-icons/folder/folder-flat.svg" rasteringSize="20">
@@ -76,6 +62,14 @@
                             </graphic>
                             <tooltip>
                                 <Tooltip text="%sidebar.project" />
+                            </tooltip>
+                        </ToggleButton>
+                        <ToggleButton fx:id="gameFilesButton" onAction="#toggleGameFiles" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <graphic>
+                                <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/archive.svg" />
+                            </graphic>
+                            <tooltip>
+                                <Tooltip text="%sidebar.game_files" />
                             </tooltip>
                         </ToggleButton>
                         <VBox fx:id="leftSidebar" alignment="TOP_CENTER" spacing="8.0">
@@ -96,13 +90,16 @@
                             <Insets bottom="8.0" top="8.0" />
                         </HBox.margin>
                     </VBox>
-                    <SplitPane fx:id="centerSplit" maxWidth="1.7976931348623157E308" orientation="VERTICAL" styleClass="no-padding" HBox.hgrow="ALWAYS">
+                    <SplitPane fx:id="centerSplit" minWidth="0.0" prefWidth="0.0" maxWidth="1.7976931348623157E308" orientation="VERTICAL" styleClass="no-padding" HBox.hgrow="ALWAYS">
                         <SplitPane fx:id="main" dividerPositions="0.3" styleClass="no-padding">
                             <ProjectExplorer fx:id="projectExplorer" minWidth="250" onCollapseClicked="#collapseProjectExplorer" />
-                            <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                            <StackPane>
+                                <EmptyEditorHint fx:id="emptyHint" />
+                                <EditorArea fx:id="tabPane" prefHeight="200.0" prefWidth="200.0" />
+                            </StackPane>
                         </SplitPane>
                     </SplitPane>
-                    <VBox fx:id="mainRightSidebar" alignment="TOP_CENTER" prefWidth="40.0" spacing="8.0">
+                    <VBox fx:id="mainRightSidebar" alignment="TOP_CENTER" minWidth="40.0" prefWidth="40.0" spacing="8.0">
                         <ToggleButton fx:id="copilotButton" onAction="#toggleCopilot" style="-fx-padding: 4px;" styleClass="icon-button">
                             <graphic>
                                 <ImageView fitHeight="16.0" fitWidth="16.0">
@@ -116,6 +113,14 @@
                             </graphic>
                             <tooltip>
                                 <Tooltip text="%sidebar.copilot" />
+                            </tooltip>
+                        </ToggleButton>
+                        <ToggleButton fx:id="docsButton" onAction="#toggleDocs" style="-fx-padding: 4px;" styleClass="icon-button">
+                            <graphic>
+                                <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/info.svg" />
+                            </graphic>
+                            <tooltip>
+                                <Tooltip text="%sidebar.docs" />
                             </tooltip>
                         </ToggleButton>
                         <ToggleButton fx:id="monitorButton" onAction="#toggleMonitor" style="-fx-padding: 4px;" styleClass="icon-button">
@@ -146,11 +151,6 @@
 
         <bottom>
             <HBox spacing="8" style="-fx-background-radius: 0 0 8 8;">
-                <!--<Label fx:id="totalHealth" maxWidth="1.7976931348623157E308" text="Gesamtleben" HBox.hgrow="ALWAYS" />
-                <Label fx:id="hardpointCount" maxWidth="1.7976931348623157E308" text="Hardpointanzahl" HBox.hgrow="ALWAYS" />
-                <Label fx:id="hullDamage" maxWidth="1.7976931348623157E308" text="Hüllenschaden" HBox.hgrow="ALWAYS" />
-                <Label fx:id="shieldDamage" maxWidth="1.7976931348623157E308" text="Schildschaden" HBox.hgrow="ALWAYS" />
-                <Label fx:id="energyDamage" maxWidth="1.7976931348623157E308" text="Energieschaden" HBox.hgrow="ALWAYS" />-->
                 <HBox fx:id="bottomBarContent" spacing="8" HBox.hgrow="ALWAYS" />
                 <ProgressNotificationCenter fx:id="progressCenter" />
                 <styleClass>

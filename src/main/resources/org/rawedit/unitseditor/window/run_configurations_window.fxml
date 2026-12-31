@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.rawedit.unitseditor.components.SvgImageView?>
+<VBox fx:id="root" prefHeight="620.0" prefWidth="820.0" styleClass="islands-window" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.RunConfigurationsWindow">
+    <HBox VBox.vgrow="ALWAYS">
+        <VBox maxWidth="230.0" minWidth="230.0" styleClass="settings-side">
+            <ListView fx:id="list" styleClass="settings-navigation" VBox.vgrow="ALWAYS" />
+            <HBox spacing="6.0" styleClass="settings-side-buttons">
+                <Button fx:id="add" onAction="#onAdd" styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="18.0" fitWidth="18.0" path="/org/rawedit/unitseditor/assets/icons/add.svg" />
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%add" />
+                    </tooltip>
+                </Button>
+                <Button fx:id="copy" onAction="#onCopy" styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="18.0" fitWidth="18.0" path="/org/rawedit/unitseditor/assets/icons/content_copy.svg" />
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%copy" />
+                    </tooltip>
+                </Button>
+                <Button fx:id="remove" onAction="#onRemove" styleClass="icon-button">
+                    <graphic>
+                        <SvgImageView fitHeight="18.0" fitWidth="18.0" path="/org/rawedit/unitseditor/assets/icons/delete.svg" />
+                    </graphic>
+                    <tooltip>
+                        <Tooltip text="%remove" />
+                    </tooltip>
+                </Button>
+            </HBox>
+        </VBox>
+        <ScrollPane fx:id="content" fitToWidth="true" hbarPolicy="NEVER" styleClass="settings-content" HBox.hgrow="ALWAYS" />
+    </HBox>
+    <HBox alignment="CENTER_RIGHT" spacing="8.0" styleClass="settings-buttons">
+        <Label fx:id="message" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+        <Button cancelButton="true" onAction="#onCancel" text="%cancel" />
+        <Button defaultButton="true" onAction="#onSave" text="%save" />
+    </HBox>
+</VBox>

@@ -1,7 +1,7 @@
 # Units Editor 2
 
-![Release](https://img.shields.io/badge/release-2026.3-goldenrod?style=flat-square)
-![Version](https://img.shields.io/badge/version-2.0-blue?style=flat-square)
+![Release](https://img.shields.io/badge/release-2026.4-goldenrod?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.1-blue?style=flat-square)
 ![Status](https://img.shields.io/badge/status-Alpha-orange?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-21+-red?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL_v3-green?style=flat-square)
@@ -14,23 +14,34 @@
 ## Features
 
 ### Editors
-- **Unit Editor** – Edit Units by GUI with support for Analytic Tools and automation of common tasks. Includes Unit validation (Warnings, Problems, Errors).
-- **XML Editor** – Browse, edit, and manage GameObject definitions with full attribute support
-- **DAT Editor** – Edit localization files (`MasterTextFile_*.dat`) with search, filter, and per-entry editing
-- **MTD Editor** – Visual editor for MegaTexture Directory files with a live texture atlas preview, region highlighting, and texture import/export
-- **LUA Editor** – Syntax-highlighted script editor with autocompletion backed by a built-in EaW LUA API reference
-- **Alamo Particle Editor** – Renders Particles and allows editing of their properties with live preview. (Editing coming soon)
-- **Alamo Object Viewer** – Renders 3D models and allows to inspect their Meshes and Bones.
-- **Meg Editor (Coming Soon)** – Browse and edit .meg files. Import and Export files into them.
-- **Map Editor (Coming Later)** – Edit Maps of the Game, instantly with Mod assets.
+- **Unit Editor** – Edit units in a form or as XML, with documentation, damage analysis and validation
+- **XML Editor** – Completion, documentation and checks for more than 3,000 tags, and go to definition
+- **LUA Editor** – Syntax highlighting, completion and a reference of the game's API
+- **DAT Editor** – Localization files (`MasterTextFile_*.dat`) of all languages side by side
+- **MTD Editor** – Texture atlases of the interface with live preview, import and export
+- **MEG Editor** – Browse, extract, replace, rename and add files in archives
+- **Alamo Object Viewer** – Models with their original shaders, meshes, bones, materials and animations
+- **Alamo Particle Editor** – Particle systems with live preview and undo
+- **Textures, sounds, movies, camera paths, shaders** – DDS and TGA, WAV and MP3, BIK, TEC, FX and FXO
+- Everything else opens in a text or hex editor. **Maps (`.ted`) are not supported yet.**
 
-### AI Copilot (Experimental)
-- Integrated AI assistant powered by a local LLM (via Ollama) – no data leaves your machine or public API Provider (Gemini, more coming later)
-- Answers questions about EaW XML and LUA attributes using a built-in documentation knowledge base
-- Can search and read files directly from your mod project to give context-aware answers
+### The way the game sees it
+- Files are found in the order the game loads them: your mod, the mods below it, Forces of Corruption, Empire at War, loose files before archives
+- **Game Files** searches everything that is loaded, including the content of archives. Files of the game are never changed: saving puts a copy into your mod
+- Shaders of the mod and the game are translated for the 3D view
+
+### AI Copilot
+- Works with local models through [Ollama](https://ollama.com), made for models of up to 12B. No data leaves your computer
+- Alternatively any server with an OpenAI compatible interface, Gemini or Claude
+- Finds and changes units, texts and scripts through the editors: you see every change, can undo it, and nothing is saved without your consent
+
+### External agents
+- Claude Code and other agents that speak MCP get the same tools as the Copilot, working in the open editor
+- Turn it on in **File → Settings → External agents**, which also shows the command to connect
 
 ### Mod Management
-- Project-based workspace – open your mod folder and all editors work from the same root
+- Run configurations start your mod in the original game or in **EAW Advanced**, including its sandbox and data check
+- Tags and files that only EAW Advanced knows are documented and checked, see [Modding for EAW Advanced](docs/eaw-advanced-modding.md)
 - Automatic backups before saving DAT and MTD files
 
 ---
@@ -40,7 +51,7 @@
 - **Release Builds** comes bundled with a JRE, so no additional installation is needed
 - **Manual Build:** Java 21 (JDK required)
 - **[Ollama](https://ollama.com)** – required for a local AI Copilot feature (optional for everything else)
-    - Recommended model: `qwen3:7b` or larger
+    - Recommended model: `gemma4:e4b`, or `qwen3:8b`
 - A copy of *Star Wars: Empire at War* with an existing mod project
 
 ---
@@ -92,7 +103,7 @@ sudo dnf install ./<filename>.rpm
 
 ### First Launch
 
-Open your mod's root directory via **File → Open Project**.
+Open your mod's root directory via **File → Open mod…**.
 
 ---
 

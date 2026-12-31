@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.global;
 
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
@@ -25,17 +26,17 @@ public class GameObjectFiles {
     public GameObjectFiles(String workspace) {
         File workspaceDir = new File(workspace);
         File xmlDir = FileUtil.findSubFile(workspaceDir, "XML");
-        File dataFile = FileUtil.findSubFile(xmlDir, GAME_OBJECT_CONFIG + ".xml");
+        File dataFile = Instance.resolve("XML", GAME_OBJECT_CONFIG + ".xml");
         if (dataFile.exists()) {
             try {
                 DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-                gameObjectDataFile = documentBuilder.parse(dataFile);
+                gameObjectDataFile = documentBuilder.parse(org.rawedit.unitseditor.util.file.TextFile.xml(dataFile));
                 NodeList files = gameObjectDataFile.getElementsByTagName("File");
                 gameObjectNames.clear();
                 for (int i = 0; i < files.getLength(); i++) {
                     Node file = files.item(i);
-                    gameObjectNames.add(file.getTextContent());
-                    gameObjectFiles.add(FileUtil.findSubFile(xmlDir, file.getTextContent().trim().split("/")));
+                    gameObjectNames.add(file.getTextContent().trim());
+                    gameObjectFiles.add(FileUtil.findSubFile(xmlDir, file.getTextContent()));
                 }
             } catch (Exception e) {
                 log.error(e);

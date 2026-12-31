@@ -1,10 +1,8 @@
 package org.rawedit.unitseditor.util;
 
-import org.rawedit.unitseditor.data.SeparatedList;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 public final class ArrayUtil {
 
@@ -35,9 +33,5 @@ public final class ArrayUtil {
             }
         }
         return null;
-    }
-
-    public static <E> SeparatedList<E> toSeparatedList(Stream<E> stream, String delimiter) {
-        return new SeparatedList<>(stream.toList(), delimiter);
     }
 }

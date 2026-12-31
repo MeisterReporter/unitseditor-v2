@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components.dialog;
 
+import org.rawedit.unitseditor.settings.Language;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -34,22 +35,19 @@ import javafx.util.Pair;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.javafx.ResizeHandler;
 import org.rawedit.javafx.window.WindowBuilder;
-import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.AutocompletionTextField;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.SvgImageView;
 import org.rawedit.unitseditor.components.editors.AlamoObjectViewer;
-import org.rawedit.unitseditor.hardpoints.Hardpoint;
 import org.rawedit.unitseditor.hardpoints.HardpointTypes;
-import org.rawedit.unitseditor.hardpoints.projectiles.Projectile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
+import org.rawedit.unitseditor.unit.XmlEdits;
 import org.rawedit.unitseditor.util.FXUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ResourceBundle;
@@ -144,7 +142,7 @@ public class MultiHardpointDialog {
      */
     public MultiHardpointDialog(List<Bone> availableBones) {
         this.availableBones = availableBones;
-        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Locale.getDefault());
+        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Language.getLocale());
         initializeDialog();
     }
 
@@ -307,20 +305,20 @@ public class MultiHardpointDialog {
      * Bone section — Fire Bone A/B side-by-side; each field has a bone-existence warning below it.
      */
     private VBox buildBoneSection() {
-        fieldAttachmentBone = createBoneTextField("(required)");
+        fieldAttachmentBone = createBoneTextField(bundle.getString("multi_hardpoint.required"));
         labelAttachmentBoneWarning = buildWarningLabel();
 
-        fieldCollisionBone = createBoneTextField("(optional)");
+        fieldCollisionBone = createBoneTextField(bundle.getString("multi_hardpoint.optional"));
         labelCollisionBoneWarning = buildWarningLabel();
 
-        fieldDamageBone = createBoneTextField("(optional)");
+        fieldDamageBone = createBoneTextField(bundle.getString("multi_hardpoint.optional"));
         labelDamageBoneWarning = buildWarningLabel();
 
-        fieldParticleBone = createBoneTextField("(optional)");
+        fieldParticleBone = createBoneTextField(bundle.getString("multi_hardpoint.optional"));
         labelParticleBoneWarning = buildWarningLabel();
 
-        fieldFireBoneA = createBoneTextField("(optional)");
-        fieldFireBoneB = createBoneTextField("(optional)");
+        fieldFireBoneA = createBoneTextField(bundle.getString("multi_hardpoint.optional"));
+        fieldFireBoneB = createBoneTextField(bundle.getString("multi_hardpoint.optional"));
         labelFireBonesWarning = buildWarningLabel();
 
         wireBoneField(fieldAttachmentBone, labelAttachmentBoneWarning);
@@ -495,7 +493,7 @@ public class MultiHardpointDialog {
         boneTree.setMaxHeight(500);
         // Show the Dialog
         Alert alert = new DialogBuilder()
-                .setTitle("Bone Inspector")
+                .setTitle(bundle.getString("multi_hardpoint.bones"))
                 .setContent(boneTree)
                 .build();
         alert.getButtonTypes().addAll(ButtonType.APPLY, ButtonType.CANCEL);
@@ -874,8 +872,6 @@ public class MultiHardpointDialog {
      * Immutable data container for a single generated hardpoint configuration.
      */
     public static class HardpointTemplate {
-        private static final Logger log = Logger.getClientInstance();
-
         private String name;
         private String type;
         private boolean isTargetable;
@@ -901,40 +897,39 @@ public class MultiHardpointDialog {
         private String fireProjectile;
         private String fireSfxEvent;
 
-        public Hardpoint apply(Hardpoint hardpoint) {
-            hardpoint.setName(name);
-            hardpoint.setType(type);
-            boolean isWeapon = !HardpointTypes.isNoWeapon(type);
-            hardpoint.setTargetable(isTargetable);
-            hardpoint.setDestroyable(isDestroyable);
-            hardpoint.setHealth(health);
-            hardpoint.setTooltipText(tooltipText);
-            hardpoint.setAttachmentBone(attachmentBone);
-            if (collisionBone != null && !collisionBone.isEmpty()) hardpoint.setCollisionBone(collisionBone);
-            if (damageBone != null && !damageBone.isEmpty()) hardpoint.setDamageBone(damageBone);
-            if (particleBone != null && !particleBone.isEmpty()) hardpoint.setParticlesBone(particleBone);
-            if (isWeapon) {
-                if (fireBoneA != null && !fireBoneA.isEmpty()) hardpoint.setFireBoneA(fireBoneA);
-                if (fireBoneB != null && !fireBoneB.isEmpty()) hardpoint.setFireBoneB(fireBoneB);
-                hardpoint.setConeWidth(fireConeWidth);
-                hardpoint.setConeHeight(fireConeHeight);
-                hardpoint.setMinRechargeSeconds(rechargeMin);
-                hardpoint.setMaxRechargeSeconds(rechargeMax);
-                hardpoint.setFireCount(pulseCount);
-                hardpoint.setFireDelay(pulseDelay);
-                hardpoint.setFireRange(fireRange);
-                Projectile projectile = Instance.getProjectileData()
-                        .loadProjectileByName(fireProjectile, hardpoint.getProblems());
-                if (projectile != null) {
-                    hardpoint.setFireProjectile(projectile);
-                } else {
-                    log.error("Projectile '%s' not found for Hardpoint '%s'".formatted(fireProjectile,
-                            hardpoint.getName()));
-                }
-                hardpoint.setFireSound(fireSfxEvent);
-            }
-            hardpoint.validate(null);
-            return hardpoint;
+        public String name() {
+            return name;
+        }
+
+        /** The tags of the hardpoint in the order the game's files have them. */
+        public List<XmlEdits.Tag> tags() {
+            List<XmlEdits.Tag> tags = new ArrayList<>();
+            add(tags, "Type", type);
+            add(tags, "Is_Targetable", isTargetable ? "Yes" : "No");
+            add(tags, "Is_Destroyable", isDestroyable ? "Yes" : "No");
+            add(tags, "Health", health);
+            add(tags, "Tooltip_Text", tooltipText);
+            add(tags, "Attachment_Bone", attachmentBone);
+            add(tags, "Collision_Mesh", collisionBone);
+            add(tags, "Damage_Decal", damageBone);
+            add(tags, "Damage_Particles", particleBone);
+            if (HardpointTypes.isNoWeapon(type)) return tags;
+            add(tags, "Fire_Bone_A", fireBoneA);
+            add(tags, "Fire_Bone_B", fireBoneB);
+            add(tags, "Fire_Cone_Width", fireConeWidth);
+            add(tags, "Fire_Cone_Height", fireConeHeight);
+            add(tags, "Fire_Projectile_Type", fireProjectile);
+            add(tags, "Fire_Min_Recharge_Seconds", rechargeMin);
+            add(tags, "Fire_Max_Recharge_Seconds", rechargeMax);
+            add(tags, "Fire_Pulse_Count", pulseCount);
+            add(tags, "Fire_Pulse_Delay_Seconds", pulseDelay);
+            add(tags, "Fire_Range_Distance", fireRange);
+            add(tags, "Fire_SFXEvent", fireSfxEvent);
+            return tags;
+        }
+
+        private static void add(List<XmlEdits.Tag> tags, String name, Object value) {
+            if (value != null && !value.toString().isBlank()) tags.add(new XmlEdits.Tag(name, value.toString()));
         }
     }
 }

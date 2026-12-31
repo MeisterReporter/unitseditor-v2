@@ -5,14 +5,17 @@ import org.rawedit.logging.Logger;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
+import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -28,16 +31,18 @@ public final class FileUtil {
 
     public static List<File> listFilesRecursively(File dir, String extension) {
         if (dir == null || !dir.isDirectory()) return Collections.emptyList();
-        if (extension == null) extension = "";
-        String ext = extension.startsWith(".") ? extension.toLowerCase() : "." + extension.toLowerCase();
+        // Without an extension every file counts
+        String ext = extension == null || extension.isEmpty() ? ""
+                : extension.startsWith(".") ? extension.toLowerCase() : "." + extension.toLowerCase();
 
-        try (Stream<Path> stream = Files.walk(dir.toPath())) {
+        try (Stream<Path> stream = Files.walk(dir.toPath(), FileVisitOption.FOLLOW_LINKS)) {
             return stream
                     .filter(Files::isRegularFile)
                     .filter(p -> p.getFileName().toString().toLowerCase().endsWith(ext))
                     .map(Path::toFile)
                     .collect(Collectors.toList());
-        } catch (IOException e) {
+        } catch (IOException | UncheckedIOException e) {
+            log.warning("Cannot list " + dir + ": " + e.getMessage());
             return Collections.emptyList();
         }
     }
@@ -47,50 +52,43 @@ public final class FileUtil {
      * Empire at War is developed for Windows, which has a case-insensitive file system. To ensure easy compatibility
      * with Unix systems, the method searches case-insensitive.
      * <p>
-     * If the file is not found in the parent, the method will return a new File with the given path, which may or may
-     * not exist.
+     * If the file is not found, the method returns the path at which it would be, with the existing folders in their
+     * spelling on disk. It never throws, so check {@link File#exists()}.
      *
-     * @param parent     The parent file, which should be a folder. Must not be null and must exist.
-     * @param offsprings The path to the subfile, relative to the parent. Each element of the array represents a level
-     *                   in the path. Must not be null and must not contain path separators.
+     * @param parent     The folder to search in. It does not have to exist.
+     * @param offsprings The path to the subfile, relative to the parent. Each element is a level in the path; elements
+     *                   with separators, as they occur in the game's files, are split.
      *
      * @return The found subfile, or a new File with the given path if the file is not found in the parent.
      */
     public static File findSubFile(File parent, String... offsprings) {
-        String name = findSubFileName(parent, offsprings);
-        if (name == null) return new File(parent, String.join("/", offsprings));
-        return new File(parent, name);
+        File current = parent;
+        for (String offspring : split(offsprings)) {
+            File exact = new File(current, offspring);
+            File found = exact.exists() ? exact : findIgnoreCase(current, offspring);
+            // Keep the spelling on disk for the part that exists, so that a new file lands in the right folder
+            current = found != null ? found : exact;
+        }
+        return current;
     }
 
-    public static String findSubFileName(File parent, String... offsprings) {
-        if (!parent.exists()) {
-            throw new IllegalArgumentException("Parent does not exist");
+    private static File findIgnoreCase(File folder, String name) {
+        String[] names = folder.list();
+        if (names == null) return null;
+        for (String candidate : names) {
+            if (candidate.equalsIgnoreCase(name)) return new File(folder, candidate);
         }
-        File[] files = parent.listFiles();
-        if (files == null) {
-            return null;
-        }
-        StringBuilder path = new StringBuilder();
-        for (int i = 0; i < offsprings.length; i++) {
-            String offspring = offsprings[i];
-            if (offspring.contains("/") || offspring.contains("\\")) {
-                throw new IllegalArgumentException("Offsprings should not contain path separators: %s"
-                        .formatted(offspring));
-            }
-            assert files != null : "FileUtil.findSubFileName: files is null, should never happen here. Method probably used incorrectly.";
-            for (File f : files) {
-                if (f.getName().equalsIgnoreCase(offspring)) {
-                    path.append(f.getName());
-                    if (i < offsprings.length - 1) path.append(File.separator);
-                }
-            }
-            files = new File(parent, path.toString()).listFiles();
-            if (files == null && i < offsprings.length - 1) {
-                return null;
-            }
-        }
+        return null;
+    }
 
-        return path.toString();
+    private static List<String> split(String... paths) {
+        List<String> result = new ArrayList<>();
+        for (String path : paths) {
+            for (String part : path.trim().split("[/\\\\]+")) {
+                if (!part.isEmpty()) result.add(part);
+            }
+        }
+        return result;
     }
 
     /**

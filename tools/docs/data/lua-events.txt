@@ -1,0 +1,18 @@
+# Events of AI plans. The game calls <TaskForce>_<Event>, else Default_<Event> of PGEvents.lua.
+# name(params) | certainty | description
+Unit_Destroyed() | implemented | A member of the task force died.
+No_Units_Remaining() | implemented | The last member of the task force died.
+Unit_Damaged(tf:TaskForce, unit:GameObject, attacker:GameObject, deliberate:boolean) | implemented | A member took damage. The default handler retreats, heals or uses defensive abilities.
+Target_In_Range(tf:TaskForce, unit:GameObject, target:GameObject) | implemented | A member has a target in range.
+Hardpoint_Target_In_Range(tf:TaskForce, unit:GameObject, target:GameObject) | inferred | A hard point of a member has a target in range.
+Unit_Move_Finished(tf:TaskForce, unit:GameObject) | implemented | A member arrived at the place the task force moved to.
+Unit_Diversion_Finished(tf:TaskForce, unit:GameObject) | inferred | A member finished a Divert.
+Unit_Ability_Ready(tf:TaskForce, unit:GameObject, ability:string) | inferred | An ability of a member is ready again.
+Unit_Ability_Finished(tf:TaskForce, unit:GameObject) | inferred | An ability of a member has ended.
+Unit_Ability_Cancelled(tf:TaskForce, unit:GameObject, ability:string) | inferred | An ability of a member was cancelled.
+Current_Target_Destroyed(tf:TaskForce) | implemented | The target of the last Attack_Target died.
+Original_Target_Destroyed(tf:TaskForce) | implemented | The target of the plan's goal died.
+Original_Target_Owner_Changed(tf:TaskForce, old_player:Player, new_player:Player) | implemented | The target of the plan's goal has a new owner.
+Production_Failed(tf:TaskForce, failed_object_type:GameObjectType) | inferred | A unit of the task force could not be produced.
+Space_Conflict_Begin() | inferred | A space battle around the fleet began (galactic map).
+Space_Conflict_End() | inferred | The space battle ended (galactic map).

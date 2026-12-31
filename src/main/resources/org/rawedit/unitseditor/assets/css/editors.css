@@ -1,0 +1,736 @@
+/* editors.css - shared look of the asset editors (textures, audio, movies, camera paths, tables, hex, text) */
+
+.asset-editor {
+    -fx-background-color: -color-base-dark;
+}
+
+/* ----- Toolbar ----- */
+
+.editor-toolbar {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: transparent transparent -color-border-standard transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 3px 8px;
+    -fx-spacing: 2px;
+    -fx-alignment: center-left;
+    -fx-min-height: 34px;
+}
+
+.editor-toolbar .toolbar-separator {
+    -fx-background-color: -color-border-standard;
+    -fx-min-width: 1px;
+    -fx-max-width: 1px;
+    -fx-min-height: 18px;
+    -fx-max-height: 18px;
+}
+
+.asset-editor .tool-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 4px 5px;
+    -fx-text-fill: -color-text-primary;
+}
+
+.asset-editor .tool-button:hover {
+    -fx-background-color: -color-button-hover;
+}
+
+.asset-editor .tool-button:pressed,
+.asset-editor .tool-button:selected {
+    -fx-background-color: -color-selection-blue;
+}
+
+.asset-editor .tool-button:focus-visible {
+    -fx-border-color: -color-accent-blue;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-padding: 3px 4px;
+}
+
+.asset-editor .tool-button:disabled {
+    -fx-opacity: 0.35;
+}
+
+.editor-toolbar .combo-box {
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-min-height: 26px;
+    -fx-max-height: 26px;
+}
+
+.editor-toolbar .combo-box > .list-cell {
+    -fx-padding: 2px 8px;
+}
+
+.asset-editor .tool-text {
+    -fx-font-size: 12px;
+}
+
+.asset-editor .channel-button {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-min-width: 26px;
+    -fx-min-height: 24px;
+}
+
+.asset-editor .editor-icon {
+    -fx-fill: -color-text-primary;
+}
+
+.asset-editor .tool-button:selected .editor-icon {
+    -fx-fill: white;
+}
+
+.asset-editor .play-button {
+    -fx-background-color: -color-accent-blue;
+    -fx-background-radius: 16px;
+    -fx-padding: 6px;
+}
+
+.asset-editor .play-button:hover {
+    -fx-background-color: -color-default-button;
+}
+
+.asset-editor .play-button .editor-icon {
+    -fx-fill: white;
+}
+
+/* ----- Side panel ----- */
+
+.side-panel-scroll,
+.side-panel-scroll > .viewport {
+    -fx-background-color: -color-panel-gray;
+    -fx-background: -color-panel-gray;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.side-panel {
+    -fx-background-color: -color-panel-gray;
+    -fx-padding: 4px 0 12px 0;
+}
+
+.side-section {
+    -fx-padding: 12px 14px 14px 14px;
+    -fx-spacing: 8px;
+    -fx-border-color: transparent transparent -color-border-light transparent;
+    -fx-border-width: 1px;
+}
+
+.side-section.last {
+    -fx-border-color: transparent;
+}
+
+.side-section > .section-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+    -fx-padding: 0 0 2px 0;
+}
+
+.side-panel .field-name {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 12px;
+}
+
+.side-panel .field-value {
+    -fx-font-size: 12px;
+}
+
+.side-panel .hint {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 11px;
+}
+
+.side-panel .hint.warning {
+    -fx-text-fill: -color-warning;
+}
+
+.side-panel .button,
+.side-panel .toggle-button {
+    -fx-font-size: 12px;
+    -fx-padding: 4px 8px;
+}
+
+.side-panel .text-field {
+    -fx-padding: 3px 6px;
+}
+
+.side-panel .text-field,
+.side-panel .combo-box {
+    -fx-font-size: 12px;
+}
+
+/* ----- Content ----- */
+
+.asset-editor .split-pane {
+    -fx-background-color: -color-base-dark;
+    -fx-padding: 0;
+}
+
+/* The panes of an editor touch each other, unlike the panels of the main window */
+.asset-editor .split-pane > * {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-padding: 0;
+}
+
+.asset-editor .split-pane > .split-pane-divider:horizontal {
+    -fx-background-color: -color-border-standard;
+    -fx-padding: 0 1px;
+}
+
+.asset-editor .split-pane > .split-pane-divider:vertical {
+    -fx-background-color: -color-border-standard;
+    -fx-padding: 1px 0;
+}
+
+.asset-editor .busy-bar {
+    -fx-pref-height: 3px;
+    -fx-min-height: 3px;
+    -fx-max-height: 3px;
+}
+
+.asset-editor .message-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.asset-editor .message-text {
+    -fx-text-fill: -color-text-muted;
+}
+
+/* The bar below the content with playback controls */
+.transport-bar {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard transparent transparent transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 6px 12px;
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+
+.transport-bar .time-label {
+    -fx-font-family: "monospace";
+    -fx-font-size: 12px;
+}
+
+.transport-bar .time-label.muted {
+    -fx-text-fill: -color-text-muted;
+}
+
+/* ----- Tables ----- */
+
+.asset-editor .table-view {
+    -fx-background-color: -color-base-dark;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-padding: 0;
+}
+
+.asset-editor .search-field {
+    -fx-font-size: 12px;
+    -fx-padding: 3px 8px;
+}
+
+/* ----- Text ----- */
+
+.find-bar {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: transparent transparent -color-border-standard transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 6px 10px;
+    -fx-hgap: 6px;
+    -fx-vgap: 6px;
+}
+
+.find-bar .text-field {
+    -fx-font-size: 12px;
+    -fx-padding: 3px 8px;
+}
+
+.find-bar .button {
+    -fx-font-size: 12px;
+    -fx-padding: 3px 10px;
+}
+
+.find-bar .tool-button {
+    -fx-padding: 4px 5px;
+}
+
+.find-bar .no-match {
+    -fx-text-fill: -color-error;
+}
+
+.asset-editor .code-area {
+    -fx-font-size: 13px;
+}
+
+.asset-editor .code-area .found {
+    -rtfx-background-color: rgba(234, 194, 109, 0.28);
+}
+
+.asset-editor .code-area .found-current {
+    -rtfx-background-color: rgba(234, 194, 109, 0.6);
+}
+
+.asset-editor .code-area .text.keyword {
+    -fx-fill: #c678dd;
+}
+
+.asset-editor .code-area .text.type {
+    -fx-fill: #56b6c2;
+}
+
+.asset-editor .code-area .text.semantic {
+    -fx-fill: #e5c07b;
+}
+
+.asset-editor .code-area .text.preprocessor {
+    -fx-fill: #d19a66;
+}
+
+.asset-editor .code-area .text.comment {
+    -fx-fill: #7a7e85;
+}
+
+.asset-editor .code-area .text.string {
+    -fx-fill: #98c379;
+}
+
+.asset-editor .code-area .text.number {
+    -fx-fill: #d19a66;
+}
+
+.asset-editor .code-area .text.function {
+    -fx-fill: #61afef;
+}
+
+/* ----- Object form ----- */
+
+.asset-editor .view-switch .tool-button {
+    -fx-font-size: 12px;
+    -fx-padding: 4px 12px;
+}
+
+.object-form,
+.object-list {
+    -fx-background-color: -color-base-dark;
+}
+
+.object-list {
+    -fx-background-color: -color-panel-gray;
+}
+
+.form-bar {
+    -fx-padding: 6px 10px;
+    -fx-border-color: transparent transparent -color-border-light transparent;
+    -fx-border-width: 1px;
+}
+
+.form-bar .button,
+.form-bar .combo-box {
+    -fx-font-size: 12px;
+    -fx-padding: 3px 10px;
+}
+
+.form-bar .combo-box {
+    -fx-padding: 0;
+    -fx-min-height: 26px;
+    -fx-max-height: 26px;
+    -fx-pref-width: 110px;
+}
+
+.form-bar .combo-box > .list-cell {
+    -fx-padding: 2px 8px;
+}
+
+.object-form .form-scroll,
+.object-form .form-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: -color-base-dark;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.form-content {
+    -fx-padding: 12px 14px 20px 14px;
+    -fx-spacing: 14px;
+}
+
+.form-content > VBox {
+    -fx-spacing: 14px;
+}
+
+.form-section {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 8px;
+    -fx-border-color: -color-border-light;
+    -fx-border-radius: 8px;
+    -fx-padding: 10px 8px 12px 14px;
+}
+
+.form-section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 6px 0;
+}
+
+.form-row {
+    -fx-padding: 3px 0;
+}
+
+.form-name {
+    -fx-font-size: 12px;
+    -fx-min-width: 210px;
+    -fx-pref-width: 210px;
+    -fx-max-width: 210px;
+    -fx-padding: 5px 0 0 0;
+}
+
+.form-name.unset {
+    -fx-text-fill: -color-text-muted;
+}
+
+.form-name.repeated {
+    -fx-font-style: italic;
+}
+
+.form-name.form-block-name {
+    -fx-min-width: -1;
+    -fx-pref-width: -1;
+    -fx-max-width: -1;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+}
+
+.object-form .text-field,
+.object-form .text-area {
+    -fx-font-size: 12px;
+}
+
+.object-form .form-row .text-field {
+    -fx-padding: 4px 8px;
+}
+
+.form-input {
+    -fx-background-color: -color-base-dark;
+    -fx-background-radius: 6px;
+    -fx-border-color: -color-border-standard;
+    -fx-border-radius: 6px;
+    -fx-padding: 0 2px 0 0;
+}
+
+.form-input:focus-within {
+    -fx-border-color: -color-accent-blue;
+}
+
+.object-form .form-input .text-field,
+.object-form .form-input .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 3px 8px;
+}
+
+.object-form .form-input .tool-button {
+    -fx-padding: 2px 3px;
+}
+
+.form-icon {
+    -fx-padding: 1px 0 1px 4px;
+    -fx-min-width: 32px;
+    -fx-alignment: center;
+}
+
+.form-note,
+.muted {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 11px;
+}
+
+.form-switch .toggle-button {
+    -fx-font-size: 12px;
+    -fx-padding: 3px 14px;
+    -fx-min-width: 56px;
+}
+
+.form-switch .toggle-button.first {
+    -fx-background-radius: 6px 0 0 6px;
+    -fx-border-radius: 6px 0 0 6px;
+}
+
+.form-switch .toggle-button.last {
+    -fx-background-radius: 0 6px 6px 0;
+    -fx-border-radius: 0 6px 6px 0;
+}
+
+.form-switch .toggle-button:selected {
+    -fx-background-color: -color-selection-blue;
+}
+
+.form-switch .form-note {
+    -fx-padding: 0 0 0 10px;
+}
+
+.form-chips {
+    -fx-alignment: center-left;
+}
+
+.form-chip {
+    -fx-background-color: -color-elevated-light;
+    -fx-background-radius: 6px;
+    -fx-padding: 0 2px 0 8px;
+    -fx-alignment: center-left;
+    -fx-min-height: 24px;
+    -fx-font-size: 12px;
+}
+
+.object-form .form-chip .tool-button {
+    -fx-padding: 3px;
+}
+
+.form-chips .hyperlink {
+    -fx-font-size: 12px;
+}
+
+.form-key {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.form-text-entry {
+    -fx-spacing: 2px;
+}
+
+.form-text-entry .form-key {
+    -fx-font-weight: normal;
+    -fx-text-fill: -color-text-muted;
+}
+
+.object-form .form-remove {
+    -fx-opacity: 0;
+    -fx-padding: 5px;
+}
+
+.form-row:hover > HBox > .form-remove,
+.form-row:focus-within > HBox > .form-remove {
+    -fx-opacity: 1;
+}
+
+.object-form .form-row > HBox > .form-remove:disabled {
+    -fx-opacity: 0;
+}
+
+.form-remove-space {
+    -fx-min-width: 24px;
+}
+
+.form-block {
+    -fx-border-color: transparent transparent transparent -color-border-standard;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 0 0 0 12px;
+}
+
+.form-block .form-name {
+    -fx-min-width: 196px;
+    -fx-pref-width: 196px;
+    -fx-max-width: 196px;
+}
+
+.form-block .form-block .form-name {
+    -fx-min-width: 182px;
+    -fx-pref-width: 182px;
+    -fx-max-width: 182px;
+}
+
+.form-row > .form-problems {
+    -fx-padding: 2px 24px 2px 218px;
+}
+
+.form-block .form-problems {
+    -fx-padding: 2px 24px 2px 204px;
+}
+
+.form-problem {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-text-muted;
+}
+
+.form-problem.warning {
+    -fx-text-fill: -color-warning;
+}
+
+.form-help {
+    -fx-background-color: -color-panel-gray;
+    -fx-border-color: -color-border-standard transparent transparent transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 6px 14px;
+    -fx-min-height: 74px;
+    -fx-pref-height: 74px;
+    -fx-max-height: 74px;
+}
+
+.form-help .label {
+    -fx-font-size: 12px;
+}
+
+.object-form .form-help {
+    -fx-alignment: center-left;
+    -fx-spacing: 1px;
+}
+
+.form-placeholder {
+    -fx-alignment: center;
+    -fx-text-fill: -color-text-muted;
+}
+
+.object-list .list-view {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 4px;
+}
+
+.object-list .list-cell {
+    -fx-padding: 4px 8px;
+    -fx-background-radius: 6px;
+}
+
+.object-list .list-cell .label {
+    -fx-font-size: 12px;
+}
+
+.object-list .list-cell .label.muted {
+    -fx-font-size: 11px;
+}
+
+.object-list .list-cell .label.warning {
+    -fx-text-fill: -color-warning;
+}
+
+.add-tag {
+    -fx-padding: 4px;
+}
+
+.add-tag .list-cell {
+    -fx-padding: 4px 8px;
+}
+
+.add-tag .muted,
+.suggestions {
+    -fx-padding: 4px;
+}
+
+.suggestions .muted {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 11px;
+}
+
+/* ----- Unit editor ----- */
+
+.list-switch {
+    -fx-padding: 6px 8px 0 8px;
+}
+
+.asset-editor .list-switch .tool-button {
+    -fx-padding: 4px 10px;
+}
+
+.hardpoint-bar {
+    -fx-alignment: center-left;
+    -fx-padding: 6px 8px 0 12px;
+}
+
+.summary-card {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 8px;
+    -fx-border-color: -color-border-light;
+    -fx-border-radius: 8px;
+    -fx-padding: 10px 14px;
+    -fx-hgap: 22px;
+    -fx-vgap: 8px;
+}
+
+.summary-card .summary-value {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.unit-sidebar {
+    -fx-padding: 8px;
+}
+
+.unit-sidebar .muted {
+    -fx-font-size: 11px;
+    -fx-text-fill: -color-text-muted;
+}
+
+.unit-problems .list-cell {
+    -fx-padding: 5px 8px;
+}
+
+.unit-problems .label {
+    -fx-font-size: 12px;
+}
+
+.object-list .list-cell:selected .muted,
+.unit-problems .list-cell:selected .muted,
+.add-tag .list-cell:selected .muted,
+.suggestions .list-cell:selected .muted {
+    -fx-text-fill: -color-text-primary;
+}
+
+.form-chips .chip-input {
+    -fx-alignment: center-left;
+}
+
+.object-form.narrow .form-name,
+.object-form.narrow .form-block .form-name {
+    -fx-min-width: 110px;
+    -fx-pref-width: 110px;
+    -fx-max-width: 110px;
+}
+
+.object-form.narrow .form-name.form-block-name {
+    -fx-max-width: -1;
+    -fx-pref-width: -1;
+}
+
+.object-form.narrow .form-unit {
+    visibility: hidden;
+    -fx-pref-width: 0;
+    -fx-min-width: 0;
+}
+
+.object-form.narrow .text-field {
+    -fx-min-width: 40px;
+}
+
+.object-form.narrow .form-problems {
+    -fx-padding: 2px 24px 2px 0;
+}
+
+.object-form.narrow .form-content {
+    -fx-padding: 10px 8px 16px 8px;
+}
+
+.object-form.narrow .form-bar .combo-box {
+    -fx-pref-width: 90px;
+    -fx-min-width: 90px;
+}
+
+.asset-editor.unit-sidebar {
+    -fx-background-color: transparent;
+}
+
+.unit-sidebar .side-panel-scroll,
+.unit-sidebar .side-panel-scroll > .viewport,
+.unit-sidebar .side-panel {
+    -fx-background-color: transparent;
+}

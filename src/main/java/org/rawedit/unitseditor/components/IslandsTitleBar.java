@@ -18,6 +18,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import org.rawedit.unitseditor.settings.Language;
 
 import java.io.IOException;
@@ -211,7 +212,7 @@ public class IslandsTitleBar extends VBox {
 
         // Close Button
         closeButton.setOnAction(event -> {
-            stage.close();
+            requestClose();
         });
 
         // Window dragging
@@ -220,6 +221,13 @@ public class IslandsTitleBar extends VBox {
 
         // Right-click handler
         this.addEventFilter(MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
+    }
+
+    /** Like closing a window by the system: whoever listens can keep it open. */
+    private void requestClose() {
+        WindowEvent request = new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST);
+        stage.fireEvent(request);
+        if (stage.isShowing() && !request.isConsumed()) stage.close();
     }
 
     /**
@@ -252,7 +260,7 @@ public class IslandsTitleBar extends VBox {
         maximizeItem.setDisable(!enableMaximize);
 
         MenuItem closeItem = new MenuItem(bundle.getString("title_bar.close"));
-        closeItem.setOnAction(e -> stage.close());
+        closeItem.setOnAction(e -> requestClose());
 
         controlContextMenu.getItems().addAll(restoreItem, minimizeItem, maximizeItem, closeItem);
         return controlContextMenu;

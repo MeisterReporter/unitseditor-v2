@@ -13,6 +13,6 @@ uniform vec3 lightColor;
 uniform vec3 objectColor;
 
 void main() {
-    // Color in BGR
+    // A material without a shader is plain green, as in the engine
     FragColor = vec4(0, 1.0, 0, 1.0);
 }

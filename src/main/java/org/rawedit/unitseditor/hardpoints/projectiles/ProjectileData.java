@@ -19,15 +19,20 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.regex.Pattern;
 
 @SuppressWarnings({"unused"})
 public class ProjectileData {
 
     public static final Logger log = Logger.getClientInstance();
+
+    private static final Pattern PROJECTILE_ELEMENT = Pattern.compile("<Projectile\\s", Pattern.CASE_INSENSITIVE);
 
     private final ArrayList<Document> projectiles = new ArrayList<>();
     private final ArrayList<String> allProjectileNames = new ArrayList<>();
@@ -44,15 +49,11 @@ public class ProjectileData {
                 log.warning(xmlDir.getAbsolutePath() + " does not exist");
                 return;
             }
-            ProjectSettings settings = settingsManager.getProject(ProjectSettings.class);
-            List<String> list = settings.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class);
-            // Load projectile files from settings
-            if (list != null
-                    && !list.isEmpty()) {
-                setFile(list);
-            } else {
-                changeFile();
-            }
+            List<String> files = settingsManager.getProject(ProjectSettings.class)
+                    .getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class);
+            if (files != null) load(files);
+            // Nothing chosen yet, or the chosen files are gone: search instead of asking in the middle of loading
+            if (projectiles.isEmpty()) load(detectFiles());
         } else {
             log.info("Workspace is null");
         }
@@ -129,82 +130,55 @@ public class ProjectileData {
         return false;
     }
 
-    private void setFile(List<String> files) {
-        ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/dialogs",
-                Language.getLocale(), getClass().getClassLoader());
-        log.debug("Projectile Files to Set " + files);
+    private void load(List<String> files) {
         for (String fileName : files) {
-            File projectileFile = new File(xmlDir.getAbsolutePath() + "/" + fileName);
+            File file = FileUtil.findSubFile(xmlDir, fileName);
+            if (!file.isFile()) {
+                log.info("Projectile file is not part of the mod: " + fileName);
+                continue;
+            }
             try {
-                if (projectileFile.exists()) {
-                    DocumentBuilder documentBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-                    Document parsedFile = documentBuilder.parse(projectileFile);
-                    projectiles.add(parsedFile);
-                    if (validateFile(parsedFile)) {
-                        ProjectSettings settings = settingsManager.getProject(ProjectSettings.class);
-                        List<String> list = settings.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class);
-                        // Save to settings if required
-                        if (list == null || list.isEmpty() || !list.equals(files)) {
-                            settings.set(ProjectSettings.KEY_PROJECTILE_FILES, files);
-                            log.debug("Refreshed Settings");
-                            log.debug("Projectile Files: " + settings.getList(ProjectSettings.KEY_PROJECTILE_FILES,
-                                    String.class));
-                        } else {
-                            log.debug("No Update for the Projectile file needed");
-                            log.debug("Projectile Files: " + list);
-                        }
-                    } else {
-                        log.error("Projectile file is not valid!");
-                        Alert alert = new DialogBuilder()
-                                .setAlertType(Alert.AlertType.ERROR)
-                                .setTitle(bundle.getString("projectile_data.invalid_file.title"))
-                                .setHeaderText(bundle.getString("projectile_data.invalid_file.header"))
-                                .setContentText(
-                                        bundle.getString("projectile_data.invalid_file.content")
-                                                .formatted(fileName)
-                                )
-                                .build();
-                        alert.getButtonTypes().clear();
-                        alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-                        Optional<ButtonType> result = alert.showAndWait();
-                        if (result.isPresent() && result.get() == ButtonType.OK) {
-                            changeFile();
-                            return;
-                        }
-                    }
-                } else {
-                    log.error("Projectile file could not be found!");
-                    Alert alert = new DialogBuilder()
-                            .setAlertType(Alert.AlertType.ERROR)
-                            .setTitle(bundle.getString("projectile_data.no_file.title"))
-                            .setHeaderText(bundle.getString("projectile_data.no_file.header"))
-                            .setContentText(
-                                    bundle.getString("projectile_data.no_file.content")
-                                            .formatted(fileName)
-                            )
-                            .build();
-                    alert.getButtonTypes().clear();
-                    alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-                    Optional<ButtonType> result = alert.showAndWait();
-                    if (result.isPresent() && result.get() == ButtonType.OK) {
-                        changeFile();
-                        return;
-                    }
+                Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(org.rawedit.unitseditor.util.file.TextFile.xml(file));
+                projectiles.add(document);
+                if (!validateFile(document)) {
+                    log.warning("%s contains more than projectiles.".formatted(fileName));
                 }
             } catch (Exception e) {
+                log.error("Cannot read projectile file: " + fileName);
                 log.error(e);
             }
         }
     }
 
+    /**
+     * Finds the files that define projectiles.
+     *
+     * @return paths relative to the XML folder
+     */
+    private List<String> detectFiles() {
+        List<String> result = new ArrayList<>();
+        for (File file : FileUtil.listFilesRecursively(xmlDir, "xml")) {
+            try {
+                String text = Files.readString(file.toPath(), StandardCharsets.ISO_8859_1);
+                if (PROJECTILE_ELEMENT.matcher(text).find()) {
+                    result.add(xmlDir.toPath().relativize(file.toPath()).toString().replace('\\', '/'));
+                }
+            } catch (IOException e) {
+                log.warning("Cannot read " + file + ": " + e.getMessage());
+            }
+        }
+        log.info("Detected projectile files: " + result);
+        return result;
+    }
+
     private boolean validateFile(Document file) {
-        Node root = file.getFirstChild();
+        Node root = file.getDocumentElement();
         NodeList childs = root.getChildNodes();
         boolean error = false;
         for (int i = 0; i < childs.getLength(); i++) {
             if (childs.item(i).getNodeName().equalsIgnoreCase(Tags.PROJECTILE)) {
-                String projectileName = childs.item(i).getAttributes().getNamedItem("Name").getNodeValue();
-                allProjectileNames.add(projectileName);
+                Node name = childs.item(i).getAttributes().getNamedItem("Name");
+                if (name != null) allProjectileNames.add(name.getNodeValue());
             } else if (childs.item(i).getNodeType() != Node.COMMENT_NODE && childs.item(i)
                     .getNodeType() != Node.TEXT_NODE) {
                 error = true;
@@ -216,13 +190,13 @@ public class ProjectileData {
     public Node loadProjectileNodeByName(String name) {
         log.debug("Searching projectile node " + name);
         for (Document projectileFile : projectiles) {
-            Node root = projectileFile.getFirstChild();
+            Node root = projectileFile.getDocumentElement();
             NodeList childs = root.getChildNodes();
             for (int j = 0; j < childs.getLength(); j++) {
                 Node child = childs.item(j);
                 if (child.getNodeName().equalsIgnoreCase(Tags.PROJECTILE)) {
-                    String attributeContent = child.getAttributes().getNamedItem("Name").getTextContent();
-                    if (attributeContent.equalsIgnoreCase(name))
+                    Node attribute = child.getAttributes().getNamedItem("Name");
+                    if (attribute != null && attribute.getTextContent().equalsIgnoreCase(name))
                         return child;
                 }
             }

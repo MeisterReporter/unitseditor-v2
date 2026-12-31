@@ -1,0 +1,28 @@
+# Additions to the reference: usage notes, taken over from the older hand-written documentation and checked against
+# the published data. Tag | note
+Text_ID | Unknown text IDs show up as missing text in the game. Units of the published game use names such as TEXT_UNIT_STAR_DESTROYER; add new ones to every language file.
+Encyclopedia_Text | Several IDs are allowed, separated by spaces or commas; each one becomes a line of its own.
+MP_Encyclopedia_Text | Without it Encyclopedia_Text is used in multiplayer battles and skirmishes too.
+Encyclopedia_Unit_Class | Existing classes: TEXT_ENCYCLOPEDIA_CLASS_STRUCTURE, TEXT_ENCYCLOPEDIA_CLASS_INFANTRY and others in the text files.
+Encyclopedia_Good_Against | The tooltip has room for three icons.
+Encyclopedia_Vulnerable_To | The tooltip has room for three icons.
+Projectile_Grenade_Gravity | Higher values give a higher arc and a shorter range.
+Projectile_Grenade_Gravity_Lob_Mod | Values below 1 make a lobbed shot fly further, values above 1 make it fall sooner.
+Projectile_Texture_Slot | Cells of the published atlas used by weapons: 0,0 2,0 3,0 and 0,3. The first number is the column, the second the row, both start at 0.
+Abilities | Written with the attribute SubObjectList="Yes". Every child is one ability object whose element name is its class, for example <Combat_Bonus_Ability Name="…">.
+Unit_Abilities_Data | Written with the attribute SubObjectList="Yes". It holds one <Unit_Ability> per button; only the first two entries of a type take part in Mod_Multiplier.
+Ability_Recharge_Bonus_Percentage | Despite its name a positive value makes the recharge longer. Use a negative value to shorten it.
+HardPoints | Example: <HardPoints>HP_Nebulon_Weapon_FL, HP_Nebulon_Weapon_FR, HP_Nebulon_Engines</HardPoints>. The names must exist in a file listed by HardPointDataFiles.xml.
+Activated_Black_Market_Ability_Names | Shows the black market slot of the planet window while an object with one of these abilities is there.
+Activated_Corrupt_Planet_Ability_Names | Shows the corruption slot of the planet window while an object with one of these abilities is there.
+Activated_Remove_Corruption_Ability_Names | Shows the slot for removing corruption while an object with one of these abilities is there.
+Activated_Neutralize_Hero_Ability_Names | Shows the slot for neutralising a hero while an object with one of these abilities is there.
+Activated_Sabotage_Ability_Names | Shows the sabotage slot while an object with one of these abilities is there.
+Activated_Siphon_Credits_Ability_Names | Shows the slot for siphoning credits while an object with one of these abilities is there.
+Activated_Slice_Ability_Names | Shows the slot for slicing while an object with one of these abilities is there.
+Activated_System_Spy_Ability_Names | Shows the slot for spying on a system while an object with one of these abilities is there.
+Activated_Destroy_Planet_Ability_Names | Presumably shows the slot for destroying a planet while an object with one of these abilities is there.
+Activated_Hack_Super_Weapon_Ability_Names | Presumably shows the slot for hacking a super weapon while an object with one of these abilities is there.
+Damage_Type | The names are those of <Damage_Types> in GameConstants.xml; a mod adds its own there together with Damage_To_Armor_Mod entries.
+Armor_Type | The names are those of <Armor_Types> in GameConstants.xml; a mod adds its own there together with Damage_To_Armor_Mod entries.
+Damage_To_Armor_Mod | Written as damage type, armour type, factor; one element per pair, repeated as often as needed.

@@ -1,8 +1,12 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk;
 
-import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoChunk;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 
 public class MaterialInfo {
 
@@ -17,26 +21,75 @@ public class MaterialInfo {
             "RSkinBumpColorize.fx", "RSkinGloss.fx", "RSkinGlossColorize.fx", "RSkinShadowVolume.fx", "Skydome.fx",
             "TerrainMeshBump.fx", "TerrainMeshGloss.fx", "Tree.fx", "LightProxy.fx"};
 
-    private static final Logger log = Logger.getClientInstance();
-
     private String shaderName = "alDefault.fx";
 
-    public HashMap<String, Object> materialProperties = new HashMap<>();
+    /**
+     * Values by name, as the renderer binds them. Change them through {@link #setParameterValue}, so that they stay the
+     * same as the {@link #getParameters() parameters}.
+     */
+    public final HashMap<String, Object> materialProperties = new LinkedHashMap<>();
 
+    private final List<MaterialParameter> parameters = new ArrayList<>();
+    private AlamoChunk chunk;
+
+    /**
+     * The name of the effect file exactly as the file says, also if there is no shader for it.
+     */
     public String getShaderName() {
         return shaderName;
     }
 
     public void setShaderName(String shaderName) {
-        for (String shader : ShaderList) {
-            if (shader.toLowerCase().equals(shaderName.toLowerCase())) {
-                this.shaderName = shaderName;
+        this.shaderName = shaderName;
+    }
 
-                return;
-            }
+    /**
+     * The chunk the material was read from, or null.
+     */
+    public AlamoChunk getChunk() {
+        return chunk;
+    }
+
+    public void setChunk(AlamoChunk chunk) {
+        this.chunk = chunk;
+    }
+
+    /**
+     * All parameters in file order. The list cannot be modified.
+     */
+    public List<MaterialParameter> getParameters() {
+        return Collections.unmodifiableList(parameters);
+    }
+
+    /**
+     * Finds a parameter by name, ignoring the case.
+     *
+     * @return the parameter or null
+     */
+    public MaterialParameter getParameter(String name) {
+        for (MaterialParameter parameter : parameters) {
+            if (parameter.getName().equalsIgnoreCase(name)) return parameter;
         }
+        return null;
+    }
 
-        this.shaderName = "alDefault.fx";
+    public void addParameter(MaterialParameter parameter) {
+        addParameter(parameters.size(), parameter);
+    }
+
+    public void addParameter(int index, MaterialParameter parameter) {
+        parameters.add(index, parameter);
+        materialProperties.put(parameter.getName(), parameter.getValue());
+    }
+
+    public void removeParameter(MaterialParameter parameter) {
+        parameters.remove(parameter);
+        materialProperties.remove(parameter.getName());
+    }
+
+    public void setParameterValue(MaterialParameter parameter, Object value) {
+        parameter.setValue(value);
+        materialProperties.put(parameter.getName(), value);
     }
 
     public MaterialType getMaterialType() {
@@ -59,38 +112,8 @@ public class MaterialInfo {
         }
     }
 
-    private String propertiesToString() {
-        StringBuilder result = new StringBuilder("{");
-
-        for (Object key : materialProperties.keySet().toArray()) {
-            Object property = materialProperties.get(key);
-            if (property instanceof String || property instanceof Float || property instanceof Integer) {
-                result.append(key).append("=").append(property).append(", ");
-            } else {
-                try {
-                    StringBuilder array = new StringBuilder("[");
-                    for (float f : (float[]) property) {
-                        array.append(String.valueOf(f)).append(", ");
-                    }
-                    array = new StringBuilder(array.substring(0, array.length() - 2) + "]");
-                    result.append(String.valueOf(key)).append("=").append(array).append(", ");
-                } catch (Exception e) {
-                    log.error(e);
-                    result.append(String.valueOf(key)).append("=").append("ErrorType").append(", ");
-                }
-            }
-        }
-
-        if (result.length() > 1) {
-            result = new StringBuilder(result.substring(0, result.length() - 2) + "}");
-        } else {
-            result.append("}");
-        }
-        return result.toString();
-    }
-
     @Override
     public String toString() {
-        return "Shader Name = " + shaderName + ", Material Properties = " + propertiesToString();
+        return "Shader Name = " + shaderName + ", Material Properties = " + parameters;
     }
 }

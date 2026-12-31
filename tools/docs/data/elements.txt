@@ -1,0 +1,20 @@
+# Texts for elements the reference does not describe and corrections of types it has only roughly.
+#   Tag | context | type or - | certainty | description or -
+Is_Pulsing | UnitAbility | bool (Yes/No) | - | -
+Random_Size_Offset | Decal | float | - | -
+Goals | AITemplate | - | inferred | Goals and goal categories that the surrounding Turn_On or Turn_Off switches.
+Plans | AITemplate | - | inferred | Plans, by name or by the category of their goals, that the surrounding Turn_On or Turn_Off switches.
+Turn_On | AITemplate | - | inferred | What the AI may use while the template is active: Goals and Plans.
+Turn_Off | AITemplate | - | inferred | What the AI may not use while the template is active: Goals and Plans.
+Budget | AITemplate | - | inferred | How the AI divides its income between the goal categories.
+Tactical_Budget_Allowance | AITemplate | - | inferred | How the AI divides its credits between the goal categories in a battle.
+Personality | AIPlayer | - | inferred | Character values of the AI player.
+Templates | AIPlayer | - | inferred | The templates the AI player uses.
+Flare | LensFlare | - | inferred | One flare of the lens flare.
+Settings_For_Faction | TradeRoute | - | inferred | Look of the trade route lines of one faction.
+Radar_Map_Event | Radar | - | inferred | A signal on the radar, such as an attack.
+Surface_Settings | SurfaceFX | - | inferred | Effects of one kind of ground on units, sounds and particles.
+Phase | Weather | - | inferred | One phase of a weather scenario.
+Event | StoryEvent | - | observed | One event of a story file, named by its attribute Name. It waits for Event_Type and then gives Reward_Type.
+Fire_Bone_C | HardPoint | - | inferred | The original does not read this tag. It only knows Fire_Bone_A and Fire_Bone_B, which a comment in its data confirms. EAW Advanced uses it as a third muzzle bone.
+Fire_Bone_D | HardPoint | - | inferred | The original does not read this tag, see Fire_Bone_C. EAW Advanced uses it as a fourth muzzle bone.

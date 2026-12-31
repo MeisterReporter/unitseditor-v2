@@ -1,0 +1,76 @@
+# Unit ability types (Unit_Ability/Type). NAME | Lua parameter | certainty | description
+DEFEND | bool | observed | Power to shields. Needs a shield; the stock entry regenerates it ten times as fast and slows the ship.
+DEPLOY | bool | inferred | Land: deploys the unit, for example artillery.
+INTERDICT | bool | observed | Gravity well: enemies cannot retreat while it is on. Needs an intact HARD_POINT_GRAVITY_WELL and locks the movement unless Disable_Movement is No.
+HARASS | - | inferred | Land: harasses the enemy.
+BARRAGE | position | observed | Fires salvos at a place until switched off.
+HUNT | bool | observed | The squadron flies to enemies or unexplored places on its own until switched off or given an order. The unit must also list the HUNT behaviour.
+SPREAD_OUT | bool | inferred | Land: infantry spreads out (take cover): slower, but takes less damage.
+AFTERBURNER | - | unknown | Not used in the published XML.
+TURBO | bool | observed | Boosts the engines. Ends when the last engine hard point is lost.
+LURE | bool | observed | Enemies of the Target_Types within Effective_Radius are forced to attack this unit, once per Pulse_Frequency_Secs. The unit must also list the LURE behaviour.
+ROCKET_ATTACK | bool | inferred | Land: switches to the rockets.
+AVOID_DANGER | - | unknown | Not used in the published XML.
+FORCE_TELEKINESIS | target | inferred | Force power: lifts and crushes a vehicle. Works through a Force_Telekinesis_Ability object.
+FORCE_WHIRLWIND | - | inferred | Force power: throws infantry around the hero away. Works through a Force_Whirlwind_Ability object.
+FORCE_LIGHTNING | - | inferred | Force power: chain lightning. Works through a Force_Lightning_Ability object.
+FLAME_THROWER | target | inferred | Land: flame thrower. Works through a Personal_Flame_Thrower_Ability object.
+JET_PACK | position | inferred | Land: jumps to a place with a jet pack.
+CAPTURE_VEHICLE | target | inferred | Land: steals an enemy vehicle.
+TARGETED_INVULNERABILITY | target | inferred | Land: makes a friendly unit invulnerable for a while.
+TARGETED_HACK | target | inferred | Land: hacks a turret. Held by the container of a team.
+TARGETED_REPAIR | target | inferred | Land: repairs a unit or structure. Held by the container of a team.
+STICKY_BOMB | target | inferred | Land: plants a bomb on a target.
+UNTARGETED_STICKY_BOMB | - | inferred | Land: drops a bomb at the own place.
+AREA_EFFECT_STUN | - | inferred | Land: stuns units around the user.
+AREA_EFFECT_HEAL | - | inferred | Land: heals units around the user.
+AREA_EFFECT_CONVERT | - | inferred | Land: turns enemy infantry into own units for a while (corruption of the Emperor).
+DISTRACT | position | inferred | Lua passes a target position. Not used in the published XML.
+CABLE_ATTACK | target | inferred | Land: tow cable against walkers.
+FOW_REVEAL_PING | position | observed | Reveals a place in the fog of war.
+POWER_TO_WEAPONS | bool | observed | More fire power; the stock entry drains the shields.
+TRACTOR_BEAM | target | observed | Holds a ship. Needs an intact HARD_POINT_TRACTOR_BEAM and a Tractor_Beam_Attack_Ability object.
+ENERGY_WEAPON | target | observed | Continuous beam. Works through an Energy_Weapon_Attack_Ability object.
+MISSILE_SHIELD | bool | observed | Deflects enemy missiles within Effective_Radius. The ship cannot move while it is on unless Disable_Movement is No.
+INVULNERABILITY | bool | observed | No damage while active.
+LUCKY_SHOT | target | observed | A strong single shot. Its CAUSE_DAMAGE_MULTIPLIER counts for this shot only.
+HARMONIC_BOMB | - | observed | Drops a seismic charge (Spawned_Object_Type) that explodes after Bomb_Countdown_Seconds.
+CONCENTRATE_FIRE | target | observed | Own units within Effective_Radius attack the target, which takes more damage. Needs Expiration_Seconds above 0 and the ABILITY_COUNTDOWN behaviour.
+DEPLOY_TROOPERS | - | inferred | Land: puts troops down.
+DEPLOY_SQUAD | - | observed | Launches one squadron at once. Needs the SPAWN_SQUADRON behaviour and an intact HARD_POINT_FIGHTER_BAY.
+SELF_DESTRUCT | bool | observed | Explodes after Expiration_Seconds (must be above 0) and leaves Spawned_Object_Type behind. Can be cancelled. Needs the SELF_DESTRUCT and ABILITY_COUNTDOWN behaviours.
+SPRINT | bool | inferred | Land: runs faster for a while.
+ION_CANNON_SHOT | target | observed | Each member of the squadron fires one shot of Projectile_Types_Override at the target. Held by the squadron.
+WEAKEN_ENEMY | position | observed | Weakens the enemies at a place through the object Spawned_Object_Type.
+SPOILER_LOCK | bool | observed | Closes the S-foils: faster, but the weapons fire more slowly.
+REPLENISH_WINGMEN | - | observed | Replaces lost wingmen of the squadron.
+MAXIMUM_FIREPOWER | target | inferred | Land: maximum fire power on one target. Works through a Maximum_Firepower_Attack_Ability object.
+EJECT_VEHICLE_THIEF | - | inferred | Land: throws a vehicle thief out.
+FIRE_LOBBING_SUPERWEAPON | target | inferred | Land: fires a lobbing super weapon.
+STEALTH | bool | observed | Cloaks the unit. Works through a Stealth_Ability object.
+STUN | target | inferred | Land: stuns a target.
+RADIOACTIVE_CONTAMINATE | - | inferred | Land: contaminates an area.
+BERSERKER | - | inferred | Land: rage, stronger for a while.
+FORCE_SIGHT | - | inferred | Force power: reveals the map.
+SABER_THROW | target | inferred | Force power: throws the light sabre.
+FORCE_CLOAK | bool | inferred | Force power: cloaks the hero.
+SUPER_LASER | target | observed | Super laser. Works through a Super_Laser_Ability object.
+LASER_DEFENSE | bool | observed | Point defence against projectiles. Works through a Laser_Defense_Ability object.
+FORCE_CONFUSE | - | inferred | Force power: confuses enemies, so that they fight each other.
+LEECH_SHIELDS | target | observed | Drains the shields of a target. Needs an intact HARD_POINT_WEAPON_SPECIAL.
+TACTICAL_BRIBE | target | inferred | Land: bribes an enemy unit.
+SWAP_WEAPONS | bool | inferred | Switches to the second weapon.
+CLUSTER_BOMB | - | observed | Drops bombs in a ring of 200 around the ship. Works through a Cluster_Bomb_Ability object.
+FULL_SALVO | bool | observed | All weapons fire faster for a while (Full_Salvo_Weapon_Delay_Multiplier of the hard points).
+SENSOR_JAMMING | bool | observed | Covers the unit and its friends within Effective_Radius: they vanish from the enemy radar and guided projectiles lose them. Works through a Sensor_Jamming_Ability object.
+PLACE_REMOTE_BOMB | target | inferred | Land: places a remote bomb.
+DETONATE_REMOTE_BOMB | - | inferred | Land: detonates the remote bombs.
+INFECTION | target | inferred | Land: infects a target; the infection spreads.
+PROXIMITY_MINES | - | inferred | Drops mines that explode near enemies.
+STIM_PACK | bool | inferred | Land: faster and stronger for a while, costs health.
+DRAIN_LIFE | target | inferred | Force power: drains health from a target.
+BLAST | bool | observed | Charges a stronger special shot. Needs an intact HARD_POINT_WEAPON_SPECIAL.
+BUZZ_DROIDS | target | observed | Releases buzz droids that damage ships in reach.
+SHIELD_FLARE | - | observed | Uses the shield up in a blast around the unit. Needs shields.
+SUMMON | - | inferred | Land: summons creatures.
+CORRUPT_SYSTEMS | target | observed | Drains shields and makes weapons inaccurate for a while.

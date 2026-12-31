@@ -12,7 +12,7 @@ public class EmitterProperties {
     private int numAdditionalVertices;
     private boolean inBursts;
     private boolean linkToSystem;
-    private Vector3f inwardSpeed;
+    private float radialSpeed;
     private Vector3f acceleration;
     private float outwardAcceleration;
     private float gravity;
@@ -51,11 +51,29 @@ public class EmitterProperties {
     private boolean noDepthTest;
     private float weatherCubeDistance;
     private boolean randomizedRotationDirection;
+    private boolean sortParticles;
 
+    /**
+     * Creates the properties with the values the engine uses for a property that is missing in the file.
+     */
     public EmitterProperties() {
-        this.inwardSpeed = new Vector3f();
+        this.shader = 1;
+        this.numAdditionalVertices = 1;
         this.acceleration = new Vector3f();
+        this.lifetime = 1.0f;
+        this.numTextureElements = 64;
+        this.burstDelay = 1.0f;
+        this.numParticlesPerBurst = 1;
+        this.numBursts = -1;
+        this.emitterSpeedMult = 1.0f;
+        this.numParticlesPerSecond = 1;
         this.randomizedColor = new Vector4f();
+        this.bounciness = 0.2f;
+        this.affectedByWind = true;
+        this.emitOffset = 0.5f;
+        this.weatherCubeSize = 500.0f;
+        this.weatherFadeoutDistance = 100.0f;
+        this.tailSize = 50.0f;
     }
 
     public int getShader() {
@@ -90,12 +108,25 @@ public class EmitterProperties {
         this.linkToSystem = linkToSystem;
     }
 
-    public Vector3f getInwardSpeed() {
-        return inwardSpeed;
+    /**
+     * Constant speed along the line from the emitter's origin to the place a particle was born at. Positive values point
+     * away from the origin.
+     */
+    public float getRadialSpeed() {
+        return radialSpeed;
     }
 
-    public void setInwardSpeed(Vector3f inwardSpeed) {
-        this.inwardSpeed = inwardSpeed;
+    public void setRadialSpeed(float radialSpeed) {
+        this.radialSpeed = radialSpeed;
+    }
+
+    /**
+     * @return a vector as long as the radial speed. The sign is lost, use {@link #getRadialSpeed()}. The property was
+     * mistaken for a vector once, although the file holds a single number.
+     */
+    @Deprecated
+    public Vector3f getInwardSpeed() {
+        return new Vector3f(radialSpeed, 0, 0);
     }
 
     public Vector3f getAcceleration() {
@@ -106,6 +137,10 @@ public class EmitterProperties {
         this.acceleration = acceleration;
     }
 
+    /**
+     * Acceleration along the line from the emitter's origin to the particle. Positive values point away from the
+     * origin.
+     */
     public float getOutwardAcceleration() {
         return outwardAcceleration;
     }
@@ -170,6 +205,9 @@ public class EmitterProperties {
         this.randomizedRotation = randomizedRotation;
     }
 
+    /**
+     * Not 0 if half of the particles, picked at random, spin in the opposite direction.
+     */
     public byte getRotationDirection() {
         return rotationDirection;
     }
@@ -202,6 +240,9 @@ public class EmitterProperties {
         this.numParticlesPerBurst = numParticlesPerBurst;
     }
 
+    /**
+     * Number of bursts, -1 for an endless emitter.
+     */
     public int getNumBursts() {
         return numBursts;
     }
@@ -210,6 +251,9 @@ public class EmitterProperties {
         this.numBursts = numBursts;
     }
 
+    /**
+     * Share of the system's motion a particle takes on, only used if {@link #isUseEmitterSpeedMult()} says so.
+     */
     public float getEmitterSpeedMult() {
         return emitterSpeedMult;
     }
@@ -394,11 +438,25 @@ public class EmitterProperties {
         this.weatherCubeDistance = weatherCubeDistance;
     }
 
+    /**
+     * Whether particles are born with a random rotation.
+     */
     public boolean isRandomizedRotationDirection() {
         return randomizedRotationDirection;
     }
 
     public void setRandomizedRotationDirection(boolean randomizedRotationDirection) {
         this.randomizedRotationDirection = randomizedRotationDirection;
+    }
+
+    /**
+     * Whether the particles are drawn back to front.
+     */
+    public boolean isSortParticles() {
+        return sortParticles;
+    }
+
+    public void setSortParticles(boolean sortParticles) {
+        this.sortParticles = sortParticles;
     }
 }

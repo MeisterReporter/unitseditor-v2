@@ -1,5 +1,8 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.particle;
 
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoChunk;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoParser;
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoWriter;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.EmitterProperties;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.properties.PropertyGroupSet;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.TrackSet;
@@ -9,9 +12,11 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.particle.track.TrackSet;
  */
 public class ParticleEmitter {
 
-    private String name;
-    private String colorTexture;
-    private String bumpDepthTexture;
+    private AlamoChunk chunk;
+
+    private String name = "";
+    private String colorTexture = "p_particle_master.tga";
+    private String bumpDepthTexture = "p_particle_depth_master.tga";
     private EmitterProperties properties;
     private PropertyGroupSet propertyGroups;
     private TrackSet tracks;
@@ -22,6 +27,24 @@ public class ParticleEmitter {
         this.propertyGroups = new PropertyGroupSet();
         this.tracks = new TrackSet();
         this.connections = new EmitterConnections();
+    }
+
+    /**
+     * The chunk the emitter was read from, or null for a new one. It never changes, the writer works on a copy.
+     */
+    public AlamoChunk getChunk() {
+        return chunk;
+    }
+
+    public void setChunk(AlamoChunk chunk) {
+        this.chunk = chunk;
+    }
+
+    /**
+     * Makes an independent copy, including everything of the file that has no meaning to us.
+     */
+    public ParticleEmitter copy() {
+        return AlamoParser.readEmitter(AlamoWriter.writeEmitter(this));
     }
 
     public String getName() {

@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components;
 
+import org.rawedit.unitseditor.settings.Language;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -27,7 +28,6 @@ import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.IconManager;
 
 import java.io.File;
-import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -78,7 +78,7 @@ public class AssetBrowser extends BorderPane {
         this.previewGenerator = previewGenerator;
         this.validator = validator;
         // load resource bundle for UI strings
-        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Locale.getDefault());
+        this.bundle = ResourceBundle.getBundle("org.rawedit.unitseditor.bundle.components", Language.getLocale());
 
         imageLoadExecutor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors(), r -> {
             Thread t = new Thread(r);

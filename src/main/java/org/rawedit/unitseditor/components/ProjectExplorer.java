@@ -32,10 +32,13 @@ import org.rawedit.unitseditor.components.filters.SearchMode;
 import org.rawedit.unitseditor.components.filters.TextSearchFilter;
 import org.rawedit.unitseditor.notifications.ProgressNotification;
 import org.rawedit.unitseditor.notifications.ProgressNotificationManager;
+import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.settings.Language;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Objects;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -46,6 +49,9 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 public class ProjectExplorer extends VBox {
+
+    private static final Logger log = Logger.getClientInstance();
+    private static final int MOST_RESULTS = 1000;
 
     public static final String PROGRESS_ID = "project-load";
 
@@ -78,31 +84,34 @@ public class ProjectExplorer extends VBox {
     private HBox searchContainer;
     @FXML
     private TextField searchField;
-    @FXML
-    private ComboBox<SearchMode> searchModeCombo;
-    @FXML
-    private CheckBox caseSensitiveCheck;
+    private CheckMenuItem caseItem;
+    private CheckMenuItem regexItem;
+    private CheckMenuItem pathItem;
     @FXML
     private MenuButton filterMenuButton;
 
+    private final ResourceBundle texts = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
+            Language.getLocale(), ProjectExplorer.class.getClassLoader());
+
     private FilterManager filterManager;
+    /** What was open before the user started to filter. */
+    private Set<String> expandedBefore;
+    /** Counts the searches, so that the result of an old one is not shown. */
+    private int searches;
 
     private Function<TreeView<FileTreeItem>, ContextMenu> contextMenuSupplier;
 
+    /** Shows a file in the file manager of the system. */
     public static void revealInExplorer(File file) {
+        String os = System.getProperty("os.name").toLowerCase();
+        String path = file.getAbsolutePath();
+        List<String> command = os.contains("win") ? List.of("explorer.exe", "/select,", path)
+                : os.contains("mac") ? List.of("open", "-R", path)
+                : List.of("xdg-open", file.isDirectory() ? path : file.getAbsoluteFile().getParent());
         try {
-            String os = System.getProperty("os.name").toLowerCase();
-            ProcessBuilder pb;
-            if (os.contains("win")) {
-                pb = new ProcessBuilder("explorer.exe", "/select,'%s'".formatted(file.getAbsolutePath()));
-            } else if (os.contains("mac")) {
-                pb = new ProcessBuilder("open", "-R", "'%s'".formatted(file.getAbsolutePath()));
-            } else {
-                pb = new ProcessBuilder("xdg-open", "'%s'".formatted(file.getParentFile().getAbsolutePath()));
-            }
-            pb.start();
+            new ProcessBuilder(command).start();
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error(e);
         }
     }
 
@@ -121,8 +130,7 @@ public class ProjectExplorer extends VBox {
         );
         // Root already specified.
         // loader.setRoot(this);
-        loader.setResources(ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/components",
-                Language.getLocale(), getClass().getClassLoader()));
+        loader.setResources(texts);
         loader.setController(this);
 
         try {
@@ -150,6 +158,9 @@ public class ProjectExplorer extends VBox {
             searchContainer.setVisible(newVal);
             if (newVal) {
                 searchField.requestFocus();
+            } else if (filterManager.isFilterActive()) {
+                // Nobody would know why files are missing
+                clearFilters();
             }
         });
         searchContainer.setManaged(showSearchBar.get());
@@ -173,11 +184,15 @@ public class ProjectExplorer extends VBox {
         collapse.setManaged(collapseButton.get());
         collapse.setVisible(collapseButton.get());
 
-        searchModeCombo.getItems().addAll(SearchMode.values());
-        searchModeCombo.setValue(SearchMode.CONTAINS);
-        searchModeCombo.valueProperty().addListener((obs, old, newVal) -> onSearchChanged());
-
-        caseSensitiveCheck.selectedProperty().addListener((obs, old, newVal) -> onSearchChanged());
+        caseItem = searchOption("find.case");
+        regexItem = searchOption("project_explorer.regex");
+        pathItem = searchOption("project_explorer.path");
+        regexItem.selectedProperty().addListener((obs, old, on) -> {
+            if (on) pathItem.setSelected(false);
+        });
+        pathItem.selectedProperty().addListener((obs, old, on) -> {
+            if (on) regexItem.setSelected(false);
+        });
 
         treeView.setContextMenu(createContextMenu());
         treeView.addEventFilter(MouseEvent.ANY, event -> {
@@ -205,7 +220,7 @@ public class ProjectExplorer extends VBox {
 
     private void loadDirectory(File directory) {
         ProgressNotification notification = ProgressNotificationManager.getInstance()
-                .createNotification(PROGRESS_ID, "Loading Project...");
+                .createNotification(PROGRESS_ID, texts.getString("project_explorer.loading"));
         notification.setIndeterminate(true);
 
         Thread loadThread = new Thread(() -> {
@@ -223,8 +238,9 @@ public class ProjectExplorer extends VBox {
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
-                    notification.setMessage("Error: " + e.getMessage());
+                    log.error(e);
                     notification.setCompleted(true);
+                    ProgressNotificationManager.getInstance().removeNotification(PROGRESS_ID);
                 });
             }
         });
@@ -262,24 +278,7 @@ public class ProjectExplorer extends VBox {
      * Load children of a directory into the given tree item.
      */
     private void loadChildren(TreeItem<FileTreeItem> parentItem, File directory) {
-        parentItem.getChildren().clear();
-
-        File[] files = directory.listFiles();
-        if (files == null) return;
-
-        Stream.of(files)
-                .filter(file -> !file.isHidden())
-                .filter(filterManager::accepts)
-                .sorted((f1, f2) -> {
-                    if (f1.isDirectory() && !f2.isDirectory()) return -1;
-                    if (!f1.isDirectory() && f2.isDirectory()) return 1;
-                    return f1.getName().compareToIgnoreCase(f2.getName());
-                })
-                .forEach(file -> {
-                    if (!file.isHidden()) {
-                        parentItem.getChildren().add(createTreeItem(file));
-                    }
-                });
+        parentItem.getChildren().setAll(list(directory).stream().map(this::createTreeItem).toList());
     }
 
     // ---------------
@@ -292,7 +291,7 @@ public class ProjectExplorer extends VBox {
         }
         ContextMenu menu = new ContextMenu();
 
-        MenuItem openItem = new MenuItem("Open");
+        MenuItem openItem = new MenuItem(texts.getString("project_explorer.open"));
         openItem.setOnAction(e -> {
             TreeItem<FileTreeItem> selected = treeView.getSelectionModel().getSelectedItem();
             if (selected != null && onFileDoubleClicked.get() != null) {
@@ -300,7 +299,7 @@ public class ProjectExplorer extends VBox {
             }
         });
 
-        MenuItem revealItem = new MenuItem("Reveal in Explorer");
+        MenuItem revealItem = new MenuItem(texts.getString("project_explorer.reveal"));
         revealItem.setOnAction(e -> {
             TreeItem<FileTreeItem> selected = treeView.getSelectionModel().getSelectedItem();
             if (selected != null) {
@@ -312,8 +311,14 @@ public class ProjectExplorer extends VBox {
         return menu;
     }
 
+    private CheckMenuItem searchOption(String key) {
+        CheckMenuItem item = new CheckMenuItem(texts.getString(key));
+        item.selectedProperty().addListener((obs, old, on) -> onSearchChanged());
+        return item;
+    }
+
     private void rebuildFilterMenu() {
-        filterMenuButton.getItems().clear();
+        filterMenuButton.getItems().setAll(caseItem, regexItem, pathItem, new SeparatorMenuItem());
 
         FileExtensionRegistry registry = filterManager.getExtensionRegistry();
 
@@ -321,7 +326,7 @@ public class ProjectExplorer extends VBox {
         for (String extension : registry.getExtensions()) {
             int count = registry.getCount(extension);
             String displayName = FileExtensionRegistry.getExtensionWithoutDot(extension)
-                    + " Files (" + count + ")";
+                    + " (" + count + ")";
 
             CheckMenuItem item = new CheckMenuItem(displayName);
             item.setUserData(extension); // Store extension
@@ -340,48 +345,139 @@ public class ProjectExplorer extends VBox {
         }
 
         // Clear All
-        MenuItem clearAll = new MenuItem("Clear All Filters");
-        clearAll.setOnAction(e -> {
-            filterManager.clearFilters();
-            searchField.clear();
-
-            // Deselect all CheckMenuItems
-            filterMenuButton.getItems().stream()
-                    .filter(item -> item instanceof CheckMenuItem)
-                    .map(item -> (CheckMenuItem) item)
-                    .forEach(item -> item.setSelected(false));
-        });
+        MenuItem clearAll = new MenuItem(texts.getString("project_explorer.clear"));
+        clearAll.setOnAction(e -> clearFilters());
 
         filterMenuButton.getItems().add(clearAll);
     }
 
+    private void clearFilters() {
+        searchField.clear();
+        filterMenuButton.getItems().stream()
+                .filter(item -> item instanceof CheckMenuItem)
+                .map(item -> (CheckMenuItem) item)
+                .forEach(item -> item.setSelected(false));
+        filterManager.clearFilters();
+    }
+
+    /**
+     * Shows all files again, or with a filter only those that fit, in whatever folder they are.
+     */
     private void refreshTreeWithState() {
         TreeItem<FileTreeItem> root = treeView.getRoot();
         if (root == null) return;
-
-        // Save expanded state
-        Set<String> expandedPaths = new HashSet<>();
-        collectExpandedPaths(root, expandedPaths);
-
-        // Save selection
-        TreeItem<FileTreeItem> selectedItem = treeView.getSelectionModel().getSelectedItem();
-        String selectedPath = selectedItem != null && selectedItem.getValue().file() != null
-                ? selectedItem.getValue().file().getAbsolutePath()
-                : null;
-
-        // Rebuild tree
-        File rootFile = root.getValue().file();
-        TreeItem<FileTreeItem> newRoot = createTreeItem(rootFile);
-
-        // Restore expanded state
-        restoreExpandedPaths(newRoot, expandedPaths);
-
-        treeView.setRoot(newRoot);
-
-        // Restore selection
-        if (selectedPath != null) {
-            restoreSelection(newRoot, selectedPath);
+        File folder = root.getValue().file();
+        int search = ++searches;
+        if (!filterManager.isFilterActive()) {
+            if (expandedBefore == null) return;
+            TreeItem<FileTreeItem> all = createTreeItem(folder);
+            all.setExpanded(true);
+            restoreExpandedPaths(all, expandedBefore);
+            expandedBefore = null;
+            TreeItem<FileTreeItem> selected = treeView.getSelectionModel().getSelectedItem();
+            treeView.setRoot(all);
+            if (selected != null && selected.getValue().file() != null) reveal(selected.getValue().file());
+            return;
         }
+        if (expandedBefore == null) {
+            expandedBefore = new HashSet<>();
+            collectExpandedPaths(root, expandedBefore);
+        }
+        Thread thread = new Thread(() -> {
+            TreeItem<FileTreeItem> found = createFilteredItem(folder, new int[]{MOST_RESULTS});
+            Platform.runLater(() -> {
+                if (search == searches) {
+                    treeView.setRoot(found != null ? found : new TreeItem<>(new FileTreeItem(folder)));
+                }
+            });
+        }, "Filter project");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** A folder with only the files that fit, or null if there are none. */
+    private TreeItem<FileTreeItem> createFilteredItem(File folder, int[] left) {
+        TreeItem<FileTreeItem> item = new TreeItem<>(new FileTreeItem(folder));
+        for (File file : list(folder)) {
+            if (left[0] <= 0) break;
+            if (file.isDirectory()) {
+                TreeItem<FileTreeItem> child = createFilteredItem(file, left);
+                if (child != null) item.getChildren().add(child);
+            } else if (filterManager.accepts(file)) {
+                left[0]--;
+                item.getChildren().add(new TreeItem<>(new FileTreeItem(file)));
+            }
+        }
+        item.setExpanded(true);
+        return item.getChildren().isEmpty() ? null : item;
+    }
+
+    /** What a folder shows, folders first. */
+    private static List<File> list(File folder) {
+        File[] files = folder.listFiles(file -> !file.isHidden());
+        if (files == null) return List.of();
+        return Stream.of(files).sorted(Comparator.comparing(File::isFile)
+                .thenComparing(File::getName, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    /**
+     * Shows files that were added and removes those that are gone. Everything else stays as it is.
+     */
+    public void filesChanged(List<File> files) {
+        if (treeView.getRoot() == null || expandedBefore != null) return;
+        files.stream().map(File::getParentFile).filter(Objects::nonNull).distinct().forEach(folder -> {
+            // A new folder is reported by its files: update the first folder above that is shown
+            for (File f = folder; f != null; f = f.getParentFile()) {
+                TreeItem<FileTreeItem> item = find(treeView.getRoot(), f);
+                if (item == null) continue;
+                if (!isUnloaded(item)) update(item);
+                return;
+            }
+        });
+    }
+
+    private static boolean isUnloaded(TreeItem<FileTreeItem> item) {
+        return item.getChildren().size() == 1 && item.getChildren().getFirst().getValue().file() == null;
+    }
+
+    private void update(TreeItem<FileTreeItem> item) {
+        List<File> now = list(item.getValue().file());
+        item.getChildren().removeIf(child -> !now.contains(child.getValue().file()));
+        for (int i = 0; i < now.size(); i++) {
+            if (i < item.getChildren().size() && item.getChildren().get(i).getValue().file().equals(now.get(i))) continue;
+            item.getChildren().add(i, createTreeItem(now.get(i)));
+        }
+    }
+
+    private static TreeItem<FileTreeItem> find(TreeItem<FileTreeItem> item, File file) {
+        File own = item.getValue().file();
+        if (own == null) return null;
+        if (own.equals(file)) return item;
+        if (!file.toPath().startsWith(own.toPath())) return null;
+        for (TreeItem<FileTreeItem> child : item.getChildren()) {
+            TreeItem<FileTreeItem> found = find(child, file);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Opens the folders above a file and selects it. */
+    public void reveal(File file) {
+        TreeItem<FileTreeItem> root = treeView.getRoot();
+        if (root == null || !file.toPath().startsWith(root.getValue().file().toPath())) return;
+        TreeItem<FileTreeItem> item = root;
+        while (item != null && !item.getValue().file().equals(file)) {
+            item.setExpanded(true);
+            TreeItem<FileTreeItem> next = null;
+            for (TreeItem<FileTreeItem> child : item.getChildren()) {
+                File own = child.getValue().file();
+                if (own != null && file.toPath().startsWith(own.toPath())) next = child;
+            }
+            item = next;
+        }
+        if (item == null) return;
+        treeView.getSelectionModel().select(item);
+        treeView.scrollTo(Math.max(0, treeView.getRow(item) - 5));
     }
 
     /**
@@ -423,107 +519,6 @@ public class ProjectExplorer extends VBox {
         }
     }
 
-    /**
-     * Restores selection
-     */
-    private void restoreSelection(TreeItem<FileTreeItem> item, String selectedPath) {
-        if (item.getValue() != null && item.getValue().file() != null) {
-            if (item.getValue().file().getAbsolutePath().equals(selectedPath)) {
-                treeView.getSelectionModel().select(item);
-
-                // Scroll to item
-                int index = treeView.getRow(item);
-                treeView.scrollTo(index);
-                return;
-            }
-        }
-
-        for (TreeItem<FileTreeItem> child : item.getChildren()) {
-            restoreSelection(child, selectedPath);
-        }
-    }
-
-    private void applyFilterToTree() {
-        TreeItem<FileTreeItem> root = treeView.getRoot();
-        if (root != null) {
-            applyFilterToNode(root);
-        }
-    }
-
-    private boolean applyFilterToNode(TreeItem<FileTreeItem> node) {
-        if (node.getValue() == null || node.getValue().file() == null) {
-            return false;
-        }
-
-        File file = node.getValue().file();
-
-        if (file.isDirectory()) {
-            // For directories: check children recursively
-            boolean hasVisibleChildren = false;
-
-            // First load children if not yet loaded
-            if (node.isExpanded() && node.getChildren().size() == 1
-                    && node.getChildren().getFirst().getValue().file() == null) {
-                loadChildren(node, file);
-            }
-
-            // Then apply filter to children
-            for (TreeItem<FileTreeItem> child : new ArrayList<>(node.getChildren())) {
-                boolean childVisible = applyFilterToNode(child);
-                if (childVisible) {
-                    hasVisibleChildren = true;
-                }
-            }
-
-            // Directory is visible if it has visible children
-            return hasVisibleChildren;
-        } else {
-            // For files: check filters
-            boolean accepts = filterManager.accepts(file);
-
-            // Hide/Show the TreeItem
-            TreeItem<FileTreeItem> parent = node.getParent();
-            if (parent != null) {
-                if (!accepts && parent.getChildren().contains(node)) {
-                    parent.getChildren().remove(node);
-                } else if (accepts && !parent.getChildren().contains(node)) {
-                    // Re-add it (in correct sorted position)
-                    insertSorted(parent, node);
-                }
-            }
-
-            return accepts;
-        }
-    }
-
-    private void insertSorted(TreeItem<FileTreeItem> parent, TreeItem<FileTreeItem> child) {
-        List<TreeItem<FileTreeItem>> children = parent.getChildren();
-        File childFile = child.getValue().file();
-
-        int insertIndex = 0;
-        for (TreeItem<FileTreeItem> existing : children) {
-            File existingFile = existing.getValue().file();
-
-            // Directories before files
-            if (childFile.isDirectory() && !existingFile.isDirectory()) {
-                break;
-            }
-            if (!childFile.isDirectory() && existingFile.isDirectory()) {
-                insertIndex++;
-                continue;
-            }
-
-            // Alphabetical
-            if (childFile.getName().compareToIgnoreCase(existingFile.getName()) < 0) {
-                break;
-            }
-
-            insertIndex++;
-        }
-
-        children.add(insertIndex, child);
-    }
-
     // ---------------
     // FXML Actions --
     // ---------------
@@ -550,8 +545,9 @@ public class ProjectExplorer extends VBox {
     @FXML
     private void onSearchChanged() {
         String query = searchField.getText();
-        SearchMode mode = searchModeCombo.getValue();
-        boolean caseSensitive = caseSensitiveCheck.isSelected();
+        SearchMode mode = regexItem.isSelected() ? SearchMode.REGEX
+                : pathItem.isSelected() ? SearchMode.PATH : SearchMode.CONTAINS;
+        boolean caseSensitive = caseItem.isSelected();
 
         // Validation for regex
         if (mode == SearchMode.REGEX && !query.isEmpty()) {

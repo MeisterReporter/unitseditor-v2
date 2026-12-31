@@ -166,7 +166,7 @@ public class Projectile {
                     if (tag.getTextContent() == null || tag.getTextContent().isEmpty())
                         break;
                     shieldDamage = EaWUtils.yesNoToBoolean(tag.getTextContent().trim());
-                    hullDamageInitialized = true;
+                    shieldDamageInitialized = true;
                     break;
                 // Variant of Existing Type
                 case Tags.VARIANT_OF_EXISTING_TYPE:

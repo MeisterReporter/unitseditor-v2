@@ -1,0 +1,13 @@
+# Global variables the game sets for a script. Name | type | scripts | description
+Object | GameObject | object scripts (Lua_Script) | The game object the script belongs to.
+PlayerObject | PlayerObject | AI scripts | The player of the AI.
+FreeStore | FreeStore | the script of the AI's free store | The store of units no plan uses.
+Target | AITarget | AI plans | The target of the plan.
+AITarget | AITarget | AI plans | The target of the plan.
+Budget | Budget | AI plans | The budget of the plan.
+Script | Script | every script | The running script.
+LastService | number | object scripts, free store, AI | Game time of the last service of the script.
+LastUnitService | number | object scripts, free store, AI | Game time of the last service of a unit.
+PlanDefinitionLoad | boolean | AI plans | True while the game only reads the definitions of the plan.
+ScriptPoolCount | number | every script | Set by a script: how many instances the game keeps ready.
+ServiceRate | number | every script | Set by a script: seconds between two services.

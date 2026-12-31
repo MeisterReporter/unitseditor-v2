@@ -2988,3 +2988,152 @@
 .history-row-actions {
     -fx-padding: 2 0 0 0;
 }
+/* ================================================================================
+   SETTINGS WINDOW
+   ================================================================================ */
+
+.settings-navigation {
+    -fx-background-color: -color-base-dark;
+    -fx-border-color: transparent -color-border-light transparent transparent;
+    -fx-padding: 8px;
+}
+
+.settings-navigation > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-padding: 8px 10px;
+    -fx-background-radius: 6px;
+}
+
+.settings-content, .settings-content > .viewport {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.settings-page {
+    -fx-padding: 20px 24px;
+}
+
+.settings-label {
+    -fx-font-weight: bold;
+}
+
+.settings-hint {
+    -fx-text-fill: derive(-color-text-muted, 25%);
+    -fx-font-size: 12px;
+}
+
+.settings-snippet {
+    -fx-font-family: "monospace";
+    -fx-font-size: 11px;
+}
+
+.settings-buttons {
+    -fx-padding: 12px 16px;
+    -fx-border-color: -color-border-light transparent transparent transparent;
+}
+
+.settings-side {
+    -fx-background-color: -color-base-dark;
+}
+
+.settings-side-buttons {
+    -fx-padding: 8px;
+    -fx-border-color: -color-border-light -color-border-light transparent transparent;
+}
+
+.run-choice {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-padding: 0 4px;
+}
+
+.run-choice:hover, .run-choice:showing {
+    -fx-background-color: -color-panel-gray;
+}
+
+.status-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 6px;
+    -fx-min-height: 0;
+    -fx-font-size: 12px;
+    -fx-text-fill: -color-text-primary;
+}
+
+.status-button:hover {
+    -fx-background-color: -color-panel-gray;
+}
+
+.status-warning {
+    -fx-text-fill: #d6ae58;
+}
+
+.problem-list {
+    -fx-background-color: -color-base-dark;
+    -fx-background-radius: 8px;
+    -fx-border-color: -color-border-light;
+    -fx-border-radius: 8px;
+    -fx-padding: 5px;
+}
+
+.start-header {
+    -fx-padding: 20px 24px 16px 24px;
+}
+
+.start-list {
+    -fx-border-color: -color-border-light transparent transparent transparent;
+    -fx-padding: 8px 16px;
+}
+
+.start-list > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-padding: 8px 10px;
+    -fx-background-radius: 6px;
+}
+
+.start-list > .virtual-flow > .clipped-container > .sheet > .list-cell:disabled {
+    -fx-opacity: 1;
+}
+
+.docs-panel {
+    -fx-background-color: -color-base-dark;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px 12px;
+    -fx-spacing: 8px;
+}
+
+.docs-panel .markdown {
+    -fx-padding: 8px 4px;
+}
+
+.game-file-banner {
+    -fx-alignment: center-left;
+    -fx-background-color: -color-base-dark;
+    -fx-border-color: transparent transparent -color-border-light transparent;
+    -fx-padding: 6px 12px;
+}
+
+.game-file-banner .button {
+    -fx-padding: 4px 10px;
+}
+
+/* Shown while no file is open */
+.empty-editor-hint {
+    -fx-spacing: 20px;
+}
+
+.empty-editor-hint .label {
+    -fx-text-fill: -fx-prompt-text-fill;
+}
+
+.empty-editor-hint .shortcuts {
+    -fx-hgap: 14px;
+    -fx-vgap: 8px;
+}
+
+.empty-editor-hint .key {
+    -fx-font-size: 11px;
+    -fx-padding: 2 7 2 7;
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 4px;
+}

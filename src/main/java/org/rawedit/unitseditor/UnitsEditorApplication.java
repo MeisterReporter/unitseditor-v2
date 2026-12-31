@@ -1,9 +1,11 @@
 package org.rawedit.unitseditor;
 
+import org.rawedit.unitseditor.settings.Language;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import org.rawedit.javafx.window.WindowBuilder;
 import org.rawedit.unitseditor.os.DesktopEntryManager;
+import org.rawedit.unitseditor.petroglyph.files.alamo.renderer.GLContext;
 import org.rawedit.unitseditor.window.DemoWindow;
 import org.rawedit.unitseditor.window.SplashWindow;
 
@@ -11,6 +13,7 @@ public class UnitsEditorApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        Language.apply();
         // Apply Theme -> Removed. Maybe needed later if a light theme is added.
         /*String path = "/org/rawedit/unitseditor/assets/css/islands-%s.css";
         String theme = "light";
@@ -36,5 +39,11 @@ public class UnitsEditorApplication extends Application {
                 .setCustomTitleBar(true)
                 .setArgs(getParameters().getRaw())
                 .create();
+    }
+
+    @Override
+    public void stop() {
+        // Shared by all windows, so it lives as long as the program
+        GLContext.getInstance().cleanup();
     }
 }

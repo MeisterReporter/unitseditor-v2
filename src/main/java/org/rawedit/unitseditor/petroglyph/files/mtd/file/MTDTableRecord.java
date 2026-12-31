@@ -1,76 +1,21 @@
 package org.rawedit.unitseditor.petroglyph.files.mtd.file;
 
-import org.apache.commons.lang3.ArrayUtils;
-import org.rawedit.logging.Logger;
+/**
+ * An image inside a texture atlas. Records are immutable.
+ *
+ * @param name      name of the image, at most {@link #NAME_LENGTH} - 1 characters
+ * @param xPosition left edge in pixels
+ * @param yPosition top edge in pixels
+ * @param xExtend   width in pixels
+ * @param yExtend   height in pixels
+ * @param flag      1 if the image has an alpha channel; the byte is kept as it was read
+ */
+public record MTDTableRecord(String name, int xPosition, int yPosition, int xExtend, int yExtend, int flag) {
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
-
-public class MTDTableRecord {
-
-    private static final Logger log = Logger.getClientInstance();
-
-    public static final int C_BNAME_MAX_LENGTH = 64;
+    /** Length of the name field, which ends with a zero byte. */
+    public static final int NAME_LENGTH = 64;
+    /** Size of a record in the file. */
     public static final int SIZE = 81;
-
-    private String name = "";
-    private int xPosition = 0;
-    private int yPosition = 0;
-    private int xExtend = 0;
-    private int yExtend = 0;
-    private boolean alpha = false;
-
-    public MTDTableRecord(String name, int xPosition, int yPosition, int xExtend, int yExtend, boolean alpha) {
-        this.name = name;
-        this.xPosition = xPosition;
-        this.yPosition = yPosition;
-        this.xExtend = xExtend;
-        this.yExtend = yExtend;
-        this.alpha = alpha;
-    }
-
-    public byte[] getBytes() {
-        byte[] bytes = new byte[0];
-
-        bytes = ArrayUtils.addAll(bytes, getNameBytes());
-
-        bytes = ArrayUtils.addAll(bytes,
-                ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt((int) (xPosition & 0xffffffffL)).array());
-        bytes = ArrayUtils.addAll(bytes,
-                ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt((int) (yPosition & 0xffffffffL)).array());
-        bytes = ArrayUtils.addAll(bytes,
-                ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt((int) (xExtend & 0xffffffffL)).array());
-        bytes = ArrayUtils.addAll(bytes,
-                ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt((int) (yExtend & 0xffffffffL)).array());
-
-        bytes = ArrayUtils.addAll(bytes,
-                ByteBuffer.allocate(1).order(ByteOrder.LITTLE_ENDIAN).put((byte) (alpha ? 1 : 0)).array());
-
-        return bytes;
-    }
-
-    public byte[] getNameBytes() {
-        byte[] bytes = new byte[C_BNAME_MAX_LENGTH];
-        // Zero Initialize byte array
-        for (int i = 0; i < C_BNAME_MAX_LENGTH; i++) {
-            bytes[i] = 0;
-        }
-
-        byte[] unpaddedName = name.getBytes(StandardCharsets.US_ASCII);
-        if (unpaddedName.length > C_BNAME_MAX_LENGTH) {
-            log.warning("The MTD-Element's name may only be " + C_BNAME_MAX_LENGTH +
-                    " bytes long. The Element " + name + " is " + unpaddedName.length + " bytes long and exceeds the limit by " +
-                    (unpaddedName.length - C_BNAME_MAX_LENGTH) + " bytes.");
-        }
-
-        // Write to Byte Array
-        for (int i = 0; i < unpaddedName.length && i < C_BNAME_MAX_LENGTH; i++) {
-            bytes[i] = unpaddedName[i];
-        }
-
-        return bytes;
-    }
 
     public String getName() {
         return name;
@@ -93,21 +38,17 @@ public class MTDTableRecord {
     }
 
     public boolean isAlpha() {
-        return alpha;
+        return flag != 0;
     }
 
-    public void setXPosition(int xPosition) {
-        this.xPosition = xPosition;
+    public MTDTableRecord withName(String name) {
+        return new MTDTableRecord(name, xPosition, yPosition, xExtend, yExtend, flag);
     }
 
-    public void setYPosition(int yPosition) {
-        this.yPosition = yPosition;
+    /**
+     * Whether a name can be stored: ASCII that fits into the field.
+     */
+    public static boolean isValidName(String name) {
+        return !name.isBlank() && name.length() < NAME_LENGTH && name.chars().allMatch(c -> c >= 0x20 && c < 0x7F);
     }
-
-    @Override
-    public String toString() {
-        return "[MTDTableRecord: name=" + name + ", xPosition=" + xPosition + ", yPosition=" + yPosition + ", xExtend="
-                + xExtend + ", yExtend=" + yExtend + ", alpha=" + alpha + "]";
-    }
-
 }

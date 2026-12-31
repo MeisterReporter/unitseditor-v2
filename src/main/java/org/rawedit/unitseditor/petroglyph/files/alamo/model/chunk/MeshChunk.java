@@ -1,5 +1,7 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk;
 
+import org.rawedit.unitseditor.petroglyph.files.alamo.parse.AlamoChunk;
+
 import java.util.ArrayList;
 
 public class MeshChunk {
@@ -8,8 +10,13 @@ public class MeshChunk {
 
     private String name = "";
 
+    private AlamoChunk chunk;
+
     private int materialCount = 0;
-    private int constraintBoneIndex = 0;
+    private int constraintBoneIndex = -1;
+
+    private float[] boundsMin = new float[3];
+    private float[] boundsMax = new float[3];
 
     private boolean visible;
     private boolean collision = false;
@@ -32,6 +39,9 @@ public class MeshChunk {
         this.materialCount = materialCount;
     }
 
+    /**
+     * Whether the mesh is drawn. The game hides a mesh only because of this flag.
+     */
     public boolean isVisible() {
         return visible;
     }
@@ -41,6 +51,10 @@ public class MeshChunk {
         updateVisibility();
     }
 
+    /**
+     * Whether the mesh takes part in collision tests. That says nothing about its visibility, the visible hull of most
+     * ships has the flag as well.
+     */
     public boolean hasCollision() {
         return collision;
     }
@@ -74,6 +88,9 @@ public class MeshChunk {
         }
     }
 
+    /**
+     * Index of the bone the mesh hangs on, -1 if it is not connected to one.
+     */
     public int getConstraintBoneIndex() {
         return constraintBoneIndex;
     }
@@ -82,4 +99,43 @@ public class MeshChunk {
         this.constraintBoneIndex = constraintBoneIndex;
     }
 
+    /**
+     * The chunk the mesh was read from, or null.
+     */
+    public AlamoChunk getChunk() {
+        return chunk;
+    }
+
+    public void setChunk(AlamoChunk chunk) {
+        this.chunk = chunk;
+    }
+
+    /**
+     * Lowest corner of the bounding box, in the space of the mesh's bone.
+     */
+    public float[] getBoundsMin() {
+        return boundsMin;
+    }
+
+    public float[] getBoundsMax() {
+        return boundsMax;
+    }
+
+    public void setBounds(float[] min, float[] max) {
+        this.boundsMin = min;
+        this.boundsMax = max;
+    }
+
+    public int getVertexCount() {
+        return meshes.stream().mapToInt(SubMeshChunk::getVertexCount).sum();
+    }
+
+    public int getTriangleCount() {
+        return meshes.stream().mapToInt(SubMeshChunk::getTriangleCount).sum();
+    }
+
+    @Override
+    public String toString() {
+        return "MeshChunk[" + name + "]";
+    }
 }

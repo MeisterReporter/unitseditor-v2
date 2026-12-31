@@ -1,6 +1,6 @@
 package org.rawedit.unitseditor.components.editors;
 
-import javafx.animation.FadeTransition;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.geometry.Orientation;
@@ -14,12 +14,8 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.web.WebView;
 import javafx.stage.Popup;
 import org.apache.commons.io.FileUtils;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.StyleSpan;
@@ -27,16 +23,21 @@ import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
 import org.rawedit.javafx.FXMLUtils;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.components.editor.GameFiles;
 import org.rawedit.unitseditor.Instance;
-import org.rawedit.unitseditor.animation.SizeTransition;
 import org.rawedit.unitseditor.data.DefinitionLocation;
-import org.rawedit.unitseditor.docs.LuaDocumentation;
+import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
-import org.rawedit.unitseditor.docs.core.DocumentationLookup;
+import org.rawedit.unitseditor.docs.ui.CompletionPopup;
+import org.rawedit.unitseditor.docs.ui.DocumentationPopup;
 import org.rawedit.unitseditor.editor.Editor;
+import org.rawedit.unitseditor.components.editor.CodeDocument;
+import org.rawedit.unitseditor.components.editors.common.FindBar;
 import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.editor.LuaResolver;
+import org.rawedit.unitseditor.parser.EaWLuaParser;
 import org.rawedit.unitseditor.parser.ParsingException;
+import org.rawedit.unitseditor.settings.Language;
 import org.rawedit.unitseditor.util.EditorUtil;
 import org.rawedit.unitseditor.util.FXUtil;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -53,12 +54,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -87,10 +87,7 @@ public class LuaEditor extends AnchorPane implements Editor {
     );
 
     private static final String LUA_CSS = "/org/rawedit/unitseditor/assets/css/lua-editor.css";
-    private static final String DOCUMENTATION_CSS = "/org/rawedit/unitseditor/assets/css/documentation.css";
-    private static final String HIGHLIGHT_CSS = "/org/rawedit/unitseditor/assets/css/atom-one-dark.min.css";
-    private static final String HIGHLIGHT_JS = "/org/rawedit/unitseditor/assets/js/highlight.min.js";
-    private static final Duration DOCUMENTATION_DELAY = Duration.ofMillis(800);
+    private static final javafx.util.Duration DOCUMENTATION_DELAY = javafx.util.Duration.millis(800);
     private static final boolean ASYNC = true;
 
     private final CodeArea codeArea;
@@ -98,24 +95,21 @@ public class LuaEditor extends AnchorPane implements Editor {
     private final ScrollBar hBar;
     private final ExecutorService executor;
     private final Subscription highlightingSubscription;
-    private final List<Consumer<Boolean>> unsavedChangesListeners;
+    private final CodeDocument document;
+    private final FindBar findBar;
 
-    private final ScheduledExecutorService docScheduler = Executors.newScheduledThreadPool(1, r -> {
-        Thread t = new Thread(r, "doc-lookup-scheduler");
-        t.setDaemon(true);
-        return t;
-    });
 
-    private File file;
-    private String content;
-
-    private ScheduledFuture<?> docLookupTask = null;
-    private ScheduledFuture<?> docCloseTask = null;
     private Thread parseTask = null;
-    private WebView webView;
-    private Popup docPopup = null;
+    private final ResourceBundle bundle = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/editors/docs",
+            Language.getLocale(), getClass().getClassLoader());
+    private final DocumentationPopup documentation = new DocumentationPopup(this);
+    private final PauseTransition documentationDelay = new PauseTransition(DOCUMENTATION_DELAY);
+    private final CompletionPopup completion;
+    /**
+     * Number of the latest lookup. Results of older ones are dropped.
+     */
+    private int documentationRequest = 0;
     private Popup errorPopup = null;
-    private int lastDocPos = -1;
 
     private volatile StyleSpans<Collection<String>> currentHighlighting;
 
@@ -128,19 +122,17 @@ public class LuaEditor extends AnchorPane implements Editor {
     private double mouseY;
 
     private List<ParsingException> currentErrors = new ArrayList<>();
-    private int[][] errorRanges = new int[0][];
+    private volatile int[][] errorRanges = new int[0][];
 
 
-    private int initialLine = 0;
-    private int initialColumn = 0;
 
-    private boolean dirty = false;
-    private boolean loadError = false;
 
     public LuaEditor() {
-        executor = Executors.newSingleThreadExecutor();
-        unsavedChangesListeners = new ArrayList<>();
-        createWebView();
+        executor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "highlighting");
+            t.setDaemon(true);
+            return t;
+        });
         codeArea = new CodeArea();
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         codeArea.getStylesheets().add(FXMLUtils.loadCSS(LUA_CSS));
@@ -149,10 +141,8 @@ public class LuaEditor extends AnchorPane implements Editor {
         AnchorPane.setRightAnchor(codeArea, 0.0);
         AnchorPane.setBottomAnchor(codeArea, 0.0);
         this.getChildren().add(codeArea);
-        codeArea.plainTextChanges().subscribe(change -> {
-            setDirty(true);
-            scheduleParsingTask();
-        });
+        document = new CodeDocument(codeArea);
+        codeArea.plainTextChanges().subscribe(change -> scheduleParsingTask());
         codeArea.caretPositionProperty().addListener((obs, oldValue, newValue) -> applyCaretHighlight(newValue));
         if (ASYNC) {
             codeArea.setOnMouseClicked(this::handleMouseClick);
@@ -181,6 +171,7 @@ public class LuaEditor extends AnchorPane implements Editor {
             });
         }
 
+        completion = new CompletionPopup(codeArea, "lua", LuaEditor::startsCompletion);
         // Scrollbars (same approach as XML editor)
         vBar = new ScrollBar();
         vBar.setOrientation(Orientation.VERTICAL);
@@ -251,6 +242,7 @@ public class LuaEditor extends AnchorPane implements Editor {
         AnchorPane.setRightAnchor(hBar, 0.0);
 
         this.getChildren().addAll(vBar, hBar);
+        findBar = FindBar.installAbove(this, codeArea);
     }
 
     private void handleMouseClick(MouseEvent event) {
@@ -267,7 +259,7 @@ public class LuaEditor extends AnchorPane implements Editor {
                 Optional<File> module = LuaResolver.findModule(word, projectRoot);
                 module.ifPresentOrElse(file -> Instance.openEditor(file, -1, -1), () -> {
                     // Otherwise show popup "No definition found"
-                    Label item = new Label("No definition found for '%s'".formatted(word));
+                    Label item = new Label(bundle.getString("no_definition").formatted(word));
                     FXUtil.showPopup(this, event.getScreenX(), event.getScreenY(), item);
                 });
             } else {
@@ -310,7 +302,7 @@ public class LuaEditor extends AnchorPane implements Editor {
                     popup.set(FXUtil.showSelectionPopup(this, event.getScreenX(), event.getScreenY(), items, 300, 26));
                 } else {
                     // Otherwise show popup "No definition found"
-                    Label item = new Label("No definition found for '%s'".formatted(word));
+                    Label item = new Label(bundle.getString("no_definition").formatted(word));
                     FXUtil.showPopup(this, event.getScreenX(), event.getScreenY(), item);
                 }
             }
@@ -369,26 +361,30 @@ public class LuaEditor extends AnchorPane implements Editor {
     // Parsing & Errors  --
     // --------------------
 
-    private boolean isParsing() {
-        return parseTask != null && parseTask.isAlive();
-    }
-
     private void scheduleParsingTask() {
-        if (isParsing()) {
-            parseTask.interrupt();
-        }
-        parseTask = new Thread(() -> {
+        if (parseTask != null) parseTask.interrupt();
+        errorRanges = new int[0][];
+        EaWLuaParser parser = Instance.getLuaParser();
+        if (parser == null) return;
+        String text = codeArea.getText();
+        Thread task = new Thread(() -> {
+            ParsingException error = null;
             try {
-                errorRanges = null;
-                Instance.getLuaParser().parse(codeArea.getText());
-                currentErrors.clear();
+                parser.parse(text);
             } catch (ParsingException e) {
-                handleParsingError(e);
+                error = e;
             }
-            parseTask = null;
+            ParsingException result = error;
+            Platform.runLater(() -> {
+                // The text may have changed in the meantime
+                if (!text.equals(codeArea.getText())) return;
+                currentErrors.clear();
+                if (result != null) handleParsingError(result);
+            });
         });
-        parseTask.setDaemon(true);
-        parseTask.start();
+        parseTask = task;
+        task.setDaemon(true);
+        task.start();
     }
 
     private void handleParsingError(ParsingException e) {
@@ -435,174 +431,45 @@ public class LuaEditor extends AnchorPane implements Editor {
     // ----------------
 
     private void showDocumentation(MouseEvent e) {
-        try {
-            int index = codeArea.hit(e.getX(), e.getY()).getInsertionIndex();
-            if (index < 0 || index == lastDocPos || docPopup != null) return;
-
-            String text = codeArea.getText();
-            LuaDocumentation provider = (LuaDocumentation) Instance.getDocsForLanguage("lua");
-            DocumentationLookup lookup = provider.getLookup(text, index, true);
-
-            if (lookup == null) {
-                closeDocumentation();
-                return;
-            }
-
-            String lookupText = Instance.getLuaParser().generalizeExpression(lookup.name());
-            // Remove empty parentheses for finding documentation entries
-            lookupText = lookupText.replaceAll("\\(\\)", "");
-            List<DocumentationEntry> entries = provider.find(lookupText, lookup.type());
-
-            if (entries == null || entries.isEmpty()) {
-                closeDocumentation();
-                return;
-            }
-
-            DocumentationEntry entry = entries.stream()
-                    .filter(de -> de.sourceFile().equals(file))
-                    .findFirst().orElse(entries.getFirst());
-
-            lastDocPos = index;
-            Platform.runLater(() -> displayDocPopup(entry, e.getScreenX(), e.getScreenY()));
-        } catch (Exception ex) {
-            closeDocumentation();
-        }
+        AbstractDocumentationProvider provider = Instance.getDocsForLanguage("lua");
+        if (provider == null || !codeArea.isHover() || documentation.isShowing() || completion.isShowing()) return;
+        // Behind the end of a line there is no character
+        OptionalInt index = codeArea.hit(e.getX(), e.getY()).getCharacterIndex();
+        if (index.isEmpty()) return;
+        String text = codeArea.getText();
+        File current = document.file();
+        int request = ++documentationRequest;
+        executor.execute(() -> {
+            List<DocumentationEntry> entries = provider.describe(text, index.getAsInt(), current);
+            Platform.runLater(() -> {
+                if (request != documentationRequest || !codeArea.isHover()) return;
+                documentation.show(entries, e.getScreenX(), e.getScreenY());
+            });
+        });
     }
 
-    private void displayDocPopup(DocumentationEntry entry, double screenX, double screenY) {
-        closeDocumentation();
-
-        // Try to parse as Markdown
-        Parser parser = Parser.builder().build();
-        org.commonmark.node.Node document = parser.parse(entry.doc());
-        HtmlRenderer renderer = HtmlRenderer.builder()
-                .escapeHtml(false)
-                .softbreak("<br/>")
-                .build();
-        String html = renderer.render(document);
-
-        // Load to webview
-        String htmlBody = """
-                <!DOCTYPE html>
-                <html>
-                    <head>
-                        <link rel="stylesheet" href="%s">
-                        <link rel="stylesheet" href="%s">
-                    </head>
-                    <body>
-                        <h1 style="margin: 0">%s</h1>
-                        %s
-                        <script src="%s"></script>
-                        <script>hljs.highlightAll();</script>
-                    </body>
-                </html>"""
-                .formatted(
-                        FXMLUtils.loadCSS(HIGHLIGHT_CSS),
-                        FXMLUtils.loadCSS(DOCUMENTATION_CSS),
-                        entry.name(),
-                        html,
-                        FXMLUtils.loadCSS(HIGHLIGHT_JS)
-                );
-        webView.getEngine().loadContent(htmlBody);
-
-        VBox content = new VBox();
-        content.setOpacity(0);
-        content.setMaxWidth(500);
-        content.setMaxHeight(400);
-        content.getChildren().add(webView);
-
-        content.setOnMouseExited(e -> docCloseTask = docScheduler.schedule(
-                () -> Platform.runLater(this::closeDocumentation),
-                DOCUMENTATION_DELAY.toMillis(),
-                TimeUnit.MILLISECONDS
-        ));
-        content.setOnMouseEntered(e -> {
-            if (docCloseTask != null && !docCloseTask.isDone()) {
-                docCloseTask.cancel(false);
-            }
-        });
-
-        docPopup = FXUtil.showPopup(this, screenX - 5, screenY - 5, content);
-        // Fade-In Animation
-        FadeTransition fadeIn = new FadeTransition(javafx.util.Duration.millis(500), content);
-        fadeIn.setFromValue(0);
-        fadeIn.setToValue(1);
-        fadeIn.play();
-        docPopup.setOnHidden(event -> {
-            docPopup = null;
-            lastDocPos = -1;
-            if (docCloseTask != null && !docCloseTask.isDone()) {
-                docCloseTask.cancel(false);
-            }
-        });
+    /**
+     * Whether suggestions open by themselves behind this text: after a dot, and in a name of at least two characters.
+     */
+    private static boolean startsCompletion(String before) {
+        int start = before.length();
+        while (start > 0 && EditorUtil.isLuaIdChar(before.charAt(start - 1))) start--;
+        char previous = start > 0 ? before.charAt(start - 1) : ' ';
+        return (previous == '.' || previous == ':') && start > 1 || before.length() - start >= 2;
     }
 
     private void closeDocumentation() {
-        if (docPopup != null) {
-            docPopup.hide();
-            docPopup = null;
-            lastDocPos = -1;
-        }
+        documentation.hide();
     }
 
     private void cancelDocumentationTask() {
-        // Cancel existing doc lookup task
-        if (docLookupTask != null && !docLookupTask.isDone()) {
-            docLookupTask.cancel(false);
-        }
+        documentationDelay.stop();
+        documentationRequest++;
     }
 
     private void scheduleDocumentationTask(MouseEvent event) {
-        docLookupTask = docScheduler.schedule(
-                () -> showDocumentation(event),
-                DOCUMENTATION_DELAY.toMillis(),
-                TimeUnit.MILLISECONDS
-        );
-    }
-
-    private void createWebView() {
-        webView = new WebView();
-        webView.setPrefWidth(400);
-        webView.setPrefHeight(500);
-        webView.setContextMenuEnabled(false);
-        webView.getEngine().documentProperty().addListener((obs, oldDoc, newDoc) -> {
-            new Thread(() -> {
-                try {
-                    Thread.sleep(100);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-                if (newDoc != null) {
-                    Platform.runLater(() -> {
-                        try {
-                            Object result = webView.getEngine().executeScript(
-                                    "document.body.offsetHeight"
-                            );
-                            Object widthResult = webView.getEngine().executeScript(
-                                    "document.body.offsetWidth"
-                            );
-
-                            double height = ((Number) result).doubleValue() + 40;
-                            double width = ((Number) widthResult).doubleValue() + 20;
-
-                            height = Math.min(height, 500);
-                            width = Math.min(width, 400);
-
-                            /*webView.setPrefWidth(width);
-                            webView.setPrefHeight(height);*/
-
-                            SizeTransition transition = new SizeTransition(
-                                    webView,
-                                    javafx.util.Duration.millis(1000)
-                            );
-                            transition.playTo(width, height);
-                        } catch (Exception e) {
-                            log.error(e);
-                        }
-                    });
-                }
-            }).start();
-        });
+        documentationDelay.setOnFinished(e -> showDocumentation(event));
+        documentationDelay.playFromStart();
     }
 
     private Task<StyleSpans<Collection<String>>> computeHighlightingAsync() {
@@ -964,53 +831,47 @@ public class LuaEditor extends AnchorPane implements Editor {
 
     @Override
     public void loadFile(File file) {
-        String contentLocal;
-        try {
-            contentLocal = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            contentLocal = "Error loading file";
-            loadError = true;
-            log.error("Failed to load file: " + file.getAbsolutePath());
-            log.error(e);
-        }
-        this.file = file;
-        codeArea.replaceText(contentLocal);
-        new Thread(() -> {
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) { /* ignore */ }
-            Platform.runLater(() -> {
-                codeArea.moveTo(initialLine, initialColumn);
-                codeArea.requestFollowCaret();
-                codeArea.requestFocus();
-                initialLine = initialColumn = -1;
-            });
-        }).start();
-        setDirty(false);
+        document.load(file);
     }
 
     @Override
     public void save() {
-        if (file != null && !loadError) {
-            String backup = content;
-            content = codeArea.getText();
-            try {
-                FileUtils.write(file, content, StandardCharsets.UTF_8);
-                setDirty(false);
-            } catch (IOException e) {
-                log.error("Failed to save file: " + file.getAbsolutePath());
-                log.error(e);
-                content = backup;
-            }
-        }
+        if (!GameFiles.save(this)) document.save();
     }
 
     @Override
     public void saveAs(File file) {
-        if (file != null) {
-            this.file = file;
-            save();
-        }
+        document.saveAs(file);
+    }
+
+    @Override
+    public boolean hasUnsavedChanges() {
+        return document.isDirty();
+    }
+
+    @Override
+    public File getCurrentFile() {
+        return document.file();
+    }
+
+    @Override
+    public void gotoDestination(EditorDestination<?> destination) {
+        document.goTo(destination);
+    }
+
+    @Override
+    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
+        document.addDirtyListener(listener);
+    }
+
+    @Override
+    public CodeArea codeArea() {
+        return codeArea;
+    }
+
+    @Override
+    public void find(boolean replace) {
+        findBar.open(replace);
     }
 
     @Override
@@ -1019,56 +880,13 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     @Override
-    public boolean hasUnsavedChanges() {
-        return dirty;
-    }
-
-    @Override
-    public File getCurrentFile() {
-        return file;
-    }
-
-    @Override
     public void dispose() {
-        this.file = null;
-        this.content = null;
-        this.codeArea.dispose();
+        cancelDocumentationTask();
+        closeDocumentation();
+        this.completion.hide();
+        document.dispose();
         this.executor.shutdown();
         if (highlightingSubscription != null) highlightingSubscription.unsubscribe();
-    }
-
-    @Override
-    public void gotoDestination(EditorDestination<?> destination) {
-        if (destination.is(Integer[].class)) {
-            Integer[] lineColumn = (Integer[]) destination.get();
-            if (lineColumn.length > 0) {
-                int line = lineColumn[0];
-                int column = lineColumn.length > 1 ? lineColumn[1] : 0;
-                if (initialColumn == 0 && initialLine == 0) {
-                    initialLine = line - 1;
-                    initialColumn = column;
-                } else {
-                    this.codeArea.moveTo(line - 1, column);
-                    this.codeArea.requestFollowCaret();
-                }
-            }
-        }
-    }
-
-    @Override
-    public void addOnUnsavedChangesListener(Consumer<Boolean> listener) {
-        if (listener != null) {
-            unsavedChangesListeners.add(listener);
-        }
-    }
-
-    private void setDirty(boolean isDirty) {
-        if (dirty != isDirty) {
-            dirty = isDirty;
-            for (Consumer<Boolean> listener : unsavedChangesListeners) {
-                listener.accept(dirty);
-            }
-        }
     }
 
     // -------------------------

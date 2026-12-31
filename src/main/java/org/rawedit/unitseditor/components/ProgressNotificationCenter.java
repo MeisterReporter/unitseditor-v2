@@ -105,6 +105,8 @@ public class ProgressNotificationCenter extends HBox {
                 .filter(n -> !n.isCompleted())
                 .toList();
 
+        // Without a task there is nothing to show
+        setVisible(!activeNotifications.isEmpty());
         if (activeNotifications.isEmpty()) {
             titleLabel.textProperty().unbind();
             titleLabel.setText(""); // Empty

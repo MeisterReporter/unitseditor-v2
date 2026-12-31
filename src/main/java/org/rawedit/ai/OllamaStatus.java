@@ -1,13 +1,12 @@
 package org.rawedit.ai;
 
-import org.rawedit.ai.llm.model.Ollama;
+import org.rawedit.ai.llm.OllamaModel;
 import org.rawedit.logging.Logger;
-import org.rawedit.unitseditor.settings.ProgramSettings;
-import org.rawedit.unitseditor.settings.SettingsManager;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
 
 public final class OllamaStatus {
 
@@ -17,30 +16,38 @@ public final class OllamaStatus {
         throw new UnsupportedOperationException("Utility class should not be instantiated");
     }
 
-    public static boolean isRunning() {
-        SettingsManager manager = SettingsManager.getInstance();
-        ProgramSettings settings = manager.getGlobal();
-        String url = settings.getString(ProgramSettings.KEY_AI_PROVIDER_URL);
-        if (url == null || url.isEmpty()) {
-            url = Ollama.DEFAULT_URL;
-        }
+    /**
+     * @param url the address from the settings, empty for the default
+     */
+    public static boolean isRunning(String url) {
+        String address = url == null || url.isBlank() ? OllamaModel.DEFAULT_URL
+                : url.contains("://") ? url.trim() : "http://" + url.trim();
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(url.split(":")[0], Integer.parseInt(url.split(":")[1])), 30);
+            URI uri = URI.create(address);
+            socket.connect(new InetSocketAddress(uri.getHost(), uri.getPort() < 0 ? 11434 : uri.getPort()), 500);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             return false;
         }
     }
 
+    /**
+     * Starts Ollama if it is installed and waits a moment until it answers.
+     */
     public static boolean start() {
-        ProcessBuilder builder = new ProcessBuilder("ollama", "serve");
         try {
-            builder.start();
+            new ProcessBuilder("ollama", "serve")
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            for (int i = 0; i < 20; i++) {
+                if (isRunning(null)) return true;
+                Thread.sleep(250);
+            }
         } catch (IOException e) {
-            log.error(e);
-            return false;
+            log.info("Ollama is not installed: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-
-        return true;
+        return false;
     }
 }

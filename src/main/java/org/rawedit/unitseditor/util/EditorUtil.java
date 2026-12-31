@@ -2,359 +2,173 @@ package org.rawedit.unitseditor.util;
 
 import org.fxmisc.richtext.CodeArea;
 import org.rawedit.unitseditor.data.XmlContext;
+import org.rawedit.unitseditor.docs.XmlScanner;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * Finds out what stands at a position in the text editors. Every method exists for a plain text as well, so that it can
+ * be used without the user interface.
+ */
 public final class EditorUtil {
 
+    private EditorUtil() {
+    }
+
     public static String getLuaWordAtPosition(CodeArea codeArea, int pos) {
-        String text = codeArea.getText();
+        return getLuaWordAtPosition(codeArea.getText(), pos);
+    }
+
+    public static String getLuaWordAtPosition(String text, int pos) {
         if (text == null || text.isEmpty()) return "";
-        int start = pos;
-        int end = pos;
-        if (start > 0 && start == text.length()) start = text.length() - 1;
+        int start = clamp(text, pos), end = start;
         while (start > 0 && isLuaIdChar(text.charAt(start - 1))) start--;
         while (end < text.length() && isLuaIdChar(text.charAt(end))) end++;
-        if (start >= end) return "";
         return text.substring(start, end);
     }
 
     public static String getXmlWordAtPosition(CodeArea codeArea, int position) {
-        String text = codeArea.getText();
-        int start = position;
-        int end = position;
+        return getXmlWordAtPosition(codeArea.getText(), position);
+    }
 
-        while (start > 0 && !isXMLDelimiter(text.charAt(start - 1))) {
-            start--;
-        }
-        while (end < text.length() && !isXMLDelimiter(text.charAt(end))) {
-            end++;
-        }
-
+    public static String getXmlWordAtPosition(String text, int position) {
+        if (text == null || text.isEmpty()) return "";
+        int start = clamp(text, position), end = start;
+        while (start > 0 && !isXMLDelimiter(text.charAt(start - 1))) start--;
+        while (end < text.length() && !isXMLDelimiter(text.charAt(end))) end++;
         return text.substring(start, end);
     }
 
-    public static String getWordAtPosition(CodeArea codeArea, int position) {
-        String text = codeArea.getText();
-        int start = position;
-        int end = position;
-
-        while (start > 0 && Character.isJavaIdentifierPart(text.charAt(start - 1))) {
-            start--;
-        }
-        while (end < text.length() && Character.isJavaIdentifierPart(text.charAt(end))) {
-            end++;
-        }
-
-        return text.substring(start, end);
-    }
-
-    public static Object[] findOuterTag(CodeArea codeArea, int index) {
-        String text = codeArea.getText();
-        int len = text.length();
-        if (index < 0) index = 0;
-        if (index > len) index = len;
-
-        java.util.Deque<String> nameStack = new java.util.ArrayDeque<>();
-        java.util.Deque<Integer> startStack = new java.util.ArrayDeque<>();
-
-        int pos = 0;
-        while (true) {
-            int open = text.indexOf('<', pos);
-            if (open == -1 || open >= index) break;
-
-            // handle comments, CDATA and processing instructions and doctypes
-            if (text.startsWith("<!--", open)) {
-                int end = text.indexOf("-->", open + 4);
-                pos = (end == -1) ? len : end + 3;
-                continue;
-            }
-            if (text.startsWith("<![CDATA[", open)) {
-                int end = text.indexOf("]]>", open + 9);
-                pos = (end == -1) ? len : end + 3;
-                continue;
-            }
-            if (text.startsWith("<?", open) || text.startsWith("<!DOCTYPE", open) || text.startsWith("<!")) {
-                int j = open + 1;
-                boolean inQuote = false;
-                char quote = 0;
-                while (j < len) {
-                    char c = text.charAt(j);
-                    if (inQuote) {
-                        if (c == quote) inQuote = false;
-                    } else {
-                        if (c == '"' || c == '\'') {
-                            inQuote = true;
-                            quote = c;
-                        } else if (c == '>') break;
-                    }
-                    j++;
-                }
-                pos = (j < len) ? j + 1 : len;
-                continue;
-            }
-
-            // find tag end respecting quotes
-            int j = open + 1;
-            boolean inQuote = false;
-            char quote = 0;
-            while (j < len) {
-                char c = text.charAt(j);
-                if (inQuote) {
-                    if (c == quote) inQuote = false;
-                } else {
-                    if (c == '"' || c == '\'') {
-                        inQuote = true;
-                        quote = c;
-                    } else if (c == '>') {
-                        break;
-                    }
-                }
-                j++;
-            }
-            int tagEnd = (j < len) ? j : len - 1; // index of '>' or last char
-
-            if (open + 1 <= tagEnd) {
-                char next = text.charAt(open + 1);
-                if (next == '/') {
-                    // closing tag
-                    int nameStart = open + 2;
-                    int nameEnd = nameStart;
-                    while (nameEnd <= tagEnd) {
-                        char c = text.charAt(nameEnd);
-                        if (Character.isWhitespace(c) || c == '>') break;
-                        nameEnd++;
-                    }
-                    String name = text.substring(nameStart, Math.max(nameStart, Math.min(nameEnd, len)));
-                    // pop matching open tag (well-formed assumption: top should match)
-                    if (!nameStack.isEmpty()) {
-                        // pop until match (robust)
-                        while (!nameStack.isEmpty()) {
-                            String top = nameStack.peekLast();
-                            nameStack.pollLast();
-                            startStack.pollLast();
-                            if (top.equals(name)) break;
-                        }
-                    }
-                } else {
-                    // opening tag (could be self-closing)
-                    int nameStart = open + 1;
-                    while (nameStart <= tagEnd && Character.isWhitespace(text.charAt(nameStart))) nameStart++;
-                    int nameEnd = nameStart;
-                    while (nameEnd <= tagEnd) {
-                        char c = text.charAt(nameEnd);
-                        if (!(Character.isLetterOrDigit(c) || c == '_' || c == ':' || c == '-' || c == '.')) break;
-                        nameEnd++;
-                    }
-                    if (nameEnd > nameStart) {
-                        // check self-closing (look before tagEnd for '/')
-                        boolean selfClosing = false;
-                        int scan = tagEnd - 1;
-                        while (scan > open && Character.isWhitespace(text.charAt(scan))) scan--;
-                        if (scan > open && text.charAt(scan) == '/') selfClosing = true;
-
-                        if (!selfClosing) {
-                            String name = text.substring(nameStart, Math.min(nameEnd, len));
-                            nameStack.addLast(name);
-                            startStack.addLast(open);
-                        }
-                    }
-                }
-            }
-
-            pos = tagEnd + 1;
-        }
-
-        if (nameStack.isEmpty()) {
-            return new Object[]{null, new int[]{-1, -1}};
-        }
-
-        // innermost open tag that contains the index
-        String targetName = nameStack.peekLast();
-        int openIndex = startStack.peekLast();
-
-        // find matching closing tag after index, taking nesting of same-name tags into account
-        int searchPos = index;
-        int depth = 1;
-        while (searchPos < len) {
-            int open = text.indexOf('<', searchPos);
-            if (open == -1) break;
-
-            // skip comments/CDATA/PI/doctype like above
-            if (text.startsWith("<!--", open)) {
-                int end = text.indexOf("-->", open + 4);
-                searchPos = (end == -1) ? len : end + 3;
-                continue;
-            }
-            if (text.startsWith("<![CDATA[", open)) {
-                int end = text.indexOf("]]>", open + 9);
-                searchPos = (end == -1) ? len : end + 3;
-                continue;
-            }
-            if (text.startsWith("<?", open) || text.startsWith("<!DOCTYPE", open) || text.startsWith("<!")) {
-                int j = open + 1;
-                boolean inQuote2 = false;
-                char quote2 = 0;
-                while (j < len) {
-                    char c = text.charAt(j);
-                    if (inQuote2) {
-                        if (c == quote2) inQuote2 = false;
-                    } else {
-                        if (c == '"' || c == '\'') {
-                            inQuote2 = true;
-                            quote2 = c;
-                        } else if (c == '>') break;
-                    }
-                    j++;
-                }
-                searchPos = (j < len) ? j + 1 : len;
-                continue;
-            }
-
-            // determine if this is open or close tag and get name
-            if (open + 1 < len) {
-                char next = text.charAt(open + 1);
-                // find tag end respecting quotes
-                int j = open + 1;
-                boolean inQuote3 = false;
-                char quote3 = 0;
-                while (j < len) {
-                    char c = text.charAt(j);
-                    if (inQuote3) {
-                        if (c == quote3) inQuote3 = false;
-                    } else {
-                        if (c == '"' || c == '\'') {
-                            inQuote3 = true;
-                            quote3 = c;
-                        } else if (c == '>') break;
-                    }
-                    j++;
-                }
-                int tagEnd = (j < len) ? j : len - 1;
-
-                if (next == '/') {
-                    int nameStart = open + 2;
-                    int nameEnd = nameStart;
-                    while (nameEnd <= tagEnd) {
-                        char c = text.charAt(nameEnd);
-                        if (Character.isWhitespace(c) || c == '>') break;
-                        nameEnd++;
-                    }
-                    String name = text.substring(nameStart, Math.max(nameStart, Math.min(nameEnd, len)));
-                    if (name.equals(targetName)) {
-                        depth--;
-                        if (depth == 0) {
-                            // return open start and closing tag end (inclusive -> exclusive)
-                            int closeEnd = (j < len) ? j + 1 : len;
-                            return new Object[]{targetName, new int[]{openIndex, closeEnd}};
-                        }
-                    }
-                } else {
-                    // opening: get name and check for self-closing
-                    int nameStart = open + 1;
-                    while (nameStart <= tagEnd && Character.isWhitespace(text.charAt(nameStart))) nameStart++;
-                    int nameEnd = nameStart;
-                    while (nameEnd <= tagEnd) {
-                        char c = text.charAt(nameEnd);
-                        if (!(Character.isLetterOrDigit(c) || c == '_' || c == ':' || c == '-' || c == '.')) break;
-                        nameEnd++;
-                    }
-                    if (nameEnd > nameStart) {
-                        String name = text.substring(nameStart, Math.min(nameEnd, len));
-                        // check self-closing
-                        int scan = tagEnd - 1;
-                        while (scan > open && Character.isWhitespace(text.charAt(scan))) scan--;
-                        boolean selfClosing = scan > open && text.charAt(scan) == '/';
-                        if (!selfClosing && name.equals(targetName)) {
-                            depth++;
-                        }
-                    }
-                }
-                searchPos = tagEnd + 1;
-            } else {
-                searchPos = open + 1;
-            }
-        }
-
-        // no closing tag found
-        return new Object[]{targetName, new int[]{openIndex, -1}};
+    private static int clamp(String text, int position) {
+        return Math.max(0, Math.min(position, text.length()));
     }
 
     /**
-     * Determine context at the given insertion index in the CodeArea. The algorithm is used to determine if the
-     * insertion point is inside a tag or attribute.
-     * <p>
-     * <b>The algorithm:</b>
-     * <ol>
-     *     <li>Clamp index into valid range.</li>
-     *     <li>Find the word start and end by scanning until a delimiter is found (quote, '<', '>').</li>
-     *     <li>Inspect the immediate relevant characters left of the word and right of the word.</li>
-     *     <li>
-     *         Apply simple rules:
-     *         <ul>
-     *             <li>if both adjacent delimiters are quotes -> inside attribute value</li>
-     *             <li>if left is '>' and right is '<' -> between tags</li>
-     *             <li>if left is '<' or right is '>' -> inside tag markup</li>
-     *             <li>otherwise fallback to "text"</li>
-     *         </ul>
-     *     </li>
-     *     <li></li>
-     * </ol>
+     * Finds the innermost element around a position.
      *
-     * @param codeArea The CodeArea to analyze.
-     * @param index    The insertion index.
-     *
-     * @return The detected XmlContext either {@link XmlContext#TEXT}, {@link XmlContext#ATTRIBUTE},
-     *         {@link XmlContext#TAG}.
+     * @return its name and an {@code int[]} with the start of the start tag and the end of the end tag. The name is
+     *         null outside all elements, a position is -1 when the tag is missing.
      */
-    public static XmlContext detectXMLContext(CodeArea codeArea, int index) {
-        String text = codeArea.getText();
-        int len = text.length();
-        if (index < 0) index = 0;
-        if (index > len) index = len;
-
-        // find word start (stop at quote, <, > or whitespace)
-        int start = index;
-        while (start > 0) {
-            char c = text.charAt(start - 1);
-            if (c == '"' || c == '\'' || c == '<' || c == '>') break;
-            start--;
-        }
-
-        // find word end (stop at quote, <, > or whitespace)
-        int end = index;
-        while (end < len) {
-            char c = text.charAt(end);
-            if (c == '"' || c == '\'' || c == '<' || c == '>') break;
-            end++;
-        }
-
-        // immediate relevant characters
-        char left = '\0';
-        int li = start - 1;
-        if (li >= 0) left = text.charAt(li);
-
-        char right = '\0';
-        if (end < len) right = text.charAt(end);
-
-        // rules:
-        // - between two quotes -> attribute value
-        // - between '>' and '<' -> text content between tags
-        // - left is '<' or right is '>' -> inside tag markup
-        if ((left == '"' && right == '"') || (left == '\'' && right == '\'')) {
-            return XmlContext.ATTRIBUTE;
-        }
-        if (left == '>' && right == '<') {
-            return XmlContext.TAG;
-        }
-        if (left == '<' || right == '>') {
-            return XmlContext.TEXT;
-        }
-
-        // fallback
-        return XmlContext.TEXT;
+    public static Object[] findOuterTag(CodeArea codeArea, int index) {
+        return findOuterTag(codeArea.getText(), index);
     }
 
+    /**
+     * Same as {@link #findOuterTag(CodeArea, int)} for a plain text.
+     */
+    public static Object[] findOuterTag(String text, int index) {
+        index = clamp(text, index);
+        Deque<String> names = new ArrayDeque<>();
+        Deque<Integer> starts = new ArrayDeque<>();
+        for (int open = nextTag(text, 0); open >= 0 && open < index; open = nextTag(text, tagEnd(text, open))) {
+            String name = tagName(text, open);
+            if (text.startsWith("/", open + 1)) {
+                // Close everything up to the matching start tag. An end tag without one is ignored.
+                while (names.contains(name)) {
+                    starts.removeLast();
+                    if (names.removeLast().equals(name)) break;
+                }
+            } else if (!isSelfClosing(text, open)) {
+                names.addLast(name);
+                starts.addLast(open);
+            }
+        }
+        if (names.isEmpty()) return new Object[]{null, new int[]{-1, -1}};
+
+        String target = names.getLast();
+        int start = starts.getLast(), depth = 1;
+        for (int open = nextTag(text, index); open >= 0; open = nextTag(text, tagEnd(text, open))) {
+            if (!tagName(text, open).equals(target)) continue;
+            if (!text.startsWith("/", open + 1)) {
+                if (!isSelfClosing(text, open)) depth++;
+            } else if (--depth == 0) {
+                return new Object[]{target, new int[]{start, tagEnd(text, open)}};
+            }
+        }
+        return new Object[]{target, new int[]{start, -1}};
+    }
+
+    /**
+     * Start of the next start or end tag, or -1. Skips comments, CDATA and declarations.
+     */
+    private static int nextTag(String text, int from) {
+        int open = text.indexOf('<', from);
+        while (open >= 0) {
+            int end;
+            if (text.startsWith("<!--", open)) {
+                end = text.indexOf("-->", open + 4);
+            } else if (text.startsWith("<![CDATA[", open)) {
+                end = text.indexOf("]]>", open + 9);
+            } else if (text.startsWith("<?", open) || text.startsWith("<!", open)) {
+                end = tagEnd(text, open);
+            } else {
+                return open;
+            }
+            if (end < 0) return -1;
+            open = text.indexOf('<', end);
+        }
+        return -1;
+    }
+
+    /**
+     * Position behind the closing bracket of a tag. A bracket in quotes does not count.
+     */
+    private static int tagEnd(String text, int open) {
+        char quote = 0;
+        for (int i = open + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                if (c == quote) quote = 0;
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+            } else if (c == '>') {
+                return i + 1;
+            }
+        }
+        return text.length();
+    }
+
+    private static String tagName(String text, int open) {
+        int start = open + (text.startsWith("/", open + 1) ? 2 : 1);
+        while (start < text.length() && Character.isWhitespace(text.charAt(start))) start++;
+        int end = start;
+        while (end < text.length() && (Character.isLetterOrDigit(text.charAt(end))
+                || "_:-.".indexOf(text.charAt(end)) >= 0)) end++;
+        return text.substring(start, end);
+    }
+
+    private static boolean isSelfClosing(String text, int open) {
+        int end = tagEnd(text, open);
+        return end - 2 > open && text.charAt(end - 1) == '>' && text.charAt(end - 2) == '/';
+    }
+
+    /**
+     * Determines what a position in an XML text belongs to.
+     *
+     * @return {@link XmlContext#ATTRIBUTE} inside the value of an attribute, {@link XmlContext#TAG} in the text between
+     *         two tags and {@link XmlContext#TEXT} for everything else, such as the name of a tag or a comment
+     */
+    public static XmlContext detectXMLContext(CodeArea codeArea, int index) {
+        return detectXMLContext(codeArea.getText(), index);
+    }
+
+    /**
+     * Same as {@link #detectXMLContext(CodeArea, int)} for a plain text.
+     */
+    public static XmlContext detectXMLContext(String text, int index) {
+        return switch (XmlScanner.locate(text, index).place()) {
+            case ATTRIBUTE_VALUE -> XmlContext.ATTRIBUTE;
+            case TEXT -> XmlContext.TAG;
+            default -> XmlContext.TEXT;
+        };
+    }
+
+    /**
+     * Whether a character separates words. The game accepts commas, spaces and {@code |} between the items of a list.
+     */
     public static boolean isXMLDelimiter(char c) {
-        return Character.isWhitespace(c) || c == '<' || c == '>' || c == '=' || c == '"' || c == ',';
+        return XmlScanner.isDelimiter(c);
     }
 
     public static boolean isLuaIdChar(char c) {

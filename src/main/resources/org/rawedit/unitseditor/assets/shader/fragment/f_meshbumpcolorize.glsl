@@ -76,5 +76,5 @@ void main() {
     // Add specular on top
     finalRGB += specularLight;
 
-    FragColor = vec4(finalRGB.bgr, 1.0);
+    FragColor = vec4(finalRGB, 1.0);
 }

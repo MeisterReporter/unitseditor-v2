@@ -49,6 +49,5 @@ void main() {
 
     // Combine base texture, wave effect, vertex color, global Color and edge factor.
     vec4 result = baseTexel * waveTexel * fragVertexColor * Color * edgeFactor;
-    // Swizzle to BGR format
-    FragColor = vec4(result.bgr, result.a);
+    FragColor = result;
 }

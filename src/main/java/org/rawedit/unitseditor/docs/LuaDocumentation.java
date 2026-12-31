@@ -4,6 +4,7 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
+import org.rawedit.unitseditor.docs.core.Completion;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
 import org.rawedit.unitseditor.docs.core.DocumentationLookup;
 import org.rawedit.unitseditor.util.StringUtil;
@@ -13,236 +14,307 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Provider that indexes Lua comments (comment blocks before definition) as documentation entries.
+ * Documentation for Lua files: the built-in texts about the functions of the game from {@link DocsService}, and the
+ * comments of the project. A comment directly above a function or an assignment documents it.
  */
 public class LuaDocumentation extends AbstractDocumentationProvider {
 
-    private static final Pattern REQUIRE_PATTERN = Pattern.compile(
-            "(?:local\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*require\\s*\\(?\\s*[\"']([^\"']+)[\"']"
-    );
+    public static final String KEY_FUNCTION = "function";
+    public static final String KEY_VARIABLE = "variable";
+
+    private static final int MAX_COMPLETIONS = 200;
+    private static final Pattern REQUIRE = Pattern.compile("([A-Za-z_]\\w*)\\s*=\\s*require\\s*\\(?\\s*[\"']([^\"']+)[\"']");
+    private static final Pattern FUNCTION_DEFINITION = Pattern.compile(
+            "(?:local\\s+)?function\\s+([\\w.:]+)\\s*\\(|(?:local\\s+)?([\\w.]+)\\s*=\\s*function\\b");
+    private static final Pattern VARIABLE_DEFINITION = Pattern.compile("(?:local\\s+)?([\\w.]+)\\s*=(?!=)");
 
     @Override
     public void indexProjectFiles() {
-        index.init();
+        index.clear();
         File scriptsDir = FileUtil.findSubFile(Instance.project.data(), "Scripts");
-        if (!scriptsDir.exists()) return;
-        List<File> luaFiles = FileUtil.listFilesRecursively(scriptsDir, "lua");
-        indexFiles(luaFiles);
-        index.endInit();
+        if (scriptsDir == null || !scriptsDir.exists()) return;
+        indexFiles(FileUtil.listFilesRecursively(scriptsDir, "lua"));
     }
 
     @Override
     protected List<DocumentationEntry> indexFile(File file) throws IOException {
-        ArrayList<DocumentationEntry> entries = new ArrayList<>();
-        String text = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
+        return indexText(FileUtils.readFileToString(file, StandardCharsets.UTF_8), file);
+    }
+
+    /**
+     * Collects the comments that stand directly above a function or an assignment.
+     */
+    List<DocumentationEntry> indexText(String text, File file) {
+        List<DocumentationEntry> entries = new ArrayList<>();
         String[] lines = text.split("\\r?\\n");
         for (int i = 0; i < lines.length; i++) {
-            String ln = lines[i];
-            if (ln.trim().startsWith("--")) {
-                StringBuilder sb = new StringBuilder();
-                int startLine = i;
-                int j = i;
-                while (j < lines.length && lines[j].trim().startsWith("--")) {
-                    String str = lines[j].trim().replaceFirst("^--+\\s?", "");
-                    sb.append(StringUtil.stripUnknownCharacters(str)).append("\n\n");
-                    j++;
-                }
-                // Replace last two newlines added in the loop with nothing
-                if (sb.length() >= 2) sb.setLength(sb.length() - 2);
-                int defLine = j;
-                if (defLine < lines.length) {
-                    String def = lines[defLine].trim();
-                    if (def.startsWith("function ")) {
-                        int p = def.indexOf('(');
-                        if (p > 9) {
-                            String name = def.substring(9, p).trim();
-                            if (!name.isEmpty())
-                                entries.add(new DocumentationEntry(
-                                        name, "function", sb.toString().trim(), file, startLine + 1
-                                ));
-                        }
-                    } else if (def.startsWith("local function ")) {
-                        int p = def.indexOf('(');
-                        if (p > -1) {
-                            String name = def.substring("local function".length(), p).trim();
-                            if (!name.isEmpty())
-                                entries.add(new DocumentationEntry(
-                                        name, "function", sb.toString().trim(), file, startLine + 1
-                                ));
-                        }
-                    } else {
-                        // Tries to store variable documentation
-                        // Note: local var = ... is different from var = ...
-                        int eq = def.indexOf('=');
-                        if (eq > 0) {
-                            String left = def.substring(0, eq).trim();
-                            if (left.matches("(local( )+)?[A-Za-z0-9_.]+"))
-                                entries.add(new DocumentationEntry(
-                                        left, "variable", sb.toString().trim(), file, startLine + 1
-                                ));
-                        }
+            String line = lines[i].strip();
+            if (!line.startsWith("--")) continue;
+            int start = i;
+            List<String> comment = new ArrayList<>();
+            while (i < lines.length && (line = lines[i].strip()).startsWith("--")) {
+                if (line.startsWith("--[[")) {
+                    line = line.substring(4);
+                    while (!line.contains("]]") && i + 1 < lines.length) {
+                        comment.add(line);
+                        line = lines[++i].strip();
                     }
+                    int end = line.indexOf("]]");
+                    comment.add(end < 0 ? line : line.substring(0, end));
+                } else {
+                    comment.add(line.replaceFirst("^-+", ""));
                 }
-                i = j;
+                i++;
+            }
+            if (i >= lines.length) break;
+            String doc = clean(comment);
+            if (doc.isEmpty()) continue;
+            String definition = lines[i].strip();
+            Matcher function = FUNCTION_DEFINITION.matcher(definition);
+            Matcher variable = VARIABLE_DEFINITION.matcher(definition);
+            if (function.lookingAt()) {
+                String name = function.group(1) != null ? function.group(1) : function.group(2);
+                entries.add(new DocumentationEntry(name, KEY_FUNCTION, doc, file, start + 1));
+            } else if (variable.lookingAt()) {
+                entries.add(new DocumentationEntry(variable.group(1), KEY_VARIABLE, doc, file, start + 1));
             }
         }
-
         return entries;
     }
 
-    public DocumentationLookup getLookup(String text, int pos, boolean includeBraces) {
-        if (text == null || text.isEmpty()) return null;
-        int len = text.length();
-        if (pos < 0) pos = 0;
-        if (pos > len) pos = len;
+    /**
+     * Text of a comment without the decoration around it. Empty when nothing is left.
+     */
+    private static String clean(List<String> comment) {
+        StringBuilder sb = new StringBuilder();
+        for (String line : comment) {
+            // Separator lines and the frame of a comment box
+            String text = StringUtil.stripUnknownCharacters(line).strip().replaceAll("^[-*/=#]{2,}|[-*/=#]{2,}$", "")
+                    .strip().replaceAll("--$", "").strip();
+            if (text.isEmpty() || text.chars().noneMatch(Character::isLetterOrDigit)) continue;
+            if (!sb.isEmpty()) sb.append("\n\n");
+            sb.append(text.replace("<", "&lt;"));
+        }
+        return sb.toString();
+    }
 
-        int s = pos;
-        boolean inFunctionCall = false;
-        while (s > 0 && (isNameChar(text.charAt(s - 1))
-                // Allow brackets for chained function calls e.g. func1().func2()
-                || (inFunctionCall && text.charAt(s - 1) == '(') || text.charAt(s - 1) == ')'
-                // Allow quotes for string parameters e.g. func1("param").func2()
-                || inFunctionCall && text.charAt(s - 1) == '"'
-                // Allow multiple parameters e.g. func1(param1, param2).func2()
-                || inFunctionCall && text.charAt(s - 1) == ','
-                || inFunctionCall && Character.isWhitespace(text.charAt(s - 1)))) {
-            s--;
-            if (text.charAt(s) == ')') {
-                inFunctionCall = true;
-            } else if (text.charAt(s) == '(') {
-                inFunctionCall = false;
+    /**
+     * Finds the name at a position with everything in front of it, such as {@code Find_Player.Get_Credits} for the
+     * second name in {@code Find_Player("Empire").Get_Credits()}. A variable that holds a module is replaced by the
+     * name of the module.
+     */
+    @Override
+    public DocumentationLookup getLookup(String text, int pos) {
+        int[] word = wordAt(text, pos);
+        if (word == null) return null;
+        StringBuilder name = new StringBuilder(text.substring(word[0], word[1]));
+        int i = word[0];
+        while (i > 0 && (text.charAt(i - 1) == '.' || text.charAt(i - 1) == ':')) {
+            char separator = text.charAt(i - 1);
+            int end = skipCalls(text, i - 1);
+            int start = end;
+            while (start > 0 && LuaTypes.isNamePart(text.charAt(start - 1))) start--;
+            if (start == end) break;
+            name.insert(0, text.substring(start, end) + separator);
+            i = start;
+        }
+        String result = name.toString();
+        Matcher first = Pattern.compile("^\\w+(?=[.:])").matcher(result);
+        if (first.find()) {
+            Matcher require = REQUIRE.matcher(text);
+            while (require.find()) {
+                if (require.group(1).equals(first.group())) {
+                    result = require.group(2) + result.substring(first.end());
+                    break;
+                }
             }
         }
-        int e = pos;
-        while (e < len && isNameChar(text.charAt(e))) e++;
-        if (s >= e) return null;
-        String word = text.substring(s, e);
-        if (e <= pos) {
-            return null;
-        }
+        return new DocumentationLookup(result, isCalled(text, word[1]) ? KEY_FUNCTION : KEY_VARIABLE);
+    }
 
-        // Resolve variable name if it's a require assignment
-        String resolveRequire = resolveRequireVariable(text, word);
-        // Check for local keyword before the variable
-        String checkLocal = checkForLocalKeyword(text, s, e);
-        // Choose the most specific version
-        if (!resolveRequire.equals(word)) {
-            word = resolveRequire;
-        } else if (!checkLocal.equals(word)) {
-            word = checkLocal;
-        }
-        // If it is a chained function call remove the parameters and brackets
-        int bracketCount = 0;
-        inFunctionCall = false;
-        StringBuilder cleanedWord = new StringBuilder();
-        for (int i = 0; i < word.length(); i++) {
-            char c = word.charAt(i);
-            if (c == '(') {
-                if (includeBraces && bracketCount == 0) cleanedWord.append(c);
-                bracketCount++;
-                inFunctionCall = true;
-            } else if (c == ')') {
-                bracketCount--;
-                if (bracketCount == 0) inFunctionCall = false;
-                if (includeBraces && bracketCount == 0) cleanedWord.append(c);
-            } else if (!inFunctionCall) {
-                cleanedWord.append(c);
+    private static boolean isCalled(String text, int end) {
+        while (end < text.length() && Character.isWhitespace(text.charAt(end))) end++;
+        return end < text.length() && text.charAt(end) == '(';
+    }
+
+    /**
+     * Skips brackets in front of a position: {@code name(a, b)[1]} becomes {@code name}.
+     */
+    private static int skipCalls(String text, int end) {
+        while (end > 0 && (text.charAt(end - 1) == ')' || text.charAt(end - 1) == ']')) {
+            int depth = 0, i = end - 1;
+            for (; i >= 0; i--) {
+                char c = text.charAt(i);
+                if (c == ')' || c == ']') depth++;
+                if ((c == '(' || c == '[') && --depth == 0) break;
             }
+            if (i < 0) return end;
+            end = i;
         }
-        word = cleanedWord.toString();
+        return end;
+    }
 
-        // decide if it is a function: look after word for '(' skipping whitespace
-        int after = e;
-        while (after < len && Character.isWhitespace(text.charAt(after))) after++;
-        String type;
-        if (after < len && text.charAt(after) == '(') type = "function";
-        else type = "variable";
-        return new DocumentationLookup(word, type);
+    /**
+     * Start and end of the name at a position, or null.
+     */
+    private static int[] wordAt(String text, int pos) {
+        if (text == null || pos < 0 || pos > text.length()) return null;
+        int start = pos, end = pos;
+        while (start > 0 && LuaTypes.isNamePart(text.charAt(start - 1))) start--;
+        while (end < text.length() && LuaTypes.isNamePart(text.charAt(end))) end++;
+        return start == end || Character.isDigit(text.charAt(start)) ? null : new int[]{start, end};
+    }
+
+    /**
+     * Whether a position is inside a comment or a string.
+     */
+    private static boolean isCommentOrString(String text, int pos) {
+        int i = 0;
+        while (i < pos) {
+            char c = text.charAt(i);
+            int end;
+            if (text.startsWith("--[[", i) || text.startsWith("[[", i)) {
+                end = text.indexOf("]]", i);
+                end = end < 0 ? text.length() + 1 : end + 2;
+            } else if (text.startsWith("--", i)) {
+                end = text.indexOf('\n', i);
+                end = end < 0 ? text.length() + 1 : end + 1;
+            } else if (c == '"' || c == '\'') {
+                end = i + 1;
+                while (end < text.length() && text.charAt(end) != c && text.charAt(end) != '\n') {
+                    end += text.charAt(end) == '\\' ? 2 : 1;
+                }
+                end++;
+            } else {
+                i++;
+                continue;
+            }
+            if (pos < end) return true;
+            i = end;
+        }
+        return false;
     }
 
     @Override
-    public DocumentationLookup getLookup(String text, int pos) {
-        return getLookup(text, pos, false);
+    public List<DocumentationEntry> describe(String text, int pos, File file) {
+        int[] word = wordAt(text, pos);
+        if (word == null || isCommentOrString(text, pos)) return List.of();
+        String name = text.substring(word[0], word[1]);
+        if (LuaTypes.isKeyword(name)) return List.of();
+        DocsService docs = DocsService.getInstance();
+
+        if (word[0] > 0 && (text.charAt(word[0] - 1) == '.' || text.charAt(word[0] - 1) == ':')) {
+            String type = new LuaTypes(docs, text).typeBefore(word[0] - 1);
+            if (type != null) {
+                for (String single : type.split("\\|")) {
+                    DocEntry method = docs.lookupMethod(single, name).orElse(null);
+                    if (method != null) return List.of(builtIn(method));
+                }
+            }
+            DocumentationLookup lookup = getLookup(text, pos);
+            List<DocumentationEntry> own = preferFile(super.find(lookup.name(), lookup.type()), file);
+            if (!own.isEmpty()) return own;
+            // The class is not known or a wrong guess, so every class with such a method is possible
+            return docs.methodsNamed(name).stream().map(LuaDocumentation::builtIn).toList();
+        }
+
+        String type = isCalled(text, word[1]) ? KEY_FUNCTION : KEY_VARIABLE;
+        List<DocumentationEntry> own = preferFile(super.find(name, type), file);
+        DocEntry entry = docs.lookupLua(name).orElse(null);
+        if (entry == null) return own;
+        List<DocumentationEntry> result = new ArrayList<>(own);
+        // What the script says about its own function is more precise than the general text
+        boolean ownFirst = !own.isEmpty() && file != null && file.equals(own.getFirst().sourceFile());
+        result.add(ownFirst ? 1 : 0, builtIn(entry));
+        return result;
     }
 
-    /**
-     * Resolves a variable name to its require() module name. If word is "myObj:functionCall" or "myObj.functionCall"
-     * and myObj is assigned from require("moduleName"), returns "moduleName:functionCall" or
-     * "moduleName.functionCall".
-     */
-    private String resolveRequireVariable(String text, String word) {
-        // Extract the first part (before : or .)
-        int colonIdx = word.indexOf(':');
-        int dotIdx = word.indexOf('.');
-        int splitIdx = -1;
-        char splitChar = ' ';
-
-        if (colonIdx >= 0) {
-            splitIdx = colonIdx;
-            splitChar = ':';
-        } else if (dotIdx >= 0) {
-            splitIdx = dotIdx;
-            splitChar = '.';
-        }
-
-        if (splitIdx < 0) {
-            // No : or . found, return as-is
-            return word;
-        }
-
-        String varName = word.substring(0, splitIdx);
-        String remainder = word.substring(splitIdx);
-
-        // Search for require assignment in text
-        Matcher m = REQUIRE_PATTERN.matcher(text);
-        while (m.find()) {
-            String assignedVar = m.group(1);
-            String moduleName = m.group(2);
-            if (assignedVar.equals(varName)) {
-                // Found the require() assignment, replace var with module name
-                return moduleName + remainder;
-            }
-        }
-
-        // No require() assignment found, return original word
-        return word;
+    private static DocumentationEntry builtIn(DocEntry entry) {
+        return new DocumentationEntry(entry.qualifiedName(), KEY_FUNCTION,
+                DocsService.getInstance().toMarkdown(entry, null), null, -1);
     }
 
-    /**
-     * Checks if the word is preceded by 'local' keyword and includes it in the returned string.
-     * <p>
-     * This check only works for variables, not functions. It is limited to a single line.
-     *
-     * @param text  the full text
-     * @param start starting index of the word
-     * @param end   ending index of the word
-     *
-     * @return the word possibly prefixed with 'local'
-     */
-    private String checkForLocalKeyword(String text, int start, int end) {
-        // Check if the word is preceded by 'local' keyword
-        int li = start;
-        while (li > 0 && Character.isWhitespace(text.charAt(li - 1))) li--;
-        if (li < start) {
-            String localCheck = text.substring(li - 5, li).trim();
-            if (localCheck.equals("local")) {
-                return "local" + " ".repeat(start - li) + text.substring(start, end);
+    // -------------
+    // Completion --
+    // -------------
+
+    @Override
+    public List<Completion> complete(String text, int pos) {
+        if (isCommentOrString(text, pos)) return List.of();
+        int start = pos, end = pos;
+        while (start > 0 && LuaTypes.isNamePart(text.charAt(start - 1))) start--;
+        while (end < text.length() && LuaTypes.isNamePart(text.charAt(end))) end++;
+        if (start < end && Character.isDigit(text.charAt(start))) return List.of();
+        String prefix = text.substring(start, pos).toLowerCase(Locale.ROOT);
+        DocsService docs = DocsService.getInstance();
+        LuaTypes types = new LuaTypes(docs, text);
+        boolean called = end < text.length() && text.charAt(end) == '(';
+
+        char before = start > 0 ? text.charAt(start - 1) : ' ';
+        boolean concatenation = start > 1 && before == '.' && text.charAt(start - 2) == '.';
+        if ((before == '.' || before == ':') && !concatenation) {
+            String type = types.typeBefore(start - 1);
+            Map<String, DocEntry> methods = new LinkedHashMap<>();
+            if (type != null) {
+                for (String single : type.split("\\|")) {
+                    docs.methodsOf(single).forEach(m -> methods.putIfAbsent(m.name(), m));
+                }
+            } else if (prefix.length() >= 2) {
+                docs.entries().stream().filter(e -> e.kind() == DocKind.METHOD)
+                        .forEach(m -> methods.putIfAbsent(m.name(), m));
             }
+            return filter(methods.values(), prefix, start, end, called);
         }
-        return text.substring(start, end);
+
+        List<Completion> result = new ArrayList<>();
+        for (Map.Entry<String, String> own : types.declaredNames(pos).entrySet()) {
+            String name = own.getKey();
+            if (!name.toLowerCase(Locale.ROOT).startsWith(prefix)) continue;
+            boolean function = types.declaresFunction(name);
+            result.add(new Completion(name, function && !called ? name + "()" : name,
+                    name.length() + (function ? 1 : 0), own.getValue() == null ? "" : own.getValue(), start, end, null,
+                    false));
+        }
+        List<String> names = result.stream().map(Completion::label).toList();
+        result.addAll(filter(docs.luaGlobals().stream().filter(e -> !names.contains(e.name())).toList(), prefix,
+                start, end, called));
+        return result.size() > MAX_COMPLETIONS ? result.subList(0, MAX_COMPLETIONS) : result;
+    }
+
+    private static List<Completion> filter(Collection<DocEntry> entries, String prefix, int start, int end,
+                                           boolean called) {
+        List<Completion> starting = new ArrayList<>(), containing = new ArrayList<>();
+        for (DocEntry entry : entries.stream().sorted((a, b) -> a.name().compareToIgnoreCase(b.name())).toList()) {
+            String name = entry.name().toLowerCase(Locale.ROOT);
+            if (!name.contains(prefix)) continue;
+            boolean call = entry.kind() != DocKind.VARIABLE && entry.kind() != DocKind.OBJECT
+                    && entry.kind() != DocKind.EVENT;
+            // The caret goes between the brackets when there is something to fill in
+            String insert = call && !called ? entry.name() + "()" : entry.name();
+            int caret = call && !entry.parameters().isEmpty() ? entry.name().length() + 1 : insert.length();
+            String signature = entry.signature();
+            int bracket = signature.indexOf('(');
+            String detail = (call && bracket >= 0 ? signature.substring(bracket) + " " : "")
+                    + (entry.returns() == null || entry.returns().equals("nil") ? "" : entry.returns());
+            (name.startsWith(prefix) ? starting : containing).add(new Completion(entry.name(), insert, caret,
+                    detail.strip(), start, end, () -> DocsService.getInstance().toMarkdown(entry, null),
+                    entry.isEawAdvancedOnly()));
+        }
+        starting.addAll(containing);
+        return starting.size() > MAX_COMPLETIONS ? starting.subList(0, MAX_COMPLETIONS) : starting;
     }
 
     @Override
     public boolean acceptsFile(File file) {
         return FilenameUtils.getExtension(file.getAbsolutePath()).equalsIgnoreCase("lua");
-    }
-
-    private boolean isNameChar(char c) {
-        return Character.isLetterOrDigit(c) || c == '_' || c == '.' || c == ':';
     }
 }

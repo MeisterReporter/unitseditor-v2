@@ -10,17 +10,21 @@ import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.GLMesh;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.GLModel;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.ParticleFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.particle.renderer.ParticleRenderer;
+import org.rawedit.unitseditor.petroglyph.files.fx.FxLighting;
+import org.rawedit.unitseditor.petroglyph.files.fx.FxShader.Attribute;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 
-import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL33.*;
 
 /**
- * Main renderer for ALO models.
+ * Main renderer for ALO models and particle systems.
  * <p>
- * Manages OpenGL initialization, shader setup, camera and the render loop.
+ * Manages OpenGL initialization, camera, lights and the render loop. Shaders and textures come from
+ * {@link RenderResources} and are loaded in the background; a mesh appears when its material is complete.
  */
 public class AlamoRenderer {
 
@@ -29,6 +33,7 @@ public class AlamoRenderer {
     private double renderTime = 0;
 
     private Camera camera;
+    private boolean framed = false;
 
     private GLModel currentModel;
     private ParticleRenderer particleRenderer;
@@ -36,12 +41,10 @@ public class AlamoRenderer {
     private int width;
     private int height;
 
-    // Lighting
-    // TODO: Make light position configurable
-    private Vector3f lightPos = new Vector3f(5.0f, -5.0f, 5.0f).mul(1000);
-    // TODO: Make light color configurable
-    private Vector3f lightColor = new Vector3f(1.0f, 1.0f, 1.0f);
-    private Vector4f backgroundColor = new Vector4f(0.1f, 0.1f, 0.1f, 1.0f);
+    private final FxLighting lighting = new FxLighting();
+    private Vector4f teamColor;
+    private Vector4f backgroundColor;
+    private boolean wireframe = false;
 
     /**
      * Initializes OpenGL context and renderer state.
@@ -58,40 +61,60 @@ public class AlamoRenderer {
         // OpenGL Context
         GL.createCapabilities();
 
-        // OpenGL Settings
-        glEnable(GL_DEPTH_TEST);
-        glEnable(GL_CULL_FACE);
-        glCullFace(GL_BACK);
+        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 
         // Initialize Shader
         ShaderLibrary.initialize();
 
         // Camera
-        camera = new Camera();
-
-        // Clear Color
-        // TODO: Make Background Color configurable
-        glClearColor(backgroundColor.x, backgroundColor.y, backgroundColor.z, backgroundColor.w);
+        if (camera == null) camera = new Camera();
     }
 
     /**
-     * Loads an ALO model into the renderer. Existing model resources are cleaned up before loading the new model.
+     * Loads an ALO model into the renderer. Existing model resources are cleaned up before loading the new model. The
+     * camera frames the first model; later ones, which usually are the same one after a change, leave it alone.
      *
-     * @param aloFile       parsed ALO file
-     * @param dataDirectory directory used for texture/material lookup
+     * @param aloFile       parsed ALO file; {@code null}, which the parser returns for other files, changes nothing
+     * @param dataDirectory folder shaders and textures come from while {@link RenderResources} has no provider
      */
     public void loadModel(AlamoObjectFile aloFile, File dataDirectory) {
-        if (currentModel != null) {
-            currentModel.cleanup();
+        if (aloFile == null) {
+            log.error("There is no model to show");
+            return;
         }
-
-        currentModel = GLModel.loadFromAlo(aloFile, dataDirectory);
+        RenderResources.useDirectory(dataDirectory);
+        GLModel previous = currentModel;
+        currentModel = GLModel.loadFromAlo(aloFile);
+        // Released afterwards, so that both models can share textures
+        if (previous != null) {
+            previous.cleanup();
+        }
+        if (!framed) {
+            framed = true;
+            frameModel();
+        }
 
         log.message("Loaded model with " + currentModel.getMeshes().size() + " meshes");
     }
 
     /**
-     * Loads a particle system into the renderer. Existing particle resources are cleaned up.
+     * Moves the camera so that the visible part of the model fills the view.
+     */
+    public void frameModel() {
+        focus(currentModel == null ? null : currentModel.getBounds());
+    }
+
+    private void focus(float[] bounds) {
+        if (bounds != null) {
+            Vector3f center = SceneFrame.GAME_TO_VIEWER
+                    .transformPosition(new Vector3f(bounds[0], bounds[1], bounds[2]));
+            camera.focus(center, Math.max(bounds[3], 0.5f));
+        }
+    }
+
+    /**
+     * Loads a particle system into the renderer. Existing particle resources are cleaned up. As with models, the camera
+     * frames the first one.
      *
      * @param particleFile parsed particle file
      */
@@ -100,8 +123,11 @@ public class AlamoRenderer {
             particleRenderer.cleanup();
         }
 
-        ShaderProgram particleShader = ShaderLibrary.getShader("Particle.fx");
-        particleRenderer = new ParticleRenderer(particleFile, particleShader);
+        particleRenderer = new ParticleRenderer(particleFile);
+        if (!framed) {
+            framed = true;
+            focus(ParticleRenderer.estimateBounds(particleFile));
+        }
 
         log.message("Loaded particle system with " + particleFile.getEmitters().size() + " emitters");
     }
@@ -117,51 +143,48 @@ public class AlamoRenderer {
     }
 
     /**
-     * Executes a single frame render pass. The method sets up projection, view and model matrices and binds per-mesh
-     * shaders/uniforms before issuing draw calls.
+     * Executes a single frame render pass into the bound framebuffer.
      */
     public void render() {
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Matrices
-        Matrix4f projection = new Matrix4f().perspective(
-                (float) Math.toRadians(45.0f),
-                (float) width / height,
-                0.1f,
-                // TODO: Make zFar Configurable
-                10000.0f
-        );
-
-        Matrix4f view = camera.getViewMatrix();
-        Matrix4f model = new Matrix4f().identity();
-
-        // Render particles
-        if (particleRenderer != null) {
-            particleRenderer.setLightColor(lightColor);
-            particleRenderer.setLightPos(lightPos);
-            particleRenderer.render(camera, width, height);
+        RenderStates.setWireframe(wireframe);
+        RenderStates.reset();
+        if (backgroundColor != null) {
+            glClearColor(backgroundColor.x, backgroundColor.y, backgroundColor.z, backgroundColor.w);
         }
-        // Render Model
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+        // Values of attributes a vertex format does not have. They belong to the context, not to a vertex array.
+        for (Attribute attribute : Attribute.values()) {
+            float value = attribute == Attribute.COLOR0 ? 1f : 0f;
+            glVertexAttrib4f(attribute.ordinal(), value, value, value, 1f);
+        }
+
+        SceneFrame frame = new SceneFrame(camera, width, height, renderTime, lighting, teamColor);
+        if (particleRenderer != null) {
+            particleRenderer.renderGround(camera, width, height);
+        }
         if (currentModel != null) {
-            for (GLMesh mesh : currentModel.getMeshes()) {
-                if (!mesh.isVisible()) continue;
-                ShaderProgram shader = mesh.getMaterial().getShader();
-                shader.bind();
+            currentModel.render(frame);
+        }
+        // Particles leave no depth behind, so they come last
+        if (particleRenderer != null) {
+            particleRenderer.render(frame);
+        }
+        // Whoever draws something over the picture gets filled triangles
+        RenderStates.setWireframe(false);
+        RenderStates.reset();
+    }
 
-                // Set Common Uniforms for all shaders
-                shader.setUniform("projection", projection);
-                shader.setUniform("view", view);
-                shader.setUniform("model", model);
-                shader.setUniform("lightPos", lightPos);
-                shader.setUniform("viewPos", camera.getPosition());
-                shader.setUniform("lightColor", lightColor);
-                shader.setUniform("time", (long) (renderTime * 1E9));
-                shader.setUniform("Colorization", new Vector4f(1, 1, 1, 1));
-
-                mesh.render();
-            }
-            // Render Model
-            currentModel.render();
+    /**
+     * Waits until all shaders and textures are loaded, for pictures that have to be complete at once. Do not call it
+     * while the user interface is running.
+     */
+    public void finishLoading() {
+        if (currentModel != null) {
+            currentModel.getMeshes().forEach(mesh -> mesh.getMaterial().waitUntilLoaded());
+        }
+        if (particleRenderer != null) {
+            particleRenderer.getMaterials().forEach(Material::waitUntilLoaded);
         }
     }
 
@@ -175,16 +198,17 @@ public class AlamoRenderer {
     }
 
     /**
-     * Cleanup renderer resources and shaders.
+     * Cleanup renderer resources. Shaders and textures other viewers use stay.
      */
     public void cleanup() {
         if (currentModel != null) {
             currentModel.cleanup();
+            currentModel = null;
         }
         if (particleRenderer != null) {
             particleRenderer.cleanup();
+            particleRenderer = null;
         }
-        ShaderLibrary.cleanup();
     }
 
     public Camera getCamera() {
@@ -207,5 +231,53 @@ public class AlamoRenderer {
 
     public ParticleRenderer getParticleRenderer() {
         return particleRenderer;
+    }
+
+    /**
+     * Moves the bones of the model.
+     *
+     * @param pose returns the transform of a bone relative to the model, {@code null} for the pose of the file
+     */
+    public void setPose(IntFunction<Matrix4f> pose) {
+        if (currentModel != null) {
+            currentModel.setPose(pose);
+        }
+    }
+
+    /**
+     * Sets the colour of the player, which effects such as MeshBumpColorize mix in.
+     *
+     * @param red, green, blue 0 to 1
+     */
+    public void setTeamColor(float red, float green, float blue) {
+        teamColor = new Vector4f(red, green, blue, 1f);
+    }
+
+    /**
+     * Uses the team colour of the materials again.
+     */
+    public void clearTeamColor() {
+        teamColor = null;
+    }
+
+    /**
+     * Draws edges instead of filled triangles.
+     */
+    public void setWireframe(boolean wireframe) {
+        this.wireframe = wireframe;
+    }
+
+    /**
+     * Sets the colour behind everything. Without it, the clear colour of OpenGL is used as it is.
+     */
+    public void setBackgroundColor(float red, float green, float blue) {
+        backgroundColor = new Vector4f(red, green, blue, 1f);
+    }
+
+    /**
+     * The sun, the two fill lights and the ambient light. Changes show up in the next picture.
+     */
+    public FxLighting getLighting() {
+        return lighting;
     }
 }

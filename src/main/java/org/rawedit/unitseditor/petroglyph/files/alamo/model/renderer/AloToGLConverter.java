@@ -1,273 +1,149 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer;
 
-import javafx.geometry.Point2D;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.lwjgl.system.MemoryUtil;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.MeshChunk;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.chunk.SubMeshChunk;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.AlamoObjectFile;
 import org.rawedit.unitseditor.petroglyph.files.alamo.model.file.Bone;
-import org.rawedit.unitseditor.petroglyph.files.alamo.model.renderer.vertice.Vertice;
 
-import java.util.ArrayList;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
- * Converts Alamo (ALO) model data into OpenGL-compatible mesh data.
+ * Converts parsed ALO models to structures suitable for OpenGL upload.
  * <p>
- * This utility translates the raw ALO structures (mesh chunks, sub-meshes, bones, UV coordinates, indices) into the
- * internal GLMeshData representation used by the renderer. The converter handles bone transforms (including parent
- * hierarchies), coordinate system adjustments and normal computation.
+ * Nothing is transformed here. The effects of the game expect vertices in the space of the file, and the transforms of
+ * the bones become the world matrix of a draw.
  */
 public class AloToGLConverter {
 
+    static final int OFFSET_POSITION = 0;
+    static final int OFFSET_NORMAL = 12;
+    static final int OFFSET_TEX_COORD = 24;
+    static final int OFFSET_TANGENT = 56;
+    static final int OFFSET_BINORMAL = 68;
+    static final int OFFSET_COLOR = 80;
+    /** Distance of the bone numbers from the end of a vertex; the layouts differ in front of them. */
+    static final int BONE_FROM_END = 32;
+
+    /** Bones a skinning effect knows ({@code m_skinMatrixArray}). */
+    static final int MAX_SKIN_BONES = 24;
+
     /**
-     * Converts a full ALO model into a list of GLMeshData objects ready for GPU upload.
+     * Converts a full ALO model, one entry per sub-mesh, hidden ones included. They are passed on one by one, because
+     * large models would need a lot of memory at once.
      *
      * @param aloFile parsed AlamoObjectFile instance
-     *
-     * @return list of GLMeshData entries representing visible meshes
+     * @param target  receives the data ready for GPU upload; it is released when the call returns
      */
-    public static List<GLMeshData> convertModel(AlamoObjectFile aloFile) {
-        List<GLMeshData> glMeshes = new ArrayList<>();
-
+    public static void convertModel(AlamoObjectFile aloFile, Consumer<GLMeshData> target) {
         for (MeshChunk meshChunk : aloFile.getMeshChunks()) {
-            if (!meshChunk.isVisible()) continue;
-
-            int boneIndex = meshChunk.getConstraintBoneIndex();
-            Matrix4f boneTransform = getBoneWorldTransform(aloFile, boneIndex);
-
             for (SubMeshChunk subMesh : meshChunk.getMeshes()) {
-                GLMeshData glMesh = convertSubMesh(subMesh, boneTransform);
-                glMesh.setName(meshChunk.getName());
-                glMeshes.add(glMesh);
+                GLMeshData glMesh = convertSubMesh(subMesh);
+                try {
+                    glMesh.setName(meshChunk.getName());
+                    glMesh.setVisible(meshChunk.isVisible() && subMesh.isVisible());
+                    glMesh.setBoneIndex(meshChunk.getConstraintBoneIndex());
+                    target.accept(glMesh);
+                } finally {
+                    glMesh.release();
+                }
             }
         }
-
-        return glMeshes;
     }
 
     /**
-     * Computes the world transform matrix of a bone including parent chain. If the index is invalid an identity matrix
-     * is returned.
+     * Computes the transforms of all bones including their parents, in the pose the model was made in.
      *
-     * @param aloFile   source file containing bone definitions
-     * @param boneIndex index of the bone to compute
+     * @param aloFile source file containing bone definitions
      *
-     * @return world transform as a JOML Matrix4f
+     * @return one transform per bone, from its space to that of the model
      */
-    private static Matrix4f getBoneWorldTransform(AlamoObjectFile aloFile, int boneIndex) {
-        if (boneIndex < 0 || boneIndex >= aloFile.getBones().size()) {
-            return new Matrix4f().identity();
+    public static Matrix4f[] getBoneTransforms(AlamoObjectFile aloFile) {
+        List<Bone> bones = aloFile.getBones();
+        Matrix4f[] result = new Matrix4f[bones.size()];
+        for (int i = 0; i < result.length; i++) {
+            Matrix4f local = convertBoneMatrix(bones.get(i));
+            int parent = bones.get(i).getParentIndex();
+            // Parents are stored before their children
+            result[i] = parent >= 0 && parent < i ? new Matrix4f(result[parent]).mul(local) : local;
         }
-
-        Bone bone = aloFile.getBones().get(boneIndex);
-        Matrix4f localTransform = convertBoneMatrix(bone);
-
-        if (bone.getParentIndex() > 0) {
-            Matrix4f parentTransform = getBoneWorldTransform(aloFile, bone.getParentIndex());
-            return parentTransform.mul(localTransform, new Matrix4f());
-        }
-
-        return localTransform;
+        return result;
     }
 
     /**
-     * Converts a bone rotation/transform matrix from Direct3D (row-major) to OpenGL convention (column-major) by
-     * transposing the 4x4 matrix.
+     * Converts the transform of a bone, relative to its parent.
      *
-     * @param bone source bone containing a double[4][4] rotation matrix
-     *
-     * @return converted Matrix4f in OpenGL column-major layout
+     * @param bone source bone containing a double[4][4] matrix, translation in the last column
      */
     public static Matrix4f convertBoneMatrix(Bone bone) {
-        double[][] d3dMatrix = bone.getRotationMatrix();
-
-        if (d3dMatrix == null || d3dMatrix.length < 4) {
-            // Fallback: Identity Matrix
-            return new Matrix4f().identity();
+        double[][] m = bone.getRotationMatrix();
+        Matrix4f result = new Matrix4f();
+        if (m == null || m.length < 3) {
+            return result;
         }
-
-        // Direct3D (row-major) 192; OpenGL (column-major) by transposition
-        Matrix4f glMatrix = new Matrix4f();
-
-        // Transpose: rows become columns
-        glMatrix.m00((float) d3dMatrix[0][0]);
-        glMatrix.m10((float) d3dMatrix[0][1]);
-        glMatrix.m20((float) d3dMatrix[0][2]);
-        glMatrix.m30((float) d3dMatrix[0][3]);
-
-        glMatrix.m01((float) d3dMatrix[1][0]);
-        glMatrix.m11((float) d3dMatrix[1][1]);
-        glMatrix.m21((float) d3dMatrix[1][2]);
-        glMatrix.m31((float) d3dMatrix[1][3]);
-
-        glMatrix.m02((float) d3dMatrix[2][0]);
-        glMatrix.m12((float) d3dMatrix[2][1]);
-        glMatrix.m22((float) d3dMatrix[2][2]);
-        glMatrix.m32((float) d3dMatrix[2][3]);
-
-        glMatrix.m03((float) d3dMatrix[3][0]);
-        glMatrix.m13((float) d3dMatrix[3][1]);
-        glMatrix.m23((float) d3dMatrix[3][2]);
-        glMatrix.m33((float) d3dMatrix[3][3]);
-
-        return glMatrix;
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 4; column++) {
+                result.setRowColumn(row, column, (float) m[row][column]);
+            }
+        }
+        // Setting elements does not tell JOML that the matrix is no longer the identity
+        return result.determineProperties();
     }
 
-    /**
-     * Converts a single SubMeshChunk into GLMeshData. The method applies the provided bone transform to vertex
-     * positions and recomputes normals. The method also performs a coordinate system swap required by this project:
-     * converting from Epics' Z-up convention to the renderer's Y-up convention.
-     *
-     * @param subMesh       source sub-mesh data
-     * @param boneTransform world-space transform to apply to vertex positions
-     *
-     * @return prepared GLMeshData instance
-     */
-    private static GLMeshData convertSubMesh(SubMeshChunk subMesh, Matrix4f boneTransform) {
-        ArrayList<Vertice> vertices = subMesh.getVertices();
-        ArrayList<Integer> indices = subMesh.getVerticesIndex();
-        ArrayList<Point2D> uvMap = subMesh.getUVMap();
+    private static GLMeshData convertSubMesh(SubMeshChunk subMesh) {
+        ByteBuffer source = subMesh.getVertexData();
+        int stride = subMesh.getStride();
+        int count = subMesh.getVertexCount();
+        String format = subMesh.getVertexFormat() == null ? "" : subMesh.getVertexFormat().toLowerCase(Locale.ROOT);
+        boolean skinned = subMesh.getBoneMapping().length > 0;
 
-        int vertexCount = vertices.size();
+        ByteBuffer vertices = MemoryUtil.memAlloc(count * stride).order(ByteOrder.LITTLE_ENDIAN);
+        vertices.put(0, source, 0, count * stride);
 
-        // Transform vertices with bone matrix
-        float[] vertexData = new float[vertexCount * 3];
-        Vector3f temp = new Vector3f();
-
-        for (int i = 0; i < vertexCount; i++) {
-            Vertice v = vertices.get(i);
-
-            // Original position
-            temp.set((float) v.getX(), (float) v.getY(), (float) v.getZ());
-
-            // Transform by bone matrix
-            boneTransform.transformPosition(temp);
-
-            // Coordinate swap: convert from source Z-up to renderer Y-up
-            vertexData[i * 3 + 0] = temp.x;   // X unchanged
-            vertexData[i * 3 + 1] = -temp.z;   // Z -> Y (height)
-            vertexData[i * 3 + 2] = temp.y;  // Y -> Z
+        if (format.equals("ald3dvertrskinnu2") || format.equals("ald3dvertrskinnu2c")
+                || format.equals("ald3dvertgrass")) {
+            // The engine packs these coordinates into 16 bit integers, and the effects scale them back
+            for (int i = 0; i < count; i++) {
+                int offset = i * stride + OFFSET_TEX_COORD;
+                vertices.putFloat(offset, vertices.getFloat(offset) * 4096f);
+                vertices.putFloat(offset + 4, vertices.getFloat(offset + 4) * 4096f);
+            }
         }
 
-        // Normals (transformed, but without translation)
-        float[] normalData = computeNormals(vertices, indices, boneTransform);
-
-        // UV Coordinates
-        float[] uvData = null;
-        if (uvMap != null && !uvMap.isEmpty()) {
-            uvData = new float[vertexCount * 2];
-
-            for (int i = 0; i < vertexCount; i++) {
-                if (i < uvMap.size()) {
-                    Point2D uv = uvMap.get(i);
-                    uvData[i * 2 + 0] = (float) uv.getX();
-                    uvData[i * 2 + 1] = (float) uv.getY();
-                } else {
-                    uvData[i * 2 + 0] = 0.0f;
-                    uvData[i * 2 + 1] = 0.0f;
+        Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        float[] skinNormals = skinned ? new float[count * 4] : null;
+        for (int i = 0; i < count; i++) {
+            int offset = i * stride;
+            Vector3f position = new Vector3f(vertices.getFloat(offset), vertices.getFloat(offset + 4),
+                    vertices.getFloat(offset + 8));
+            min.min(position);
+            max.max(position);
+            if (skinned) {
+                for (int c = 0; c < 3; c++) {
+                    skinNormals[i * 4 + c] = vertices.getFloat(offset + OFFSET_NORMAL + c * 4);
                 }
+                skinNormals[i * 4 + 3] = Math.clamp(vertices.getInt(offset + stride - BONE_FROM_END), 0,
+                        MAX_SKIN_BONES - 1);
             }
         }
 
-        // Indices
-        int[] indexData = indices.stream().mapToInt(Integer::intValue).toArray();
-
-        GLMeshData glMesh = new GLMeshData();
-        glMesh.setVertices(vertexData);
-        glMesh.setNormals(normalData);
-        glMesh.setTexCoords(uvData);
-        glMesh.setIndices(indexData);
-        glMesh.setMaterialInfo(subMesh.getMaterialInfo());
-        glMesh.setVisible(subMesh.isVisible());
-
-        return glMesh;
-    }
-
-    /**
-     * Computes per-vertex normals from indexed triangle lists. The algorithm accumulates face normals for each vertex
-     * and then averages and normalizes the result. Bone/world transform is applied to vertex positions before normal
-     * computation and the same coordinate-system swap as for positions is used.
-     *
-     * @param vertices      source vertex list
-     * @param indices       triangle indices (3 per triangle)
-     * @param boneTransform transform to apply to vertex positions
-     *
-     * @return float array with normalized normals (3 floats per vertex)
-     */
-    private static float[] computeNormals(ArrayList<Vertice> vertices, ArrayList<Integer> indices,
-                                          Matrix4f boneTransform) {
-        int vertexCount = vertices.size();
-        float[] normals = new float[vertexCount * 3];
-        int[] normalCounts = new int[vertexCount];
-
-        Vector3f v0 = new Vector3f();
-        Vector3f v1 = new Vector3f();
-        Vector3f v2 = new Vector3f();
-        Vector3f e1 = new Vector3f();
-        Vector3f e2 = new Vector3f();
-        Vector3f normal = new Vector3f();
-
-        // For every triangle
-        for (int i = 0; i < indices.size(); i += 3) {
-            int i0 = indices.get(i);
-            int i1 = indices.get(i + 1);
-            int i2 = indices.get(i + 2);
-
-            Vertice vert0 = vertices.get(i0);
-            Vertice vert1 = vertices.get(i1);
-            Vertice vert2 = vertices.get(i2);
-
-            // Transform vertices
-            v0.set((float) vert0.getX(), (float) vert0.getY(), (float) vert0.getZ());
-            v1.set((float) vert1.getX(), (float) vert1.getY(), (float) vert1.getZ());
-            v2.set((float) vert2.getX(), (float) vert2.getY(), (float) vert2.getZ());
-
-            boneTransform.transformPosition(v0);
-            boneTransform.transformPosition(v1);
-            boneTransform.transformPosition(v2);
-
-            // Coordinate swap here as well
-            Vector3f v0Swapped = new Vector3f(v0.x, -v0.z, v0.y);
-            Vector3f v1Swapped = new Vector3f(v1.x, -v1.z, v1.y);
-            Vector3f v2Swapped = new Vector3f(v2.x, -v2.z, v2.y);
-
-            // Edge vectors
-            v1Swapped.sub(v0Swapped, e1);
-            v2Swapped.sub(v0Swapped, e2);
-
-            // Cross product -> face normal
-            e1.cross(e2, normal);
-            normal.normalize();
-
-            // Add to vertices
-            for (int idx : new int[]{i0, i1, i2}) {
-                normals[idx * 3 + 0] += normal.x;
-                normals[idx * 3 + 1] += normal.y;
-                normals[idx * 3 + 2] += normal.z;
-                normalCounts[idx]++;
-            }
+        GLMeshData result = new GLMeshData();
+        result.setVertices(vertices, stride, count);
+        result.setVertexColor(format.endsWith("c"));
+        result.setSkinNormals(skinNormals);
+        result.setIndices(subMesh.getIndices());
+        result.setBoneMapping(subMesh.getBoneMapping());
+        result.setMaterialInfo(subMesh.getMaterialInfo());
+        if (count > 0) {
+            result.setBounds(new Vector3f(min).add(max).mul(0.5f), min.distance(max) * 0.5f);
         }
-
-        // Average and normalize per-vertex normals
-        for (int i = 0; i < vertexCount; i++) {
-            if (normalCounts[i] > 0) {
-                float nx = normals[i * 3 + 0] / normalCounts[i];
-                float ny = normals[i * 3 + 1] / normalCounts[i];
-                float nz = normals[i * 3 + 2] / normalCounts[i];
-
-                float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-
-                if (length > 0.0001f) {
-                    normals[i * 3 + 0] = nx / length;
-                    normals[i * 3 + 1] = ny / length;
-                    normals[i * 3 + 2] = nz / length;
-                }
-            }
-        }
-
-        return normals;
+        return result;
     }
 }
-

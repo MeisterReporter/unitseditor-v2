@@ -1,0 +1,190 @@
+/* The Copilot's conversation. Colors come from islands-dark.css */
+
+.copilot {
+    -fx-background-color: -color-base-dark;
+}
+
+.copilot-header {
+    -fx-padding: 6px 8px 6px 12px;
+    -fx-alignment: center-left;
+    -fx-border-color: transparent transparent -color-border-light transparent;
+}
+
+.copilot-title {
+    -fx-font-weight: bold;
+}
+
+.copilot-scroll, .copilot-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: -color-base-dark;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.copilot-messages {
+    -fx-padding: 12px;
+    -fx-spacing: 12px;
+}
+
+.copilot-user-row {
+    -fx-padding: 0 0 0 40px;
+}
+
+.copilot-user {
+    -fx-background-color: -color-tab-selected-dark;
+    -fx-background-radius: 8px;
+    -fx-padding: 8px 12px;
+}
+
+.copilot-hint, .copilot-hint .label, .copilot-model {
+    -fx-text-fill: -color-text-muted;
+}
+
+.copilot-model {
+    -fx-font-size: 11px;
+}
+
+.copilot-composer {
+    -fx-padding: 10px 12px;
+    -fx-border-color: -color-border-light transparent transparent transparent;
+}
+
+.copilot-context, .copilot-context .text {
+    -fx-font-size: 11px;
+}
+
+.copilot-empty {
+    -fx-padding: 24px 4px;
+}
+
+.copilot-example {
+    -fx-alignment: center-left;
+    -fx-text-alignment: left;
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 6px;
+    -fx-padding: 8px 10px;
+}
+
+.copilot-example:hover {
+    -fx-background-color: -color-elevated-light;
+}
+
+.copilot-history {
+    -fx-padding: 12px;
+}
+
+.copilot-problem {
+    -fx-text-fill: -color-error-light;
+}
+
+.copilot-question {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 8px;
+    -fx-border-color: -color-border-standard;
+    -fx-border-radius: 8px;
+    -fx-padding: 12px;
+}
+
+.copilot-steps {
+    -fx-spacing: 2px;
+}
+
+.copilot-step {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+    -fx-underline: false;
+}
+
+.copilot-step:hover {
+    -fx-text-fill: -color-text-primary;
+}
+
+.copilot-step-state {
+    -fx-text-fill: -color-text-muted;
+    -fx-font-size: 12px;
+}
+
+.copilot-step-state.ok {
+    -fx-text-fill: -color-success-muted;
+}
+
+.copilot-step-state.failed {
+    -fx-text-fill: -color-warning;
+}
+
+.copilot-step-detail {
+    -fx-background-color: -color-panel-gray;
+    -fx-background-radius: 6px;
+    -fx-font-family: "monospace";
+    -fx-font-size: 11px;
+    -fx-padding: 8px;
+}
+
+.markdown {
+    -fx-spacing: 8px;
+}
+
+.md-text {
+    -fx-fill: -color-text-primary;
+}
+
+.md-heading .md-text, .md-bold {
+    -fx-font-weight: bold;
+}
+
+.md-h1 .md-text, .md-h2 .md-text {
+    -fx-font-size: 15px;
+}
+
+.md-italic {
+    -fx-font-style: italic;
+}
+
+.md-text.md-code {
+    -fx-fill: -color-tab-text-selected;
+    -fx-font-family: "monospace";
+}
+
+.md-block, .md-block > .viewport {
+    -fx-background-color: -color-panel-gray;
+    -fx-background: -color-panel-gray;
+    -fx-background-radius: 6px;
+    -fx-border-width: 0;
+}
+
+.md-block-text {
+    -fx-font-family: "monospace";
+    -fx-font-size: 12px;
+    -fx-padding: 8px 10px;
+}
+
+.md-copy {
+    -fx-padding: 2px 6px;
+}
+
+.md-list {
+    -fx-spacing: 4px;
+}
+
+.md-item {
+    -fx-spacing: 4px;
+}
+
+.md-quote {
+    -fx-border-color: transparent transparent transparent -color-border-dark;
+    -fx-border-width: 0 0 0 2px;
+    -fx-padding: 0 0 0 10px;
+}
+
+.md-line {
+    -fx-background-color: -color-border-standard;
+    -fx-min-height: 1px;
+    -fx-max-height: 1px;
+}
+
+.md-table-header, .md-table-cell {
+    -fx-border-color: transparent transparent -color-border-standard transparent;
+    -fx-padding: 4px 8px 4px 0;
+}

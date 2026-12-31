@@ -1,14 +1,9 @@
 package org.rawedit.unitseditor.launcher;
 
-import javafx.geometry.Insets;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.RadioButton;
-import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.VBox;
-import javafx.stage.Window;
-import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.data.GameType;
+import org.rawedit.unitseditor.util.file.FileUtil;
+import org.rawedit.unitseditor.vfs.GameLocator;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -16,15 +11,12 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.Scanner;
 
 public class GameLauncher {
 
     private static final Logger log = Logger.getClientInstance();
-
-    private static final String MOD_LAUNCH_OPTIONS = "MODPATH=%s";
 
     private static final List<String> EAW_GAME_EXECUTABLES = List.of("sweaw.exe", "runme.exe");
     private static final List<String> FOC_GAME_EXECUTABLES = List.of("swfoc.exe", "runme2.exe");
@@ -32,142 +24,100 @@ public class GameLauncher {
     private static final String REG_DWORD = "REG_DWORD";
     private static final String REG_SZ = "REG_SZ";
 
-    private static final File EDITOR_DIR = new File(System.getProperty("user.home"), ".ue");
+    private static final String DPI_DESKTOP = "HKEY_CURRENT_USER\\Control Panel\\Desktop";
+    private static final String DPI_FONTS = "HKEY_CURRENT_USER\\Software\\Wine\\Fonts";
 
     private String gameDir = "";
     private String modPath = "";
+    private List<String> baseMods = List.of();
 
-    private int gpuIndex = 0;
-    private Path gamePath;
     private Process gameProcess;
     private Callback callback;
 
+    /**
+     * Starts Empire at War, for a mod that does not say otherwise.
+     */
     public void launchGame() {
-        gamePath = Path.of(gameDir);
-
-        // Find Empire at War .exe
-        File eawExecutable = null;
-        if (Files.exists(gamePath.resolve("GameData/" + EAW_GAME_EXECUTABLES.getFirst()))) {
-            eawExecutable = gamePath.resolve("GameData/" + EAW_GAME_EXECUTABLES.getFirst()).toFile();
-        } else if (Files.exists(gamePath.resolve(EAW_GAME_EXECUTABLES.get(1)))) {
-            eawExecutable = gamePath.resolve(EAW_GAME_EXECUTABLES.get(1)).toFile();
-        } else {
-            log.warning("EaW executable not found");
+        try {
+            launchGame(GameType.EaW);
+        } catch (IOException e) {
+            log.error(e);
         }
-        // Find Forces of Corruption .exe
-        File focExecutable = null;
-        if (Files.exists(gamePath.resolve("corruption/" + FOC_GAME_EXECUTABLES.getFirst()))) {
-            focExecutable = gamePath.resolve("corruption/" + FOC_GAME_EXECUTABLES.getFirst()).toFile();
-        } else if (Files.exists(gamePath.resolve(FOC_GAME_EXECUTABLES.get(1)))) {
-            focExecutable = gamePath.resolve(FOC_GAME_EXECUTABLES.get(1)).toFile();
-        } else if (Files.exists(gamePath.resolve("EAWX/" + FOC_GAME_EXECUTABLES.getFirst()))) {
-            focExecutable = gamePath.resolve("EAWX/" + FOC_GAME_EXECUTABLES.getFirst()).toFile();
-        } else if (Files.exists(gamePath.resolve(FOC_GAME_EXECUTABLES.get(1)))) {
-            focExecutable = gamePath.resolve(FOC_GAME_EXECUTABLES.get(1)).toFile();
-        } else {
-            log.warning("FoC executable not found");
+    }
+
+    /**
+     * Starts an edition of the game with the mod and waits until it ends.
+     *
+     * @param game the edition the mod is for
+     * @throws IOException if the edition is not installed or cannot be started
+     */
+    public void launchGame(GameType game) throws IOException {
+        GameLocator.Installation installation = GameLocator.installationAt(new File(gameDir));
+        if (installation == null) throw new IOException("There is no installation of the game at '" + gameDir + "'.");
+        File eawExecutable = executable(installation, installation.eawData(), EAW_GAME_EXECUTABLES);
+        File focExecutable = installation.focData() == null ? null
+                : executable(installation, installation.focData(), FOC_GAME_EXECUTABLES);
+        File executable = game == GameType.FoC ? focExecutable : eawExecutable;
+        if (executable == null) {
+            throw new IOException("The program of %s was not found below %s.".formatted(
+                    game == GameType.FoC ? "Forces of Corruption" : "Empire at War", installation.root()));
         }
 
-        int launchGameIndex = -1;
-
-        if (!Window.getWindows().isEmpty()) {
-            VBox content = new VBox(8);
-            content.setPadding(new Insets(16));
-            RadioButton selectEaw = new RadioButton("Empire at War");
-            RadioButton selectFoc = new RadioButton("Forces of Corruption");
-            ToggleGroup toggleGroup = new ToggleGroup();
-            selectEaw.setToggleGroup(toggleGroup);
-            selectFoc.setToggleGroup(toggleGroup);
-            toggleGroup.selectToggle(selectEaw);
-
-            Alert alert = new DialogBuilder()
-                    .setTitle("Game Launcher")
-                    .setHeaderText("Select which game you want to launch")
-                    .setContent(content)
-                    .build();
-            alert.getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-            Optional<ButtonType> result = alert.showAndWait();
-            if (result.isPresent() && result.get() == ButtonType.OK) {
-                if (selectEaw.isSelected()) {
-                    launchGameIndex = 0;
-                } else if (selectFoc.isSelected()) {
-                    launchGameIndex = 1;
-                }
+        List<String> arguments = new ArrayList<>();
+        arguments.add(modPath.contains("=") ? modPath : "MODPATH=" + modPath);
+        arguments.addAll(baseMods);
+        ProcessBuilder pb = createLaunchCommand(executable, arguments.toArray(String[]::new));
+        boolean wine = !getOS().equals("windows");
+        String dpiDesktop = null;
+        String dpiFont = null;
+        try {
+            if (wine) {
+                updateRegistry(eawExecutable, focExecutable);
+                // The game's interface is broken at any other resolution
+                dpiDesktop = readWineRegistry(DPI_DESKTOP, "LogPixels");
+                dpiFont = readWineRegistry(DPI_FONTS, "LogPixels");
+                setWineRegistry(DPI_DESKTOP, "LogPixels", "96", REG_DWORD);
+                setWineRegistry(DPI_FONTS, "LogPixels", "96", REG_DWORD);
+                restartWineServer();
             }
-        } else {
-            Scanner scanner = new Scanner(System.in);
-            boolean request = true;
-            while (request) {
-                System.out.println("Select which game you want to launch:");
-                System.out.println("1> Empire at War");
-                System.out.println("2> Forces of Corruption");
-                System.out.print("> ");
-                int idx = scanner.nextInt();
-                if (idx == 1 || idx == 2) {
-                    launchGameIndex = idx - 1;
-                    request = false;
-                } else {
-                    System.out.printf("Invalid input %d, enter a value between [1,2].%n", idx);
-                }
-            }
-        }
-
-        if (launchGameIndex > -1) {
-            ProcessBuilder pb;
-            if (launchGameIndex == 0) {
-                pb = createLaunchCommand(eawExecutable, MOD_LAUNCH_OPTIONS.formatted(modPath));
+            log.message("Executing: " + pb.command());
+            gameProcess = pb.start();
+            Thread outputThread = readProcessOutput("Game", gameProcess);
+            if (callback != null) callback.onGameStarted();
+            int exitCode = gameProcess.waitFor();
+            outputThread.join();
+            if (exitCode != 0) {
+                log.error("[Game] Exited with code: " + exitCode);
             } else {
-                pb = createLaunchCommand(focExecutable, MOD_LAUNCH_OPTIONS.formatted(modPath));
+                log.message("[Game] Exited.");
             }
-            String dpiDesktop = "96";
-            String dpiFont = "96";
-            try {
-                if (getOS().equals("linux")) {
-                    // installRequiredLibs();
-                    updateRegistry(eawExecutable, focExecutable);
-                    dpiDesktop = readWineRegistry("HKEY_CURRENT_USER\\Control Panel\\Desktop", "LogPixels");
-                    dpiFont = readWineRegistry("HKEY_CURRENT_USER\\Software\\Wine\\Fonts", "LogPixels");
-                    setWineRegistry("HKEY_CURRENT_USER\\Control Panel\\Desktop", "LogPixels", "96", REG_DWORD);
-                    setWineRegistry("HKEY_CURRENT_USER\\Software\\Wine\\Fonts", "LogPixels", "96", REG_DWORD);
-                    restartWineServer();
-                }
-                log.message("Executing: " + pb.command());
-                gameProcess = pb.start();
-                Thread outputThread = readProcessOutput("Game", gameProcess);
-                if (callback != null) callback.onGameStarted();
-                int exitCode = gameProcess.waitFor();
-                outputThread.join();
-                if (exitCode != 0) {
-                    log.error("[Game] Exited with code: " + exitCode);
-                } else {
-                    log.message("[Game] Exited.");
-                }
-            } catch (IOException | InterruptedException e) {
-                log.error(e);
-            } finally {
-                // Reset dpi to original value
-                if (dpiDesktop != null && dpiFont != null) {
-                    int dpiValue = dpiDesktop.startsWith("0x")
-                            ? Integer.parseInt(dpiDesktop.substring(2), 16)
-                            : Integer.parseInt(dpiDesktop);
-                    try {
-                        setWineRegistry("HKEY_CURRENT_USER\\Control Panel\\Desktop", "LogPixels",
-                                String.valueOf(dpiValue), REG_DWORD);
-                    } catch (IOException | InterruptedException e) {
-                        log.error(e);
-                    }
-                    dpiValue = dpiFont.startsWith("0x")
-                            ? Integer.parseInt(dpiFont.substring(2), 16)
-                            : Integer.parseInt(dpiFont);
-                    try {
-                        setWineRegistry("HKEY_CURRENT_USER\\Software\\Wine\\Fonts", "LogPixels",
-                                String.valueOf(dpiValue), REG_DWORD);
-                    } catch (IOException | InterruptedException e) {
-                        log.error(e);
-                    }
-                }
-            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            restoreDpi(DPI_DESKTOP, dpiDesktop);
+            restoreDpi(DPI_FONTS, dpiFont);
         }
+    }
+
+    private void restoreDpi(String key, String value) {
+        if (value == null) return;
+        try {
+            setWineRegistry(key, "LogPixels", String.valueOf(Integer.decode(value)), REG_DWORD);
+        } catch (IOException | NumberFormatException e) {
+            log.error(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * The program of an edition: beside its Data folder, or else the starter in the game's folder.
+     */
+    private static File executable(GameLocator.Installation installation, File data, List<String> names) {
+        File own = FileUtil.findSubFile(data.getParentFile(), names.getFirst());
+        if (own.isFile()) return own;
+        File starter = FileUtil.findSubFile(installation.root(), names.getLast());
+        return starter.isFile() ? starter : null;
     }
 
     public void stopGame() {
@@ -192,10 +142,7 @@ public class GameLauncher {
     }
 
     private void updateRegistry(File eawExecutable, File focExecutable) throws IOException, InterruptedException {
-        if (eawExecutable == null || focExecutable == null) {
-            throw new RuntimeException(
-                    "Both the Empire at War and Forces of Corruption executables must be found to update the registry");
-        }
+        if (eawExecutable == null) return;
         // EaW
         setWineRegistry(
                 "HKEY_LOCAL_MACHINE\\SOFTWARE\\LucasArts\\Star Wars Empire at War\\1.0",
@@ -227,6 +174,7 @@ public class GameLauncher {
                 String.valueOf(0x00002779), // V1.5
                 REG_DWORD
         );
+        if (focExecutable == null) return;
         // FoC
         setWineRegistry(
                 "HKEY_LOCAL_MACHINE\\SOFTWARE\\LucasArts\\Star Wars Empire at War Forces of Corruption\\1.0",
@@ -477,6 +425,11 @@ public class GameLauncher {
 
     public void setGameDir(String gameDir) {
         this.gameDir = gameDir;
+    }
+
+    /** Further mods below the started one, highest priority first, as arguments of the game. */
+    public void setBaseMods(List<String> arguments) {
+        this.baseMods = List.copyOf(arguments);
     }
 
     public void setModPath(String modPath) {

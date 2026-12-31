@@ -16,8 +16,13 @@ public class DesktopEntryManager {
     public static String APP_ID = "me.change";
     public static String APP_ICON = "/icon.png";
 
+    /**
+     * Adds the installed program to the application menu. Does nothing when it runs from its source, because the
+     * entry of an installed version would then start something that cannot be started.
+     */
     public static void createDesktopEntry() {
-        if (!isLinux()) {
+        String program = System.getProperty("jpackage.app-path");
+        if (!isLinux() || program == null) {
             return;
         }
 
@@ -28,11 +33,9 @@ public class DesktopEntryManager {
 
             Files.createDirectories(applicationsDir);
 
-            String jarPath = getJarPath();
-            String javaPath = getJavaPath();
             String iconPath = extractIcon();
 
-            String desktopEntry = buildDesktopEntry(javaPath, jarPath, iconPath);
+            String desktopEntry = buildDesktopEntry(program, iconPath);
 
             Files.writeString(desktopFile, desktopEntry,
                     StandardOpenOption.CREATE,
@@ -46,14 +49,14 @@ public class DesktopEntryManager {
         }
     }
 
-    private static String buildDesktopEntry(String javaPath, String jarPath, String iconPath) {
+    private static String buildDesktopEntry(String program, String iconPath) {
         StringBuilder sb = new StringBuilder();
         sb.append("[Desktop Entry]\n");
         sb.append("Type=Application\n");
         sb.append("Version=1.0\n");
         sb.append("Name=").append(APP_NAME).append("\n");
         sb.append("Comment=Modding IDE for Star Wars: Empire at War\n");
-        sb.append("Exec=").append(javaPath).append(" -jar ").append(jarPath).append(" %F\n");
+        sb.append("Exec=\"").append(program).append("\"\n");
         sb.append("Icon=").append(iconPath).append("\n");
         sb.append("Terminal=false\n");
         sb.append("Categories=Development;\n");
@@ -61,37 +64,6 @@ public class DesktopEntryManager {
         sb.append("StartupNotify=true\n");
 
         return sb.toString();
-    }
-
-    private static String getJarPath() {
-        Path current = Paths.get(".");
-        try {
-            String path = DesktopEntryManager.class
-                    .getProtectionDomain()
-                    .getCodeSource()
-                    .getLocation()
-                    .toURI()
-                    .getPath();
-
-            if (path.endsWith(".jar")) {
-                return path;
-            }
-
-            return current.toAbsolutePath().normalize().toString();
-        } catch (Exception e) {
-            return current.toAbsolutePath().normalize().toString();
-        }
-    }
-
-    private static String getJavaPath() {
-        String javaHome = System.getProperty("java.home");
-        Path javaBin = Paths.get(javaHome, "bin", "java");
-
-        if (Files.exists(javaBin)) {
-            return javaBin.toString();
-        }
-
-        return "java";
     }
 
     private static String extractIcon() throws IOException {

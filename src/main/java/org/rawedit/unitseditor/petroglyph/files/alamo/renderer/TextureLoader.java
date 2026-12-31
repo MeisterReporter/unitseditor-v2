@@ -1,225 +1,138 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.renderer;
 
 import org.lwjgl.BufferUtils;
-import org.lwjgl.stb.STBImage;
-import org.lwjgl.system.MemoryStack;
-import org.rawedit.unitseditor.util.file.FileUtil;
+import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.petroglyph.files.fx.FxShader.Dimension;
+import org.rawedit.unitseditor.vfs.ResourceProvider;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
-import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL30.glGenerateMipmap;
-import static org.lwjgl.opengl.GL46.GL_MAX_TEXTURE_MAX_ANISOTROPY;
-import static org.lwjgl.opengl.GL46.GL_TEXTURE_MAX_ANISOTROPY;
+import static org.lwjgl.opengl.GL33.*;
 
 /**
- * Lädt und verwaltet Texturen (DDS, PNG, TGA, etc.)
+ * Finds, loads and shares textures. Files are read and decoded in the background; everything else runs on the thread
+ * of the OpenGL context.
  */
-public class TextureLoader {
+public final class TextureLoader {
 
-    private static final Map<String, Integer> textureCache = new HashMap<>();
+    public static final String TEXTURE_FOLDER = "data/art/textures/";
 
-    /**
-     * Lädt eine Texture und gibt OpenGL Texture ID zurück
-     */
-    public static int loadTexture(File textureFile) {
-        if (textureFile == null || !textureFile.exists()) {
-            return createDefaultTexture();
-        }
+    private static final Logger log = Logger.getClientInstance();
 
-        String path = textureFile.getAbsolutePath();
+    private static final Map<String, Texture> textures = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Integer> plainTextures = new HashMap<>();
 
-        // Cache check
-        if (textureCache.containsKey(path)) {
-            return textureCache.get(path);
-        }
-
-        int textureId = 0;
-        String extension = getExtension(textureFile.getName()).toLowerCase();
-
-        try {
-            if (extension.equals("dds")) {
-                textureId = loadDDSTexture(textureFile);
-            } else {
-                // PNG, TGA, BMP, JPG via STB
-                textureId = loadSTBTexture(textureFile);
-            }
-
-            if (textureId > 0) {
-                textureCache.put(path, textureId);
-            }
-
-        } catch (Exception e) {
-            System.err.println("Failed to load texture: " + path);
-            e.printStackTrace();
-            textureId = createDefaultTexture();
-        }
-
-        return textureId;
+    private TextureLoader() {
     }
 
     /**
-     * Lädt DDS Texture (komprimiert oder unkomprimiert)
+     * Returns a texture by the name a material gives it. Loading continues in the background.
+     *
+     * @return {@code null} if the name says that there is no texture
      */
-    private static int loadDDSTexture(File file) throws IOException {
-        // DDS Loader - siehe unten
-        return DDSLoader.loadDDS(file);
-    }
-
-    /**
-     * Lädt Texture via STB (PNG, TGA, JPG, BMP)
-     */
-    private static int loadSTBTexture(File file) throws IOException {
-        ByteBuffer imageBuffer = null;
-
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            IntBuffer w = stack.mallocInt(1);
-            IntBuffer h = stack.mallocInt(1);
-            IntBuffer channels = stack.mallocInt(1);
-
-            // Load image data
-            byte[] fileData = Files.readAllBytes(file.toPath());
-            ByteBuffer fileBuffer = BufferUtils.createByteBuffer(fileData.length);
-            fileBuffer.put(fileData).flip();
-
-            // Flip vertically (OpenGL expects bottom-left origin)
-            STBImage.stbi_set_flip_vertically_on_load(true);
-
-            imageBuffer = STBImage.stbi_load_from_memory(
-                    fileBuffer, w, h, channels, 4 // Force RGBA
-            );
-
-            if (imageBuffer == null) {
-                throw new IOException("Failed to load image: " + STBImage.stbi_failure_reason());
-            }
-
-            int width = w.get(0);
-            int height = h.get(0);
-
-            // Create OpenGL Texture
-            int textureId = glGenTextures();
-            glBindTexture(GL_TEXTURE_2D, textureId);
-
-            // Upload texture data
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
-                    GL_RGBA, GL_UNSIGNED_BYTE, imageBuffer);
-
-            // Generate mipmaps
-            glGenerateMipmap(GL_TEXTURE_2D);
-
-            // Texture parameters
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-            // Anisotropic filtering (optional, aber empfohlen)
-            float maxAniso = glGetFloat(GL_MAX_TEXTURE_MAX_ANISOTROPY);
-            glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, Math.min(16.0f, maxAniso));
-
-            glBindTexture(GL_TEXTURE_2D, 0);
-
-            return textureId;
-
-        } finally {
-            if (imageBuffer != null) {
-                STBImage.stbi_image_free(imageBuffer);
-            }
-        }
-    }
-
-    /**
-     * Erstellt Default Texture (Magenta Checkerboard)
-     */
-    private static int createDefaultTexture() {
-        // 2x2 Magenta/Black checkerboard
-        byte[] pixels = {
-                (byte) 255, 0, (byte) 255, (byte) 255,  // Magenta
-                0, 0, 0, (byte) 255,                  // Black
-                0, 0, 0, (byte) 255,                  // Black
-                (byte) 255, 0, (byte) 255, (byte) 255   // Magenta
-        };
-
-        ByteBuffer buffer = BufferUtils.createByteBuffer(pixels.length);
-        buffer.put(pixels).flip();
-
-        int textureId = glGenTextures();
-        glBindTexture(GL_TEXTURE_2D, textureId);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-        glBindTexture(GL_TEXTURE_2D, 0);
-
-        return textureId;
-    }
-
-    /**
-     * Sucht Texture-File im Data-Verzeichnis
-     */
-    public static File findTextureFile(String textureName, File dataDirectory) {
-        if (textureName == null || textureName.isEmpty()) {
+    public static Texture acquire(String textureName) {
+        String file = fileNameOf(textureName);
+        if (file == null) {
             return null;
         }
+        Texture texture = textures.get(file);
+        if (texture == null) {
+            ResourceProvider provider = RenderResources.getProvider();
+            texture = new Texture(file, CompletableFuture.supplyAsync(() -> load(provider, file),
+                    RenderResources.getLoader()));
+            textures.put(file, texture);
+        }
+        return texture.use();
+    }
 
-        // Entferne Pfad, behalte nur Dateinamen
-        String fileName = new File(textureName).getName();
+    static void remove(Texture texture) {
+        textures.remove(texture.getName(), texture);
+    }
 
-        // Ersetze Extension mit .dds falls nötig
-        String baseName = fileName.substring(0, fileName.lastIndexOf('.'));
+    /**
+     * Forgets all textures, so that the next user loads the file again. Current users keep theirs.
+     */
+    static void clear() {
+        if (textures.isEmpty()) {
+            return;
+        }
+        textures.clear();
+    }
 
-        File artFolder = FileUtil.findSubFile(dataDirectory, "Art");
-        if (artFolder.exists()) {
-            File texturesFolder = FileUtil.findSubFile(artFolder, "Textures");
-            if (texturesFolder.exists()) {
-                // Versuche mit .dds
-                File ddsFile = FileUtil.findSubFile(texturesFolder, baseName + ".dds");
-                if (ddsFile.exists()) {
-                    return ddsFile;
-                }
+    /**
+     * Returns the files that may supply a texture, relative to the root of the data, the preferred one first. The game
+     * looks for the {@code .dds} of a {@code .tga} first.
+     */
+    static List<String> findFiles(String file) {
+        List<String> files = new ArrayList<>();
+        int dot = file.lastIndexOf('.');
+        String stem = dot < 0 ? file : file.substring(0, dot);
+        files.add(TEXTURE_FOLDER + stem + ".dds");
+        files.add(TEXTURE_FOLDER + stem + ".tga");
+        if (dot >= 0 && !files.contains(TEXTURE_FOLDER + file)) {
+            files.add(TEXTURE_FOLDER + file);
+        }
+        return files;
+    }
 
-                // Versuche mit .tga
-                File tgaFile = FileUtil.findSubFile(texturesFolder, baseName + ".tga");
-                if (tgaFile.exists()) {
-                    return tgaFile;
-                }
+    /** Returns the file name without folders, in lower case, or {@code null} for no texture. */
+    private static String fileNameOf(String textureName) {
+        if (textureName == null) {
+            return null;
+        }
+        String name = textureName.replace('\\', '/').trim().toLowerCase(Locale.ROOT);
+        name = name.substring(name.lastIndexOf('/') + 1);
+        int dot = name.lastIndexOf('.');
+        String stem = dot < 0 ? name : name.substring(0, dot);
+        return stem.isEmpty() || stem.equals("none") ? null : name;
+    }
 
-                // Original filename
-                File originalFile = FileUtil.findSubFile(texturesFolder, fileName);
-                if (originalFile.exists()) {
-                    return originalFile;
-                }
+    private static TextureData load(ResourceProvider provider, String file) {
+        for (String path : findFiles(file)) {
+            byte[] bytes = provider.read(path);
+            if (bytes == null) {
+                continue;
+            }
+            try {
+                return TextureData.decode(bytes);
+            } catch (IOException | RuntimeException e) {
+                log.warning("Texture %s cannot be read: %s".formatted(path, e.getMessage()));
             }
         }
-
-        System.err.println("Texture not found: " + textureName);
+        log.warning("Texture not found: " + file);
         return null;
     }
 
     /**
-     * Cleanup
+     * Returns a texture of a single colour that stands in for a missing one.
      */
-    public static void cleanup() {
-        for (int textureId : textureCache.values()) {
-            glDeleteTextures(textureId);
-        }
-        textureCache.clear();
-    }
-
-    private static String getExtension(String filename) {
-        int lastDot = filename.lastIndexOf('.');
-        if (lastDot > 0) {
-            return filename.substring(lastDot + 1);
-        }
-        return "";
+    public static int getPlainTexture(Dimension dimension, boolean white) {
+        return plainTextures.computeIfAbsent(dimension.name() + white, key -> {
+            byte value = (byte) (white ? 255 : 0);
+            ByteBuffer pixel = BufferUtils.createByteBuffer(4).put(value).put(value).put(value).put((byte) 255).flip();
+            int target = TextureData.targetOf(dimension);
+            int id = glGenTextures();
+            glBindTexture(target, id);
+            switch (dimension) {
+                case TEXTURE_2D -> glTexImage2D(target, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                case VOLUME -> glTexImage3D(target, 0, GL_RGBA8, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+                case CUBE -> {
+                    for (int face = 0; face < 6; face++) {
+                        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, GL_RGBA8, 1, 1, 0, GL_RGBA,
+                                GL_UNSIGNED_BYTE, pixel);
+                    }
+                }
+            }
+            glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, 0);
+            glBindTexture(target, 0);
+            return id;
+        });
     }
 }

@@ -1,175 +1,228 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/docs/generate_docs.py, do not edit. Return types of the Lua functions; an entry without "returns" returns nothing. -->
 <type-mappings>
-    <!-- ============================================================================
-         EMPIRE AT WAR - TYPE MAPPINGS FOR TYPE INFERENCE
-
-         Generated from EmmyLuaDoc annotations
-         Native Functions: 109
-         Methods: 243
-         Classes: 23
-
-         Usage:
-         - Parse LUA code to AST
-         - Track variable assignments with function return types
-         - Resolve method calls via variable type
-         ============================================================================ -->
-
-    <!-- ============================================================================
-         CLASSES
-         All known LUA-exposed classes
-         ============================================================================ -->
     <classes>
-        <class name="AITarget" methodCount="2"/>
+        <class name="AITarget" methodCount="3"/>
+        <class name="Budget" methodCount="10"/>
         <class name="CommandBlock" methodCount="2"/>
+        <class name="DiscreteDistribution" methodCount="3"/>
         <class name="FindPlanet" methodCount="1"/>
         <class name="FindTarget" methodCount="2"/>
         <class name="FogOfWar" methodCount="4"/>
         <class name="FowRevealClass" methodCount="1"/>
         <class name="FreeStore" methodCount="5"/>
-        <class name="GameObject" methodCount="119"/>
-        <class name="GameObjectType" methodCount="16"/>
-        <class name="GameObjectWrapper" methodCount="1"/>
+        <class name="GameObject" methodCount="124"/>
+        <class name="GameObjectType" methodCount="17"/>
         <class name="GameRandom" methodCount="2"/>
-        <class name="GameScoringType" methodCount="3"/>
         <class name="GetCurrentTime" methodCount="2"/>
         <class name="GetEvent" methodCount="2"/>
         <class name="GlobalValue" methodCount="2"/>
-        <class name="PlanetObject" methodCount="8"/>
-        <class name="PlayerObject" methodCount="30"/>
+        <class name="PlanetObject" methodCount="7"/>
+        <class name="PlayerObject" methodCount="33"/>
+        <class name="Position" methodCount="2"/>
         <class name="SFXManager" methodCount="5"/>
-        <class name="StoryEventWrapper" methodCount="6"/>
-        <class name="StoryPlotWrapper" methodCount="4"/>
-        <class name="TaskForce" methodCount="17"/>
+        <class name="Script" methodCount="4"/>
+        <class name="StoryEventWrapper" methodCount="7"/>
+        <class name="StoryPlotWrapper" methodCount="5"/>
+        <class name="TaskForce" methodCount="57"/>
         <class name="Thread" methodCount="6"/>
         <class name="ThreadValue" methodCount="3"/>
+        <class name="WeightedTypeList" methodCount="2"/>
     </classes>
-
-    <!-- ============================================================================
-         NATIVE FUNCTIONS
-         Top-level functions with return types
-         ============================================================================ -->
     <functions>
-
-        <!-- Returns: CommandBlock (5 functions) -->
-        <function name="GiveDesireBonus" returns="CommandBlock"/>
-        <function name="Play_Lightning_Effect" returns="CommandBlock"/>
-        <function name="Reinforce_Unit" returns="CommandBlock"/>
-        <function name="WaitForGroundbase" returns="CommandBlock"/>
-        <function name="WaitForStarbase" returns="CommandBlock"/>
-
-        <!-- Returns: GameObject (9 functions) -->
+        <function name="Activate_Retry_Dialog"/>
+        <function name="Add_Objective"/>
+        <function name="Add_Planet_Highlight"/>
+        <function name="Add_Radar_Blip"/>
+        <function name="Add_Reinforcement"/>
+        <function name="Advance_State"/>
+        <function name="Allow_Localized_SFX"/>
+        <function name="Anti_Idle_Taskforce"/>
+        <function name="Apply_Markup" returns="CommandBlock"/>
+        <function name="Are_On_Opposite_Sides_Of_Shield" returns="boolean"/>
+        <function name="AssembleForce"/>
         <function name="Assemble_Fleet" returns="GameObject"/>
+        <function name="Base_Definitions"/>
+        <function name="Begin_Intervention"/>
+        <function name="BlockForever" returns="CommandBlock"/>
+        <function name="BlockOnCommand" returns="any"/>
+        <function name="BreakBlock"/>
+        <function name="Camera_To_Follow"/>
+        <function name="Cancel_Attacked_Event"/>
+        <function name="Cancel_Fast_Forward"/>
+        <function name="Cancel_Timer"/>
+        <function name="Chance" returns="boolean"/>
+        <function name="Check_Story_Flag" returns="boolean"/>
+        <function name="Cinematic_Zoom"/>
+        <function name="Clamp" returns="number"/>
+        <function name="Common_Base_Definitions"/>
+        <function name="ConsiderDivertAndAOE"/>
+        <function name="ConsiderHeal" returns="boolean"/>
+        <function name="ConsiderRepair" returns="boolean"/>
         <function name="Create_Cinematic_Transport" returns="GameObject"/>
         <function name="Create_Generic_Object" returns="GameObject"/>
+        <function name="Create_Position" returns="Position"/>
+        <function name="Create_Thread" returns="number"/>
+        <function name="Cull_Unit_List" returns="table"/>
+        <function name="DebugEventAlert"/>
+        <function name="DebugMessage"/>
+        <function name="DebugPrintTable"/>
+        <function name="Debug_Should_Issue_Event_Alert"/>
+        <function name="Define_State"/>
+        <function name="Determine_Magic_Wait_Duration" returns="number"/>
+        <function name="DifficultyBasedMinPause" returns="number"/>
+        <function name="Dirty_Floor" returns="string"/>
+        <function name="DiscreteDistribution" returns="DiscreteDistribution"/>
+        <function name="Do_End_Cinematic_Cleanup"/>
+        <function name="DumpCallStack" returns="string"/>
+        <function name="Enable_Distance_Fog"/>
+        <function name="Enable_Fog"/>
+        <function name="End_Cinematic_Camera"/>
+        <function name="End_Cinematic_Mode"/>
+        <function name="End_Intervention"/>
+        <function name="Escort"/>
+        <function name="EvaluatePerception" returns="number"/>
+        <function name="EvaluateTypeList" returns="boolean"/>
+        <function name="Evaluate_In_Galactic_Context" returns="number"/>
+        <function name="Evaluator_Clean_Up"/>
+        <function name="Fade_Off"/>
+        <function name="Fade_On"/>
+        <function name="Fade_Screen_In"/>
+        <function name="Fade_Screen_Out"/>
         <function name="FindDeadlyEnemy" returns="GameObject"/>
+        <function name="FindPlanet" returns="PlanetObject"/>
+        <function name="FindStageArea" returns="any"/>
+        <function name="FindTarget" returns="AITarget"/>
+        <function name="Find_All_Objects_Of_Type" returns="GameObject[]"/>
+        <function name="Find_All_Objects_With_Hint" returns="GameObject[]"/>
+        <function name="Find_Best_Local_Threat_Center" returns="Position, number"/>
         <function name="Find_First_Object" returns="GameObject"/>
         <function name="Find_Hint" returns="GameObject"/>
         <function name="Find_Nearest" returns="GameObject"/>
         <function name="Find_Nearest_Space_Field" returns="GameObject"/>
-        <function name="Spawn_Special_Weapon" returns="GameObject"/>
-
-        <!-- Returns: GameObjectType (3 functions) -->
         <function name="Find_Object_Type" returns="GameObjectType"/>
+        <function name="Find_Path" returns="PlanetObject[]"/>
+        <function name="Find_Player" returns="PlayerObject"/>
+        <function name="Flush_G"/>
+        <function name="FogOfWar" returns="FogOfWar"/>
+        <function name="Force_Weather"/>
+        <function name="Formation_Attack"/>
+        <function name="Formation_Attack_Move"/>
+        <function name="Formation_Guard"/>
+        <function name="Formation_Move"/>
+        <function name="FundBases"/>
+        <function name="GUI_Button_Icon"/>
+        <function name="GUI_Component_Blink"/>
+        <function name="GUI_Component_Color"/>
+        <function name="GUI_Component_Enable"/>
+        <function name="GUI_Component_Flash"/>
+        <function name="GUI_Component_Play_Anim"/>
+        <function name="GUI_Component_Stop_Anim"/>
+        <function name="GUI_Component_Stop_Flash"/>
+        <function name="GUI_Component_Text"/>
+        <function name="GUI_Component_Visibility"/>
+        <function name="GUI_Text_Color"/>
+        <function name="GalacticAttackAllowed" returns="boolean"/>
+        <function name="GameRandom" returns="number"/>
+        <function name="Game_Message"/>
+        <function name="GetAbilityChanceSeed" returns="number"/>
+        <function name="GetChanceAllowed" returns="number"/>
+        <function name="GetCurrentMinute" returns="string"/>
+        <function name="GetCurrentTime" returns="number"/>
+        <function name="GetEvent" returns="GetEvent"/>
+        <function name="GetGlobalValueOrZero" returns="number"/>
         <function name="GetNextGroundbaseType" returns="GameObjectType"/>
         <function name="GetNextStarbaseType" returns="GameObjectType"/>
-
-        <!-- Returns: GameObject[] (3 functions) -->
-        <function name="Find_All_Objects_With_Hint" returns="GameObject[]"/>
-        <function name="Spawn_From_Reinforcement_Pool" returns="GameObject[]"/>
-        <function name="Spawn_Unit" returns="GameObject[]"/>
-
-        <!-- Returns: GameObject|PlanetObject (1 functions) -->
-        <function name="_FindStageArea" returns="GameObject|PlanetObject"/>
-
-        <!-- Returns: MarkupBlockStatus (1 functions) -->
-        <function name="Apply_Markup" returns="MarkupBlockStatus"/>
-
-        <!-- Returns: PlanetObject[] (1 functions) -->
-        <function name="Find_Path" returns="PlanetObject[]"/>
-
-        <!-- Returns: PlayerObject (1 functions) -->
-        <function name="Find_Player" returns="PlayerObject"/>
-
-        <!-- Returns: Position (3 functions) -->
-        <function name="Find_Best_Local_Threat_Center" returns="Position"/>
+        <function name="GetThreadID" returns="number"/>
+        <function name="Get_Current_State" returns="string"/>
+        <function name="Get_Game_Mode" returns="string"/>
         <function name="Get_Most_Defended_Position" returns="Position"/>
-        <function name="Project_By_Unit_Range" returns="Position"/>
-
-        <!-- Returns: StoryPlotWrapper (1 functions) -->
+        <function name="Get_Next_State" returns="string"/>
+        <function name="Get_Special_Healer_Property_Flag" returns="string"/>
         <function name="Get_Story_Plot" returns="StoryPlotWrapper"/>
-
-        <!-- Returns: any (1 functions) -->
-        <function name="_ProduceObject" returns="any"/>
-
-        <!-- Returns: boolean (8 functions) -->
-        <function name="Are_On_Opposite_Sides_Of_Shield" returns="boolean"/>
-        <function name="Check_Story_Flag" returns="boolean"/>
+        <function name="GiveDesireBonus" returns="CommandBlock"/>
+        <function name="GlobalValue" returns="any"/>
+        <function name="GoHeal"/>
+        <function name="GoKite"/>
+        <function name="Hide_Object"/>
+        <function name="Hide_Sub_Object"/>
+        <function name="Invade" returns="boolean"/>
+        <function name="IsAbilityAllowedToRecover" returns="boolean"/>
+        <function name="Is_A_Taskforce" returns="any"/>
         <function name="Is_Campaign_Game" returns="boolean"/>
         <function name="Is_Multiplayer_Mode" returns="boolean"/>
         <function name="Is_Point_In_Asteroid_Field" returns="boolean"/>
         <function name="Is_Point_In_Ion_Storm" returns="boolean"/>
         <function name="Is_Point_In_Nebula" returns="boolean"/>
-        <function name="StringCompare" returns="boolean"/>
-
-        <!-- Returns: number (4 functions) -->
-        <function name="Create_Thread" returns="number"/>
-        <function name="EvaluatePerception" returns="number"/>
-        <function name="Evaluate_In_Galactic_Context" returns="number"/>
-        <function name="GetThreadID" returns="number"/>
-        <function name="GameRandom" returns="number"/>
-
-        <!-- Returns: string (3 functions) -->
-        <function name="DumpCallStack" returns="string"/>
-        <function name="DumpCallStack" returns="string"/>
-        <function name="Get_Game_Mode" returns="string"/>
-
-        <!-- Returns: table<number, (1 functions) -->
-        <function name="Find_All_Objects_Of_Type" returns="GameObject[]"/>
-
-        <!-- Returns: void (64 functions) -->
-        <function name="Activate_Retry_Dialog"/>
-        <function name="Add_Objective"/>
-        <function name="Add_Planet_Highlight"/>
-        <function name="Add_Radar_Blip"/>
-        <function name="Allow_Localized_SFX"/>
-        <function name="Camera_To_Follow"/>
-        <function name="Cancel_Fast_Forward"/>
-        <function name="Cinematic_Zoom"/>
-        <function name="Do_End_Cinematic_Cleanup"/>
-        <function name="Enable_Distance_Fog"/>
-        <function name="Enable_Fog"/>
-        <function name="End_Cinematic_Camera"/>
-        <function name="End_Cinematic_Mode"/>
-        <function name="Fade_Off"/>
-        <function name="Fade_On"/>
-        <function name="Fade_Screen_In"/>
-        <function name="Fade_Screen_Out"/>
-        <function name="Force_Weather"/>
-        <function name="Game_Message"/>
-        <function name="Hide_Object"/>
-        <function name="Hide_Sub_Object"/>
+        <function name="Is_Type_In_List" returns="boolean"/>
+        <function name="LandUnits"/>
+        <function name="LaunchUnits" returns="boolean"/>
         <function name="Letter_Box_In"/>
         <function name="Letter_Box_Off"/>
         <function name="Letter_Box_On"/>
         <function name="Letter_Box_Out"/>
         <function name="Lock_Controls"/>
-        <function name="Play_Bink_Movie"/>
+        <function name="Master_Volume_Restore"/>
+        <function name="MessageBox"/>
+        <function name="Obscure" returns="boolean"/>
+        <function name="OneOrMoreInRange" returns="boolean"/>
+        <function name="OutputDebug"/>
+        <function name="PG_Story_Mode_Init"/>
+        <function name="PG_Story_State_Init"/>
+        <function name="Play_Bink_Movie" returns="CommandBlock"/>
+        <function name="Play_Lightning_Effect" returns="CommandBlock"/>
         <function name="Play_Music"/>
+        <function name="PlayerSpecificName" returns="string"/>
         <function name="Point_Camera_At"/>
+        <function name="Process_Attacked_Events"/>
+        <function name="Process_Death_Events"/>
+        <function name="Process_Proximities"/>
+        <function name="Process_Reinforcements"/>
+        <function name="Process_States"/>
+        <function name="Process_Timers"/>
+        <function name="Project_By_Unit_Range" returns="Position"/>
         <function name="Promote_To_Space_Cinematic_Layer"/>
+        <function name="PruneFriendlyObjects" returns="table"/>
+        <function name="PumpEvents"/>
+        <function name="Pump_Service"/>
         <function name="Purge_Goals"/>
+        <function name="QuickReinforce"/>
+        <function name="Register_Attacked_Event"/>
+        <function name="Register_Death_Event"/>
+        <function name="Register_Prox"/>
+        <function name="Register_Timer"/>
+        <function name="ReinforceList"/>
+        <function name="Reinforce_Unit" returns="CommandBlock"/>
+        <function name="Release_To_Hide" returns="boolean"/>
         <function name="Remove_All_Text"/>
         <function name="Remove_Planet_Highlight"/>
         <function name="Remove_Radar_Blip"/>
+        <function name="Respond_To_MinRange_Attacks" returns="boolean"/>
         <function name="Resume_Hyperspace_In"/>
         <function name="Resume_Mode_Based_Music"/>
         <function name="Rotate_Camera_By"/>
         <function name="Rotate_Camera_To"/>
+        <function name="SFXManager" returns="SFXManager"/>
+        <function name="ScriptError"/>
+        <function name="ScriptExit"/>
+        <function name="ScriptMessage"/>
         <function name="Scroll_Camera_To"/>
+        <function name="Select_Reward_Unit" returns="GameObjectType"/>
+        <function name="SetClassPriorities"/>
         <function name="Set_Cinematic_Camera_Key"/>
         <function name="Set_Cinematic_Environment"/>
         <function name="Set_Cinematic_Target_Key"/>
+        <function name="Set_Contrast_Values"/>
+        <function name="Set_Land_AI_Targeting_Priorities"/>
         <function name="Set_New_Environment"/>
+        <function name="Set_Next_State"/>
+        <function name="Should_Crush" returns="boolean"/>
+        <function name="Simple_Mod" returns="number"/>
+        <function name="Sleep"/>
+        <function name="SpawnList" returns="GameObject[]"/>
+        <function name="Spawn_From_Reinforcement_Pool" returns="GameObject[]"/>
+        <function name="Spawn_Special_Weapon" returns="GameObject"/>
+        <function name="Spawn_Unit" returns="GameObject[]"/>
         <function name="Start_Cinematic_Camera"/>
         <function name="Start_Cinematic_Mode"/>
         <function name="Start_Cinematic_Space_Retreat"/>
@@ -177,67 +230,93 @@
         <function name="Stop_All_Speech"/>
         <function name="Stop_Bink_Movie"/>
         <function name="Story_Event"/>
+        <function name="Story_Event_Trigger"/>
+        <function name="StringCompare" returns="boolean"/>
         <function name="Suspend_AI"/>
+        <function name="SynchronizedAssemble"/>
+        <function name="TestCommand" returns="boolean"/>
+        <function name="TestValid" returns="boolean"/>
+        <function name="Tf_Has_Attack_Target" returns="boolean"/>
+        <function name="Thread" returns="number"/>
+        <function name="ThreadValue" returns="any"/>
         <function name="Transition_Cinematic_Camera_Key"/>
         <function name="Transition_Cinematic_Target_Key"/>
         <function name="Transition_To_Tactical_Camera"/>
+        <function name="Try_Ability" returns="boolean"/>
+        <function name="Try_Deploy_Garrison" returns="boolean"/>
+        <function name="Try_Garrison" returns="boolean"/>
+        <function name="Try_Good_Ground" returns="boolean"/>
+        <function name="Try_Weapon_Switch"/>
+        <function name="UnitListIsObscured" returns="boolean"/>
+        <function name="Use_Ability_If_Able" returns="boolean"/>
+        <function name="WaitForAllReinforcements"/>
+        <function name="WaitForGroundbase" returns="CommandBlock"/>
+        <function name="WaitForStarbase" returns="CommandBlock"/>
+        <function name="WaitForever"/>
+        <function name="WaitMoveForce"/>
+        <function name="Wait_On_Flag"/>
         <function name="Weather_Audio_Pause"/>
+        <function name="Weave"/>
+        <function name="WeightedTypeList" returns="WeightedTypeList"/>
         <function name="Zoom_Camera"/>
         <function name="_CustomScriptMessage"/>
-        <function name="_MessagePopup"/>
+        <function name="_DebugBreak"/>
+        <function name="_FindStageArea" returns="AITarget"/>
         <function name="_MessagePopup"/>
         <function name="_OuputDebug"/>
-        <function name="_OuputDebug"/>
+        <function name="_ProduceObject" returns="CommandBlock"/>
         <function name="_ScriptExit"/>
         <function name="_ScriptMessage"/>
-        <function name="_ScriptMessage"/>
+        <function name="lc"/>
+        <function name="main"/>
     </functions>
-
-    <!-- ============================================================================
-         METHODS
-         Class methods with return types
-         ============================================================================ -->
     <methods>
-
-        <!-- AITarget - 2 methods -->
         <method class="AITarget" name="Get_Distance" returns="number"/>
         <method class="AITarget" name="Get_Game_Object" returns="GameObject"/>
-
-        <!-- CommandBlock - 2 methods -->
+        <method class="AITarget" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="AITarget" name="Is_Valid" returns="boolean"/>
+        <method class="Budget" name="Allocate_Resources"/>
+        <method class="Budget" name="Flush_All_Resources"/>
+        <method class="Budget" name="Flush_Category"/>
+        <method class="Budget" name="Flush_Unallocated_Resources"/>
+        <method class="Budget" name="Get_Spendable_Resources" returns="number"/>
+        <method class="Budget" name="Get_Unallocated_Resources" returns="number"/>
+        <method class="Budget" name="Give_Resources_To_Goal" returns="boolean"/>
+        <method class="Budget" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="Budget" name="Take_Resources_From_Goal" returns="boolean"/>
+        <method class="Budget" name="Wait_For_Spendable_Resources" returns="CommandBlock"/>
+        <method class="Budget" name="Wait_For_Unallocated_Resources" returns="CommandBlock"/>
         <method class="CommandBlock" name="IsFinished" returns="boolean"/>
-        <method class="CommandBlock" name="Result" returns="table"/>
-
-        <!-- FindPlanet - 1 methods -->
+        <method class="CommandBlock" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="CommandBlock" name="Result" returns="boolean"/>
+        <method class="DiscreteDistribution" name="Create" returns="DiscreteDistribution"/>
+        <method class="DiscreteDistribution" name="Insert"/>
+        <method class="DiscreteDistribution" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="DiscreteDistribution" name="Sample" returns="any"/>
         <method class="FindPlanet" name="Get_All_Planets" returns="PlanetObject[]"/>
-
-        <!-- FindTarget - 2 methods -->
-        <method class="FindTarget" name="Best_Of" returns="GameObject|PlanetObject"/>
-        <method class="FindTarget" name="Reachable_Target" returns="PlanetObject|GameObject"/>
-
-        <!-- FogOfWar - 4 methods -->
+        <method class="FindPlanet" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="FindTarget" name="Best_Of" returns="AITarget"/>
+        <method class="FindTarget" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="FindTarget" name="Reachable_Target" returns="AITarget"/>
         <method class="FogOfWar" name="Disable_Rendering"/>
+        <method class="FogOfWar" name="Is_Pool_Safe" returns="boolean"/>
         <method class="FogOfWar" name="Reveal" returns="FowRevealClass"/>
-        <method class="FogOfWar" name="Reveal_All" returns="FowRevealClass"/>
+        <method class="FogOfWar" name="Reveal_All"/>
         <method class="FogOfWar" name="Temporary_Reveal"/>
-
-        <!-- FowRevealClass - 1 methods -->
+        <method class="FowRevealClass" name="Is_Pool_Safe" returns="boolean"/>
         <method class="FowRevealClass" name="Undo_Reveal"/>
-
-        <!-- FreeStore - 5 methods -->
         <method class="FreeStore" name="Get_Object_Count" returns="number"/>
         <method class="FreeStore" name="Is_Object_On_Free_Store" returns="boolean"/>
+        <method class="FreeStore" name="Is_Pool_Safe" returns="boolean"/>
         <method class="FreeStore" name="Is_Unit_In_Transit" returns="boolean"/>
         <method class="FreeStore" name="Is_Unit_Safe" returns="boolean"/>
-        <method class="FreeStore" name="Move_Object"/>
-
-        <!-- GameObject - 119 methods -->
-        <method class="GameObject" name="Activate_Ability"/>
-        <method class="GameObject" name="Activate_Ability"/>
+        <method class="FreeStore" name="Move_Object" returns="CommandBlock"/>
+        <method class="GameObject" name="Activate_Ability" returns="CommandBlock"/>
         <method class="GameObject" name="Are_Engines_Online" returns="boolean"/>
         <method class="GameObject" name="Attach_Particle_Effect" returns="GameObject"/>
         <method class="GameObject" name="Attack_Move" returns="CommandBlock"/>
         <method class="GameObject" name="Attack_Target" returns="CommandBlock"/>
-        <method class="GameObject" name="Build"/>
+        <method class="GameObject" name="Build" returns="boolean"/>
         <method class="GameObject" name="Can_Garrison" returns="boolean"/>
         <method class="GameObject" name="Can_Garrison_Fire" returns="boolean"/>
         <method class="GameObject" name="Can_Land_On_Planet" returns="boolean"/>
@@ -252,7 +331,7 @@
         <method class="GameObject" name="Despawn"/>
         <method class="GameObject" name="Destroy_Contained_Objects"/>
         <method class="GameObject" name="Disable_Capture"/>
-        <method class="GameObject" name="Divert"/>
+        <method class="GameObject" name="Divert" returns="boolean"/>
         <method class="GameObject" name="Eject_Garrison"/>
         <method class="GameObject" name="Enable_Behavior"/>
         <method class="GameObject" name="Enable_Dynamic_LOD"/>
@@ -260,9 +339,9 @@
         <method class="GameObject" name="Explore_Area" returns="CommandBlock"/>
         <method class="GameObject" name="Face_Immediate"/>
         <method class="GameObject" name="Fire_Special_Weapon"/>
-        <method class="GameObject" name="Fire_Tactical_Superweapon"/>
+        <method class="GameObject" name="Fire_Tactical_Superweapon" returns="boolean"/>
         <method class="GameObject" name="Force_Ability_Recharge"/>
-        <method class="GameObject" name="Force_Test_Space_Conflict"/>
+        <method class="GameObject" name="Force_Test_Space_Conflict" returns="CommandBlock"/>
         <method class="GameObject" name="Garrison"/>
         <method class="GameObject" name="Get_AI_Power_Vs_Unit" returns="number"/>
         <method class="GameObject" name="Get_All_Projectile_Types" returns="GameObjectType[]"/>
@@ -274,12 +353,16 @@
         <method class="GameObject" name="Get_Current_Projectile_Type" returns="GameObjectType"/>
         <method class="GameObject" name="Get_Distance" returns="number"/>
         <method class="GameObject" name="Get_Energy" returns="number"/>
-        <method class="GameObject" name="Get_Game_Scoring_Type"/>
+        <method class="GameObject" name="Get_Game_Scoring_Type" returns="GameObjectType"/>
         <method class="GameObject" name="Get_Garrisoned_Units" returns="GameObject[]"/>
         <method class="GameObject" name="Get_Health" returns="number"/>
         <method class="GameObject" name="Get_Hint" returns="string"/>
         <method class="GameObject" name="Get_Hull" returns="number"/>
+        <method class="GameObject" name="Get_Name" returns="string"/>
+        <method class="GameObject" name="Get_Object_ID" returns="number"/>
         <method class="GameObject" name="Get_Owner" returns="PlayerObject"/>
+        <method class="GameObject" name="Get_Parent_Mode_Object" returns="GameObject"/>
+        <method class="GameObject" name="Get_Parent_Mode_Object_ID" returns="number"/>
         <method class="GameObject" name="Get_Parent_Object" returns="GameObject"/>
         <method class="GameObject" name="Get_Planet_Location" returns="PlanetObject"/>
         <method class="GameObject" name="Get_Position" returns="Position"/>
@@ -309,9 +392,12 @@
         <method class="GameObject" name="Is_In_Ion_Storm" returns="boolean"/>
         <method class="GameObject" name="Is_In_Nebula" returns="boolean"/>
         <method class="GameObject" name="Is_On_Diversion" returns="boolean"/>
+        <method class="GameObject" name="Is_Pool_Safe" returns="boolean"/>
         <method class="GameObject" name="Is_Selectable" returns="boolean"/>
         <method class="GameObject" name="Is_Tactical_Superweapon_Ready" returns="boolean"/>
         <method class="GameObject" name="Is_Transport" returns="boolean"/>
+        <method class="GameObject" name="Is_Under_Effects_Of_Ability" returns="boolean"/>
+        <method class="GameObject" name="Is_Valid" returns="boolean"/>
         <method class="GameObject" name="Leave_Garrison"/>
         <method class="GameObject" name="Lock_Build_Pad_Contents"/>
         <method class="GameObject" name="Lock_Current_Orders"/>
@@ -319,7 +405,7 @@
         <method class="GameObject" name="Mark_Parent_Mode_Object_For_Death"/>
         <method class="GameObject" name="Move_To" returns="CommandBlock"/>
         <method class="GameObject" name="Override_Max_Speed"/>
-        <method class="GameObject" name="Play_Animation"/>
+        <method class="GameObject" name="Play_Animation" returns="CommandBlock"/>
         <method class="GameObject" name="Play_Cinematic_Engine_Flyby"/>
         <method class="GameObject" name="Play_SFX_Event"/>
         <method class="GameObject" name="Prevent_AI_Usage"/>
@@ -328,7 +414,7 @@
         <method class="GameObject" name="Release"/>
         <method class="GameObject" name="Reset_Ability_Counter"/>
         <method class="GameObject" name="Sell"/>
-        <method class="GameObject" name="Service_Wrapper"/>
+        <method class="GameObject" name="Service_Wrapper" returns="any"/>
         <method class="GameObject" name="Set_All_Abilities_Autofire"/>
         <method class="GameObject" name="Set_Cannot_Be_Killed"/>
         <method class="GameObject" name="Set_Check_Contested_Space"/>
@@ -348,10 +434,8 @@
         <method class="GameObject" name="Take_Damage"/>
         <method class="GameObject" name="Teleport"/>
         <method class="GameObject" name="Teleport_And_Face"/>
-        <method class="GameObject" name="Turn_To_Face"/>
+        <method class="GameObject" name="Turn_To_Face" returns="CommandBlock"/>
         <method class="GameObject" name="Unlock_Current_Orders"/>
-
-        <!-- GameObjectType - 16 methods -->
         <method class="GameObjectType" name="Get_Base_Level" returns="number"/>
         <method class="GameObjectType" name="Get_Bribe_Cost" returns="number"/>
         <method class="GameObjectType" name="Get_Build_Cost" returns="number"/>
@@ -368,33 +452,20 @@
         <method class="GameObjectType" name="Is_Build_Locked" returns="boolean"/>
         <method class="GameObjectType" name="Is_Hero" returns="boolean"/>
         <method class="GameObjectType" name="Is_Obsolete" returns="boolean"/>
-
-        <!-- GameObjectWrapper - 1 methods -->
-        <method class="GameObjectWrapper" name="Is_Valid" returns="boolean"/>
-
-        <!-- GameRandom - 2 methods -->
+        <method class="GameObjectType" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="GameObjectType" name="Is_Valid" returns="boolean"/>
         <method class="GameRandom" name="Free_Random" returns="number"/>
         <method class="GameRandom" name="Get_Float" returns="number"/>
-
-        <!-- GameScoringType - 3 methods -->
-        <method class="GameScoringType" name="Get_Build_Cost" returns="number"/>
-        <method class="GameScoringType" name="Get_Combat_Rating" returns="number"/>
-        <method class="GameScoringType" name="Get_Score_Cost_Credits" returns="number"/>
-
-        <!-- GetCurrentTime - 2 methods -->
+        <method class="GameRandom" name="Is_Pool_Safe" returns="boolean"/>
         <method class="GetCurrentTime" name="Frame" returns="number"/>
         <method class="GetCurrentTime" name="Galactic_Time" returns="number"/>
-
-        <!-- GetEvent - 2 methods -->
-        <method class="GetEvent" name="Params" returns="table"/>
+        <method class="GetCurrentTime" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="GetEvent" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="GetEvent" name="Params"/>
         <method class="GetEvent" name="Reset"/>
-
-        <!-- GlobalValue - 2 methods -->
         <method class="GlobalValue" name="Get" returns="any"/>
+        <method class="GlobalValue" name="Is_Pool_Safe" returns="boolean"/>
         <method class="GlobalValue" name="Set"/>
-
-        <!-- PlanetObject - 8 methods -->
-        <method class="PlanetObject" name="Force_Test_Space_Conflict"/>
         <method class="PlanetObject" name="Get_Affiliated_Indigenous_Type" returns="GameObjectType"/>
         <method class="PlanetObject" name="Get_Final_Blow_Player" returns="PlayerObject"/>
         <method class="PlanetObject" name="Get_Is_Planet_AI_Usable" returns="boolean"/>
@@ -402,8 +473,7 @@
         <method class="PlanetObject" name="Get_Starbase_Level" returns="number"/>
         <method class="PlanetObject" name="Is_Corrupted" returns="boolean"/>
         <method class="PlanetObject" name="Is_Planet_Destroyed" returns="boolean"/>
-
-        <!-- PlayerObject - 30 methods -->
+        <method class="PlanetObject" name="Is_Pool_Safe" returns="boolean"/>
         <method class="PlayerObject" name="Disable_Bombing_Run"/>
         <method class="PlayerObject" name="Disable_Orbital_Bombardment"/>
         <method class="PlayerObject" name="Enable_Advisor_Hints"/>
@@ -413,17 +483,21 @@
         <method class="PlayerObject" name="Get_Difficulty" returns="string"/>
         <method class="PlayerObject" name="Get_Enemy" returns="PlayerObject"/>
         <method class="PlayerObject" name="Get_Faction_Name" returns="string"/>
-        <method class="PlayerObject" name="Get_GameSpy_Stats_Player_ID"/>
+        <method class="PlayerObject" name="Get_GameSpy_Stats_Player_ID" returns="number"/>
         <method class="PlayerObject" name="Get_ID" returns="number"/>
         <method class="PlayerObject" name="Get_Name" returns="string"/>
         <method class="PlayerObject" name="Get_Space_Station" returns="GameObject"/>
         <method class="PlayerObject" name="Get_Team" returns="number"/>
         <method class="PlayerObject" name="Get_Tech_Level" returns="number"/>
         <method class="PlayerObject" name="Give_Money"/>
-        <method class="PlayerObject" name="Give_Random_Sliceable_Tech"/>
+        <method class="PlayerObject" name="Give_Random_Sliceable_Tech" returns="GameObjectType"/>
         <method class="PlayerObject" name="Is_Ally" returns="boolean"/>
         <method class="PlayerObject" name="Is_Enemy" returns="boolean"/>
         <method class="PlayerObject" name="Is_Human" returns="boolean"/>
+        <method class="PlayerObject" name="Is_Neutral" returns="boolean"/>
+        <method class="PlayerObject" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="PlayerObject" name="Is_Valid" returns="boolean"/>
+        <method class="PlayerObject" name="Lock_Tech"/>
         <method class="PlayerObject" name="Make_Ally"/>
         <method class="PlayerObject" name="Make_Enemy"/>
         <method class="PlayerObject" name="Release_Credits_For_Tactical"/>
@@ -434,71 +508,105 @@
         <method class="PlayerObject" name="Set_Sabotage_Tutorial"/>
         <method class="PlayerObject" name="Set_Tech_Level"/>
         <method class="PlayerObject" name="Unlock_Tech"/>
-
-        <!-- SFXManager - 5 methods -->
+        <method class="Position" name="Get_XYZ" returns="number, number, number"/>
+        <method class="Position" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="Position" name="Is_Valid" returns="boolean"/>
         <method class="SFXManager" name="Allow_Ambient_VO"/>
         <method class="SFXManager" name="Allow_Enemy_Sighted_VO"/>
         <method class="SFXManager" name="Allow_HUD_VO"/>
         <method class="SFXManager" name="Allow_Localized_SFXEvents"/>
         <method class="SFXManager" name="Allow_Unit_Reponse_VO"/>
-
-        <!-- StoryEventWrapper - 6 methods -->
+        <method class="SFXManager" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="Script" name="Call_Function" returns="any"/>
+        <method class="Script" name="Get_Variable" returns="any"/>
+        <method class="Script" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="Script" name="Is_Valid" returns="boolean"/>
+        <method class="Script" name="Set_Variable"/>
         <method class="StoryEventWrapper" name="Add_Dialog_Text"/>
         <method class="StoryEventWrapper" name="Clear_Dialog_Text"/>
+        <method class="StoryEventWrapper" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="StoryEventWrapper" name="Is_Valid" returns="boolean"/>
         <method class="StoryEventWrapper" name="Set_Dialog"/>
         <method class="StoryEventWrapper" name="Set_Event_Parameter"/>
         <method class="StoryEventWrapper" name="Set_Reward_Parameter"/>
         <method class="StoryEventWrapper" name="Set_Reward_Type"/>
-
-        <!-- StoryPlotWrapper - 4 methods -->
         <method class="StoryPlotWrapper" name="Activate"/>
         <method class="StoryPlotWrapper" name="Get_Event" returns="StoryEventWrapper"/>
+        <method class="StoryPlotWrapper" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="StoryPlotWrapper" name="Is_Valid" returns="boolean"/>
         <method class="StoryPlotWrapper" name="Reset"/>
         <method class="StoryPlotWrapper" name="Suspend"/>
-
-        <!-- TaskForce - 17 methods -->
-        <method class="TaskForce" name="Activate_Ability"/>
-        <method class="TaskForce" name="Attack_Target"/>
-        <method class="TaskForce" name="Attack_Target"/>
+        <method class="TaskForce" name="Activate_Ability" returns="CommandBlock"/>
+        <method class="TaskForce" name="Add_Force"/>
+        <method class="TaskForce" name="Add_Opportunity_Fire_Event_Subscription"/>
+        <method class="TaskForce" name="Are_All_Units_On_Free_Store" returns="boolean"/>
+        <method class="TaskForce" name="Attack_Move" returns="CommandBlock"/>
+        <method class="TaskForce" name="Attack_Target" returns="CommandBlock"/>
+        <method class="TaskForce" name="Block_Goal_Proposal"/>
+        <method class="TaskForce" name="Bombing_Run" returns="CommandBlock"/>
+        <method class="TaskForce" name="Build" returns="CommandBlock"/>
+        <method class="TaskForce" name="Build_All" returns="CommandBlock"/>
+        <method class="TaskForce" name="Can_Garrison" returns="boolean"/>
+        <method class="TaskForce" name="Clear_Opportunity_Fire_Event_Subscriptions"/>
+        <method class="TaskForce" name="Collect_All_Free_Units"/>
+        <method class="TaskForce" name="Enable_Attack_Positioning"/>
+        <method class="TaskForce" name="Explore_Area" returns="CommandBlock"/>
+        <method class="TaskForce" name="Find_Closest_Enemy" returns="GameObject"/>
+        <method class="TaskForce" name="Fire_Orbital_Bombardment"/>
+        <method class="TaskForce" name="Fire_Special_Weapon" returns="boolean"/>
+        <method class="TaskForce" name="Force_Test_Space_Conflict" returns="CommandBlock"/>
+        <method class="TaskForce" name="Form_Units" returns="CommandBlock"/>
+        <method class="TaskForce" name="Garrison"/>
+        <method class="TaskForce" name="Get_AI_Power_Vs_Unit" returns="number"/>
         <method class="TaskForce" name="Get_Distance" returns="number"/>
         <method class="TaskForce" name="Get_Force_Count" returns="number"/>
-        <method class="TaskForce" name="Get_Stage" returns="(PlanetObject|Position)"/>
+        <method class="TaskForce" name="Get_Goal_Type_Name" returns="string"/>
+        <method class="TaskForce" name="Get_Reserved_Build_Pads" returns="GameObject[]"/>
+        <method class="TaskForce" name="Get_Self_Threat_Max" returns="number"/>
+        <method class="TaskForce" name="Get_Self_Threat_Sum" returns="number"/>
+        <method class="TaskForce" name="Get_Stage" returns="AITarget"/>
+        <method class="TaskForce" name="Get_Type_Of_Unit" returns="GameObjectType"/>
         <method class="TaskForce" name="Get_Unit_Table" returns="GameObject[]"/>
-        <method class="TaskForce" name="Guard_Target"/>
-        <method class="TaskForce" name="Invade" returns="boolean"/>
-        <method class="TaskForce" name="Land_Units"/>
-        <method class="TaskForce" name="Launch_Units"/>
-        <method class="TaskForce" name="Move_To"/>
-        <method class="TaskForce" name="Produce_Force"/>
-        <method class="TaskForce" name="Reinforce"/>
+        <method class="TaskForce" name="Guard_Target" returns="CommandBlock"/>
+        <method class="TaskForce" name="Invade" returns="CommandBlock"/>
+        <method class="TaskForce" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="TaskForce" name="Is_Raid_Capable" returns="boolean"/>
+        <method class="TaskForce" name="Is_Valid" returns="boolean"/>
+        <method class="TaskForce" name="Land_Units" returns="CommandBlock"/>
+        <method class="TaskForce" name="Launch_Units" returns="CommandBlock"/>
+        <method class="TaskForce" name="Leave_Garrison"/>
+        <method class="TaskForce" name="Move_To" returns="CommandBlock"/>
+        <method class="TaskForce" name="Prepare_Ambush" returns="CommandBlock"/>
+        <method class="TaskForce" name="Produce_Force" returns="CommandBlock"/>
+        <method class="TaskForce" name="Raid" returns="CommandBlock"/>
+        <method class="TaskForce" name="Refit_To_Definition" returns="CommandBlock"/>
+        <method class="TaskForce" name="Reinforce" returns="CommandBlock"/>
+        <method class="TaskForce" name="Release_Forces"/>
+        <method class="TaskForce" name="Release_Reinforcements"/>
         <method class="TaskForce" name="Release_Unit"/>
+        <method class="TaskForce" name="Remove_Opportunity_Fire_Event_Subscription"/>
+        <method class="TaskForce" name="Set_All_Abilities_Autofire"/>
         <method class="TaskForce" name="Set_As_Goal_System_Removable"/>
+        <method class="TaskForce" name="Set_Plan_Result"/>
+        <method class="TaskForce" name="Set_Single_Ability_Autofire"/>
         <method class="TaskForce" name="Set_Targeting_Priorities"/>
-
-        <!-- Thread - 6 methods -->
+        <method class="TaskForce" name="Set_Targeting_Stickiness_Time_Threshold"/>
+        <method class="TaskForce" name="Test_Target_Contrast"/>
+        <method class="TaskForce" name="Unblock_Goal_Proposal"/>
+        <method class="TaskForce" name="Withdraw_Units"/>
         <method class="Thread" name="Create" returns="number"/>
-        <method class="Thread" name="Get_Current_ID"/>
-        <method class="Thread" name="Get_Name"/>
-        <method class="Thread" name="Is_Thread_Active"/>
+        <method class="Thread" name="Get_Current_ID" returns="number"/>
+        <method class="Thread" name="Get_Name" returns="string"/>
+        <method class="Thread" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="Thread" name="Is_Thread_Active" returns="boolean"/>
         <method class="Thread" name="Kill"/>
         <method class="Thread" name="Kill_All"/>
-
-        <!-- ThreadValue - 3 methods -->
         <method class="ThreadValue" name="Get" returns="any"/>
+        <method class="ThreadValue" name="Is_Pool_Safe" returns="boolean"/>
         <method class="ThreadValue" name="Reset"/>
         <method class="ThreadValue" name="Set"/>
+        <method class="WeightedTypeList" name="Create" returns="WeightedTypeList"/>
+        <method class="WeightedTypeList" name="Is_Pool_Safe" returns="boolean"/>
+        <method class="WeightedTypeList" name="Parse"/>
     </methods>
-
-    <!-- ============================================================================
-         TYPE ALIASES
-         Common type patterns and array access
-         ============================================================================ -->
-    <type-aliases>
-        <!-- Array element access -->
-        <array-access type="GameObject[]" returns="GameObject"/>
-        <array-access type="GameObjectType[]" returns="GameObjectType"/>
-        <array-access type="PlanetObject[]" returns="PlanetObject"/>
-        <array-access type="PlayerObject[]" returns="PlayerObject"/>
-    </type-aliases>
-
 </type-mappings>

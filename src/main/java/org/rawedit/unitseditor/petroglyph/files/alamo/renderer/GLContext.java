@@ -89,6 +89,8 @@ public class GLContext {
      * Cleanup GLFW window and terminate the library.
      */
     public void cleanup() {
+        if (!initialized) return;
+        initialized = false;
         if (window != MemoryUtil.NULL) {
             glfwDestroyWindow(window);
         }

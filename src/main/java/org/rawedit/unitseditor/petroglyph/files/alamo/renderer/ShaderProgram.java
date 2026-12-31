@@ -5,10 +5,11 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
 
-import java.net.URL;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.FloatBuffer;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
 
 import static org.lwjgl.opengl.GL20.*;
 
@@ -20,25 +21,55 @@ import static org.lwjgl.opengl.GL20.*;
  */
 public class ShaderProgram {
 
-    private int programId;
+    private static final String FOLDER = "/org/rawedit/unitseditor/assets/shader/";
+
+    private final int programId;
     private int vertexShaderId;
     private int fragmentShaderId;
 
-    public ShaderProgram(URL vertexPath, URL fragmentPath) throws Exception {
+    /**
+     * @param name           name used in error messages
+     * @param vertexSource   GLSL source of the vertex shader
+     * @param fragmentSource GLSL source of the fragment shader
+     */
+    public ShaderProgram(String name, String vertexSource, String fragmentSource) throws Exception {
         programId = glCreateProgram();
         if (programId == 0) {
             throw new Exception("Could not create Shader");
         }
 
-        vertexShaderId = createShader(vertexPath, GL_VERTEX_SHADER);
-        fragmentShaderId = createShader(fragmentPath, GL_FRAGMENT_SHADER);
+        vertexShaderId = createShader(name, vertexSource, GL_VERTEX_SHADER);
+        fragmentShaderId = createShader(name, fragmentSource, GL_FRAGMENT_SHADER);
 
         link();
     }
 
-    private int createShader(URL path, int shaderType) throws Exception {
-        String shaderCode = new String(Files.readAllBytes(Paths.get(path.toURI())));
+    /**
+     * Whether there is a built-in shader with this name (lower case, without extension).
+     */
+    public static boolean exists(String name) {
+        return ShaderProgram.class.getResource(FOLDER + "vertex/v_" + name + ".glsl") != null
+                && ShaderProgram.class.getResource(FOLDER + "fragment/f_" + name + ".glsl") != null;
+    }
 
+    /**
+     * Loads a built-in shader.
+     */
+    public static ShaderProgram load(String name) throws Exception {
+        return new ShaderProgram(name, read("vertex/v_" + name + ".glsl"), read("fragment/f_" + name + ".glsl"));
+    }
+
+    /** The files lie inside a JAR in packaged builds, so they can only be read as a stream. */
+    private static String read(String file) throws IOException {
+        try (InputStream in = ShaderProgram.class.getResourceAsStream(FOLDER + file)) {
+            if (in == null) {
+                throw new FileNotFoundException(FOLDER + file);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private int createShader(String name, String shaderCode, int shaderType) throws Exception {
         int shaderId = glCreateShader(shaderType);
         if (shaderId == 0) {
             throw new Exception("Error creating shader. Type: " + shaderType);
@@ -49,7 +80,7 @@ public class ShaderProgram {
 
         if (glGetShaderi(shaderId, GL_COMPILE_STATUS) == 0) {
             throw new Exception(
-                    "Error compiling Shader code (%s): ".formatted(path.toString()) + glGetShaderInfoLog(shaderId,
+                    "Error compiling Shader code (%s): ".formatted(name) + glGetShaderInfoLog(shaderId,
                             1024));
         }
 
@@ -66,14 +97,11 @@ public class ShaderProgram {
 
         if (vertexShaderId != 0) {
             glDetachShader(programId, vertexShaderId);
+            glDeleteShader(vertexShaderId);
         }
         if (fragmentShaderId != 0) {
             glDetachShader(programId, fragmentShaderId);
-        }
-
-        glValidateProgram(programId);
-        if (glGetProgrami(programId, GL_VALIDATE_STATUS) == 0) {
-            System.err.println("Warning validating Shader code: " + glGetProgramInfoLog(programId, 1024));
+            glDeleteShader(fragmentShaderId);
         }
     }
 

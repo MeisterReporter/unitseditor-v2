@@ -1,0 +1,63 @@
+# Data files. Name | engine (EaW, FoC or both) | description
+XML/GameObjectFiles.xml | EaW, FoC | Lists the files with game objects: units, structures, projectiles, particles, props, planets. A new file must be added here as <File>Name.xml</File>.
+XML/HardPointDataFiles.xml | EaW, FoC | Lists the files with <HardPoint> definitions.
+XML/SFXEventFiles.xml | EaW, FoC | Lists the files with <SFXEvent> definitions.
+XML/FactionFiles.xml | EaW, FoC | Lists the files with factions.
+XML/CampaignFiles.xml | EaW, FoC | Lists the files with campaigns of the galactic map.
+XML/TradeRouteFiles.xml | EaW, FoC | Lists the files with trade routes.
+XML/TargetingPrioritySetFiles.xml | EaW, FoC | Lists the files with targeting priorities.
+XML/CommandBarComponentFiles.xml | EaW, FoC | Lists the files with command bar components.
+XML/MousePointerFiles.xml | EaW, FoC | Lists the files with mouse pointers.
+XML/DataMinerXMLFiles.xml | EaW, FoC | List of files for a tool of the developers.
+XML/GameConstants.xml | EaW, FoC | Settings of the whole game: damage and armour types and the factors between them, colours, fonts, AI and battle constants.
+XML/HardPoints.xml | EaW, FoC | Hard points of ships and stations.
+XML/Factions.xml | EaW, FoC | Factions with their colours, names, sounds and starting units.
+XML/Expansion_Factions.xml | FoC | Factions of the expansion.
+XML/Projectiles.xml | EaW, FoC | Projectiles.
+XML/Planets.xml | EaW, FoC | Planets of the galactic map.
+XML/Squadrons.xml | EaW, FoC | Fighter squadrons; Squadron_Units names their fighters.
+XML/SpaceUnitsCapital.xml | EaW, FoC | Capital ships.
+XML/SpaceUnitsFrigates.xml | EaW, FoC | Frigates.
+XML/SpaceUnitsCorvettes.xml | EaW, FoC | Corvettes.
+XML/SpaceUnitsFighters.xml | EaW, FoC | Fighters and bombers.
+XML/StarBases.xml | EaW, FoC | Space stations.
+XML/GroundVehicles.xml | EaW, FoC | Ground vehicles.
+XML/GroundInfantry.xml | EaW, FoC | Infantry.
+XML/GroundStructures.xml | EaW, FoC | Ground structures.
+XML/UpgradeObjects.xml | EaW, FoC | Upgrades.
+XML/Particles.xml | EaW, FoC | Particle objects: they connect a name with a particle model.
+XML/SFXEvents.xml | EaW, FoC | Sound events.
+XML/SpeechEvents.xml | EaW, FoC | Speech events.
+XML/MusicEvents.xml | EaW, FoC | Music events.
+XML/Audio.xml | EaW, FoC | Settings of the sound system.
+XML/CommandBarComponents.xml | EaW, FoC | Components of the battle and galaxy interface.
+XML/GUIDialogs.xml | EaW, FoC | Look of the dialogs: textures and fonts.
+XML/TacticalCameras.xml | EaW, FoC | Cameras of the battles.
+XML/RadarMap.xml | EaW, FoC | Radar.
+XML/Movies.xml | EaW, FoC | Movies.
+XML/GraphicDetails.xml | EaW, FoC | Graphics presets.
+XML/WeatherScenarios.xml | EaW, FoC | Weather of the maps.
+XML/WeatherModifiers.xml | EaW, FoC | Effects of the weather on units.
+XML/SurfaceFX.xml | EaW, FoC | Effects of the ground types on units.
+XML/TerrainDecalFX.xml | EaW, FoC | Decals on the ground.
+XML/LightSources.xml | EaW, FoC | Light sources of explosions and muzzle flashes.
+XML/LightningEffectTypes.xml | EaW, FoC | Lightning effects.
+XML/LensFlares.xml | EaW, FoC | Lens flares.
+XML/ShadowBlobMaterials.xml | EaW, FoC | Materials of blob shadows and selection rings.
+XML/HeroClash.xml | EaW, FoC | Duels between heroes.
+XML/DifficultyAdjustments.xml | EaW, FoC | Adjustments of the difficulty levels.
+XML/TradeRoutes.xml | EaW, FoC | Trade routes between planets.
+XML/BlackMarketItems.xml | FoC | Items of the black market.
+XML/UnitAbilityTypes.xml | EaW, FoC | Icons, texts and sounds of the ability buttons.
+XML/Enum/*.xml | EaW, FoC | Lists of names such as categories and property flags. Only names from here work in CategoryMask and Property_Flags.
+XML/AI/ | EaW, FoC | The AI: players, goals, templates and equations.
+Scripts/Library/ | EaW, FoC | Lua library, loaded with require("PGBase").
+Scripts/GameObject/ | EaW, FoC | Scripts of single units, named by Lua_Script.
+Scripts/AI/ | EaW, FoC | Plans of the AI.
+Scripts/Story/ | EaW, FoC | Scripts of missions.
+Scripts/FreeStore/ | EaW, FoC | Behaviour of units no plan uses.
+Scripts/Evaluators/ | EaW, FoC | Lua helpers for the AI's equations.
+Text/MasterTextFile_<LANGUAGE>.dat | EaW, FoC | Texts of one language, addressed by text IDs.
+Art/Textures/MT_CommandBar.mtd | EaW, FoC | Index of the atlas with interface icons.
+Art/Models/*.alo | EaW, FoC | Models and particle systems.
+Art/Models/*.ala | EaW, FoC | Animations.

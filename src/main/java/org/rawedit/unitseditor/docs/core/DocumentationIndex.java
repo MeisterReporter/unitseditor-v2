@@ -1,96 +1,142 @@
 package org.rawedit.unitseditor.docs.core;
 
-import org.rawedit.logging.Logger;
-
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * In-memory index of documentation entries for one language.
+ * In-memory index of documentation entries for one language. Safe to use from several threads: the editors look up
+ * entries while the files are still being indexed or are indexed again after a change.
  */
 public final class DocumentationIndex {
 
-    private static final Logger log = Logger.getClientInstance();
-
+    private final ReadWriteLock lock = new ReentrantReadWriteLock();
     private final Map<IndexKey, List<DocumentationEntry>> index = new HashMap<>();
+    /**
+     * Keys of the entries of each file, to replace them when the file changes.
+     */
+    private final Map<File, List<IndexKey>> files = new HashMap<>();
+    private int size = 0;
 
-    private boolean initializing = false;
+    public void add(DocumentationEntry entry) {
+        addAll(List.of(entry));
+    }
+
+    public void addAll(Collection<DocumentationEntry> entries) {
+        lock.writeLock().lock();
+        try {
+            entries.forEach(this::put);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
 
     /**
-     * Add a documentation entry to the index.
-     * <p>
-     * It is important that the entry is unique. If an entry with the same key already exists, it will be overwritten.
-     *
-     * @param entry the documentation entry to add
+     * Replaces all entries that came from a file.
      */
-    public void add(DocumentationEntry entry) {
-        //
-        /*if (initializing && index.containsKey(IndexKey.of(entry))) {
-            log.error("Duplicate documentation entry for '%s' of type '%s' at '%s:%d'. Skipping new entry."
-                    .formatted(entry.name(), entry.type(), entry.sourceFile(), entry.line()));
-            return;
-        }*/
-        index.computeIfAbsent(IndexKey.of(entry), k -> new ArrayList<>()).add(entry);
-    }
-
-    public void addAll(List<DocumentationEntry> entries) {
-        for (DocumentationEntry entry : entries) {
-            add(entry);
+    public void replace(File file, Collection<DocumentationEntry> entries) {
+        lock.writeLock().lock();
+        try {
+            List<IndexKey> keys = files.remove(file);
+            if (keys != null) {
+                for (IndexKey key : keys) {
+                    List<DocumentationEntry> list = index.get(key);
+                    if (list == null) continue;
+                    int before = list.size();
+                    list.removeIf(e -> file.equals(e.sourceFile()));
+                    size -= before - list.size();
+                    if (list.isEmpty()) index.remove(key);
+                }
+            }
+            entries.forEach(this::put);
+        } finally {
+            lock.writeLock().unlock();
         }
     }
 
+    private void put(DocumentationEntry entry) {
+        IndexKey key = IndexKey.of(entry);
+        index.computeIfAbsent(key, k -> new ArrayList<>(1)).add(entry);
+        if (entry.sourceFile() != null) files.computeIfAbsent(entry.sourceFile(), k -> new ArrayList<>()).add(key);
+        size++;
+    }
+
+    /**
+     * Finds the entries of a name. Entries that are not case-sensitive are found with any case.
+     */
     public List<DocumentationEntry> find(String name, String type) {
-        if (initializing) {
-            throw new IllegalStateException(
-                    "Cannot perform lookup while index is incomplete. Mark index as complete using #endInit()."
-            );
+        if (name == null) return List.of();
+        lock.readLock().lock();
+        try {
+            List<DocumentationEntry> result = new ArrayList<>(
+                    index.getOrDefault(new IndexKey(name, type), List.of()));
+            String lower = name.toLowerCase();
+            if (!lower.equals(name)) {
+                for (DocumentationEntry entry : index.getOrDefault(new IndexKey(lower, type), List.of())) {
+                    if (!entry.caseSensitive()) result.add(entry);
+                }
+            }
+            return result;
+        } finally {
+            lock.readLock().unlock();
         }
-        return index.getOrDefault(new IndexKey(name, type), new ArrayList<>());
     }
 
     public void remove(DocumentationEntry entry) {
-        index.remove(IndexKey.of(entry));
+        lock.writeLock().lock();
+        try {
+            List<DocumentationEntry> list = index.get(IndexKey.of(entry));
+            if (list != null && list.remove(entry)) {
+                size--;
+                if (list.isEmpty()) index.remove(IndexKey.of(entry));
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
     public void clear() {
-        index.clear();
+        lock.writeLock().lock();
+        try {
+            index.clear();
+            files.clear();
+            size = 0;
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
     /**
-     * Marks the index as initializing. That means data is not yet complete and validation occurs while filling the
-     * index.
+     * Number of entries.
      */
-    public void init() {
-        clear();
-        initializing = true;
-    }
-
-    /**
-     * Marks the index as done initializing.
-     */
-    public void endInit() {
-        initializing = false;
-    }
-
     public int size() {
-        return index.size();
+        lock.readLock().lock();
+        try {
+            return size;
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     public Collection<DocumentationEntry> all() {
-        ArrayList<DocumentationEntry> allEntries = new ArrayList<>();
-        for (List<DocumentationEntry> entries : index.values()) {
-            allEntries.addAll(entries);
+        lock.readLock().lock();
+        try {
+            ArrayList<DocumentationEntry> allEntries = new ArrayList<>(size);
+            index.values().forEach(allEntries::addAll);
+            return allEntries;
+        } finally {
+            lock.readLock().unlock();
         }
-        return allEntries;
     }
 
     private record IndexKey(String name, String type) {
         public static IndexKey of(DocumentationEntry entry) {
-            return new IndexKey(entry.name(), entry.type());
+            return new IndexKey(entry.caseSensitive() ? entry.name() : entry.name().toLowerCase(), entry.type());
         }
     }
 }
-

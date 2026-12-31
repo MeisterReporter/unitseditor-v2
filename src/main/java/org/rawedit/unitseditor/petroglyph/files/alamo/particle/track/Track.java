@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.petroglyph.files.alamo.particle.track;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -65,9 +66,43 @@ public abstract class Track<T extends Number> {
     }
 
     /**
-     * Evaluates the track at a given normalized time (0 to 1). Uses the configured interpolation method.
+     * Evaluates the track at a given normalized time (0 to 1). Uses the configured interpolation method. The keyframes
+     * must be sorted by time.
      */
-    public abstract T evaluate(float normalizedTime);
+    public T evaluate(float normalizedTime) {
+        if (normalizedTime <= 0.0f) return firstKey;
+        if (normalizedTime >= 1.0f) return lastKey;
+
+        // Find the segment around the time, the first and the last key are the outer borders
+        float prevTime = 0.0f;
+        T prevValue = firstKey;
+        float nextTime = 1.0f;
+        T nextValue = lastKey;
+        for (Keyframe<T> keyframe : keyframes) {
+            if (keyframe.getTime() > normalizedTime) {
+                nextTime = keyframe.getTime();
+                nextValue = keyframe.getValue();
+                break;
+            }
+            prevTime = keyframe.getTime();
+            prevValue = keyframe.getValue();
+        }
+
+        float length = nextTime - prevTime;
+        float t = length <= 0.0f ? 0.0f : (normalizedTime - prevTime) / length;
+        return switch (interpolation) {
+            case LINEAR -> lerp(prevValue, nextValue, t);
+            case SMOOTH -> hermite(prevValue, nextValue, t);
+            case STEP -> prevValue;
+        };
+    }
+
+    /**
+     * Sorts the keyframes by time. Keyframes at the same time keep their order.
+     */
+    public void sortKeyframes() {
+        Collections.sort(keyframes);
+    }
 
     /**
      * Performs linear interpolation between two values.
