@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components.terminal;
 
+import org.rawedit.unitseditor.agent.AgentLock;
 import com.pty4j.PtyProcess;
 import com.pty4j.PtyProcessBuilder;
 import com.techsenger.jeditermfx.ui.DefaultHyperlinkFilter;
@@ -221,7 +222,7 @@ public class TerminalConsole extends VBox {
         widget.addHyperlinkFilter(new DefaultHyperlinkFilter());
         widget.start();
 
-        tab.setContent(widget.getPane());
+        tab.setContent(AgentLock.lock(widget.getPane()));
 
         RunningTerminal running = new RunningTerminal(tab, widget, connector);
         runningTerminals.add(running);

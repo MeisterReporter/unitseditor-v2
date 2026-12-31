@@ -567,6 +567,18 @@
     -fx-text-fill: -color-warning;
 }
 
+.form-problem.error {
+    -fx-text-fill: -color-error-light;
+}
+
+.form-row .label.warning {
+    -fx-text-fill: -color-warning;
+}
+
+.form-row .label.error {
+    -fx-text-fill: -color-error-light;
+}
+
 .form-help {
     -fx-background-color: -color-panel-gray;
     -fx-border-color: -color-border-standard transparent transparent transparent;

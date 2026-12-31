@@ -61,6 +61,12 @@ UNITS = re.compile(
     r'credits|percent)\b', re.I)
 
 
+# What is left of references to chapters of the notes: " (observations of the original, C.2)"
+# How sure a fact is stays, where it is from goes
+LIKELY = re.compile(r'(\((?:[^()]*— )?)likely; observations of the original[^()]*\)')
+SOURCE_HINT = re.compile(r' \((?:(?:observed|[A-Z0-9.]+)[,;] )?observations of the original[^()]*\)|(?<= )()\(5\.0; observations[^()]*\)')
+
+
 def read(name):
     with open(os.path.join(DATA, name), encoding='utf-8') as f:
         return f.read()
@@ -474,17 +480,60 @@ class Tags:
                     enum['values'].append(self.value(name, 'Forces of Corruption only.' if edition == 'FoC' else ''))
             self.enums[ident] = enum
 
+    def load_references(self):
+        """What the values of a tag name, see mine_references.py."""
+        for name, uses in json.loads(read('references.json')).items():
+            for context, names in uses.items():
+                entry = self.find(name, context)
+                if entry:
+                    entry.setdefault('refs', OrderedDict())[context] = names
+
+    def load_corrections(self):
+        """Texts that replace those of the reference where entries contradicted each other."""
+        for line in rows('corrections.txt'):
+            name, context, text = columns(line, 3)
+            entry = self.find(name, None if context == '*' else context)
+            if not entry:
+                self.warnings.append(f'corrections.txt: {name} is not used in {context}')
+            elif text.startswith('note:'):
+                entry['note'] = text[5:].strip()
+                if not entry['note']:
+                    del entry['note']
+            elif text.startswith('flag:'):
+                key, _, value = text[5:].strip().partition('=')
+                if value in ('', 'false', '-'):
+                    entry.pop(key, None)
+                else:
+                    entry[key] = True if value == 'true' else value
+            else:
+                entry['text'] = text
+        for entry in self.entries:
+            for key in ('text', 'note'):
+                if key in entry:
+                    entry[key] = SOURCE_HINT.sub(lambda m: m.group(1) or '', LIKELY.sub(r'\1likely)', entry[key]))
+
     def relate(self):
         names = {e['name'].lower(): e['name'] for e in self.entries}
         for e in self.entries:
             related = []
-            for m in re.findall(r'`<?([A-Z][A-Za-z0-9]*(?:_\w+)+)>?`|<([A-Z]\w+)>|\b([A-Z][a-z]+(?:_[A-Za-z0-9]+)+)\b',
+            for m in re.findall(r'`<?([A-Z]\w+)>?`|<([A-Z]\w+)>|\b([A-Z][a-z]+(?:_[A-Za-z0-9]+)+)\b',
                                 e['text'] + ' ' + e.get('note', '')):
-                name = names.get(next(p for p in m if p).lower())
-                if name and name != e['name'] and name not in related:
+                found = next(p for p in m if p)
+                name = names.get(found.lower())
+                # A single word such as `Mass` only counts in the spelling of the tag
+                if name and name != e['name'] and name not in related and ('_' in found or found == name):
                     related.append(name)
             if related:
                 e['related'] = related[:8]
+        # Who follows a link finds the way back, except from tags that half the reference mentions
+        mentions = defaultdict(list)
+        for e in self.entries:
+            for name in e.get('related', ()):
+                mentions[name].append(e['name'])
+        for e in self.entries:
+            back = [n for n in mentions[e['name']] if n not in e.get('related', ()) and n != e['name']]
+            if back and len(mentions[e['name']]) <= 8:
+                e['related'] = (e.get('related', []) + back)[:8]
 
 
 # --- Lua --------------------------------------------------------------------------------------------------------
@@ -707,6 +756,8 @@ def main():
     tags = Tags(folder)
     tags.check_own_tags(folder)
     tags.load_enums()
+    tags.load_references()
+    tags.load_corrections()
     tags.relate()
     for e in tags.entries:
         if e.get('engine'):

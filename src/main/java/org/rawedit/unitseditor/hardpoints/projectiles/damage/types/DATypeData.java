@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.hardpoints.projectiles.damage.types;
 
+import java.util.List;
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.global.Tags;
 import org.w3c.dom.Document;
@@ -70,6 +71,11 @@ public class DATypeData {
         }
         log.debug("No Modifier with damage " + damage + " and armor " + armor + " found");
         return new DTAMod("Damage,Armor,1");
+    }
+
+    /** The factors of the open project. */
+    public static List<DTAMod> getAllMods() {
+        return List.copyOf(mods);
     }
 
     public ArrayList<DTAMod> getMods() {

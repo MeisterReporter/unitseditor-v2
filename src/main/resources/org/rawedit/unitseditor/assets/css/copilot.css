@@ -188,3 +188,28 @@
     -fx-border-color: transparent transparent -color-border-standard transparent;
     -fx-padding: 4px 8px 4px 0;
 }
+
+.md-text.md-link {
+    -fx-fill: #6ea8fe;
+    -fx-cursor: hand;
+}
+
+.md-text.md-link:hover {
+    -fx-underline: true;
+}
+
+.handbook-path {
+    -fx-padding: 2px 0 0 0;
+    -fx-alignment: center-left;
+}
+
+.handbook-path .hyperlink {
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.handbook-button {
+    -fx-padding: 2px 7px;
+    -fx-font-size: 14px;
+}

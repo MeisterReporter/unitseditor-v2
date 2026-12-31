@@ -17,10 +17,15 @@ public final class ToolBox {
     private static final Logger log = Logger.getClientInstance();
 
     /**
-     * @param ok   whether the tool did what it was asked
-     * @param text the result or the error for the model
+     * @param ok      whether the tool did what it was asked
+     * @param text    the result or the error for the model
+     * @param picture a PNG that belongs to the result, or {@code null}
      */
-    public record Result(boolean ok, String text) {
+    public record Result(boolean ok, String text, byte[] picture) {
+
+        public Result(boolean ok, String text) {
+            this(ok, text, null);
+        }
     }
 
     /** A call that is done, for the display. */
@@ -60,7 +65,8 @@ public final class ToolBox {
         }
         Result result;
         try {
-            result = new Result(true, tool.run(arguments));
+            AgentTool.Output output = tool.call(arguments);
+            result = new Result(true, output.text(), output.picture());
         } catch (ToolException e) {
             result = new Result(false, e.getMessage());
         } catch (Exception e) {

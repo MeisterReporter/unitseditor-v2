@@ -36,6 +36,8 @@ public final class DocsService {
     private final Map<String, DocEntry> luaGlobals = new HashMap<>();
     private final Map<String, Map<String, DocEntry>> luaMethods = new HashMap<>();
     private final List<DocEntry> entries = new ArrayList<>();
+    /** Enum values, files and components by name. */
+    private final Map<String, DocEntry> others = new HashMap<>();
     private final DocsSearch search;
 
     private DocsService(DocsLoader.Data data) {
@@ -62,6 +64,9 @@ public final class DocsService {
         for (EnumDefinition definition : data.enums()) {
             enums.put(definition.id(), definition);
             definition.values().forEach(value -> entries.add(valueEntry(definition, value)));
+        }
+        for (DocEntry entry : entries) {
+            if (entry.kind() != DocKind.TAG && !entry.kind().isLua()) others.putIfAbsent(lower(entry.name()), entry);
         }
         search = new DocsSearch(entries);
     }
@@ -322,6 +327,21 @@ public final class DocsService {
         return found.isPresent() ? found : lookupLua(wanted);
     }
 
+    /**
+     * Finds an entry by its exact name, without guessing: a tag, function, method with its class, file or enum value.
+     */
+    public Optional<DocEntry> exact(String name, String context) {
+        Optional<DocEntry> found = lookup(name, context);
+        if (found.isEmpty()) found = Optional.ofNullable(luaGlobals.get(name));
+        int split = Math.max(name.lastIndexOf('/'), Math.max(name.lastIndexOf('.'), name.lastIndexOf(':')));
+        if (found.isEmpty() && split > 0) {
+            String owner = name.substring(0, split), member = name.substring(split + 1);
+            found = name.charAt(split) == '/' ? find(member, owner) : lookupMethod(owner, member);
+        }
+        if (found.isEmpty()) found = methodsNamed(name).stream().findFirst();
+        return found.isPresent() ? found : Optional.ofNullable(others.get(lower(name)));
+    }
+
     // ---------
     // Output --
     // ---------
@@ -335,6 +355,13 @@ public final class DocsService {
 
     public String toCompactText(DocEntry entry, String context) {
         return DocsRenderer.compact(this, entry, context);
+    }
+
+    /**
+     * The whole entry as Markdown with links to other entries, see {@link DocLinks}.
+     */
+    public String toLinkedMarkdown(DocEntry entry, String context) {
+        return DocLinks.addTo(toMarkdown(entry, context), this, entry, context);
     }
 
     /**

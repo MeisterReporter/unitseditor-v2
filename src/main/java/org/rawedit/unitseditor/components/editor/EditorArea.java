@@ -31,6 +31,8 @@ public class EditorArea extends TabPane {
     }
 
     private void handleKeyPressed(KeyEvent keyEvent) {
+        // AltGr is Ctrl and Alt on Windows
+        if (keyEvent.isAltDown()) return;
         // Note: Keys not handled by child editors can be handled here, if something does not work its probably
         //       because the child editor is consuming the event.
 
@@ -195,6 +197,18 @@ public class EditorArea extends TabPane {
             editor.save();
             tab.updateUnsaved(editor.hasUnsavedChanges());
         }
+    }
+
+    /** Lets all open editors look for problems again. */
+    public void recheck() {
+        for (EditorTab tab : List.copyOf(openTabs.values())) if (tab.getEditor() != null) tab.getEditor().recheck();
+    }
+
+    /** Closes a tab without asking. */
+    public void close(EditorTab tab) {
+        openTabs.values().remove(tab);
+        getTabs().remove(tab);
+        if (tab.getEditor() != null) tab.getEditor().dispose();
     }
 
     public void closeAll() {

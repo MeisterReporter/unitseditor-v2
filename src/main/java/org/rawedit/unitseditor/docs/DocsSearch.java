@@ -161,7 +161,9 @@ final class DocsSearch {
         }
         for (int i = 0; i < scores.length; i++) {
             // Of two equally good descriptions the tag that the game uses often is the more likely one
-            if (found[i] > 0) scores[i] = Math.max(scores[i], found[i] / total * (400 + 15 * items.get(i).popularity()));
+            if (found[i] > 0) scores[i] = Math.max(scores[i], found[i] / total * (400 + 15 * items.get(i).popularity())
+                    // and the shorter name the more general one
+                    * (1 - 0.03 * Math.min(8, items.get(i).nameWords().size())));
         }
     }
 

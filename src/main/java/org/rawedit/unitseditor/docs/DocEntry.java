@@ -34,6 +34,7 @@ public final class DocEntry {
     String min;
     String max;
     Map<String, String> enums = Map.of();
+    Map<String, String> references = Map.of();
     String engine = "";
     String original = "";
     Certainty certainty = Certainty.UNKNOWN;
@@ -174,6 +175,14 @@ public final class DocEntry {
         String id = context == null ? null : enums.get(context);
         return id != null || enums.size() != 1 || context != null && contexts.containsKey(context)
                 ? id : enums.values().iterator().next();
+    }
+
+    /**
+     * What the value names in a context, such as {@code object} or {@code faction:even music:odd} for a list of pairs,
+     * or null. See {@link org.rawedit.unitseditor.references.Reference}.
+     */
+    public String references(String context) {
+        return context == null ? null : references.get(context);
     }
 
     /**

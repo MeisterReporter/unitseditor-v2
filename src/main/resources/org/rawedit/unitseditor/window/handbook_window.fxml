@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<VBox fx:id="root" prefHeight="760.0" prefWidth="1000.0" styleClass="islands-window" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.rawedit.unitseditor.window.HandbookWindow" />

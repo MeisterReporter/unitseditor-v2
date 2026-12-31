@@ -48,7 +48,8 @@ public class EaWLuaParser {
         parser.addErrorListener(ThrowingErrorListener.INSTANCE);
 
         // Step 2: Parse to AST
-        ParseTree tree = parser.chunk(); // 'chunk' is root rule in LUA grammar
+        // A chunk alone would end silently at what it cannot read
+        ParseTree tree = parser.start_();
 
         // Step 3: Walk the tree with custom listener
         ParseTreeWalker walker = new ParseTreeWalker();
@@ -190,7 +191,6 @@ public class EaWLuaParser {
 
         @Override
         public void enterStat(LuaParser.StatContext ctx) {
-            String statText = ctx.getText();
             // Check for assignment: varName = expression
             if (ctx.varlist() != null && ctx.explist() != null) {
                 String varName = ctx.varlist().getText();
@@ -201,15 +201,9 @@ public class EaWLuaParser {
             }
 
             // Check for for-in loop: for namelist in explist do block end
-            if (statText.startsWith("for") && statText.contains("in") && statText.contains("do")) {
-                // Extract variables between "for" and "in"
-                int forIdx = statText.indexOf("for");
-                int inIdx = statText.indexOf("in");
-                String namelistText = statText.substring(forIdx + 3, inIdx).trim();
-
-                // Extract expression between "in" and "do"
-                int doIdx = statText.indexOf("do");
-                String explistText = statText.substring(inIdx + 2, doIdx).trim();
+            if (ctx.FOR() != null && ctx.IN() != null && ctx.namelist() != null && ctx.explist() != null) {
+                String namelistText = ctx.namelist().getText();
+                String explistText = ctx.explist().getText();
 
                 // Infer element type
                 String elementType = engine.inferIterableElementType(explistText);

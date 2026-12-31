@@ -3,6 +3,9 @@ package org.rawedit.unitseditor.docs;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
+import org.rawedit.unitseditor.references.RefKind;
+import org.rawedit.unitseditor.references.ReferenceSource;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -14,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -33,6 +37,8 @@ public final class TagValidator {
     }
 
     public enum Severity {
+        /** The game cannot read the value as it is written. */
+        ERROR,
         WARNING, INFO
     }
 
@@ -45,8 +51,13 @@ public final class TagValidator {
          * The tag is known, but in other places only.
          */
         OTHER_CONTEXT,
+        /** The content is not written in the way the tag needs, such as a word instead of a number. */
         WRONG_TYPE,
         UNKNOWN_VALUE,
+        /** A tag is not closed, or closed without being open. */
+        NOT_CLOSED, NOT_OPEN,
+        /** The value names an object, text or file that exists neither in the mod nor in the game. */
+        MISSING_REFERENCE,
         /**
          * Tag or value of EAW Advanced in a mod for the original game.
          */
@@ -65,9 +76,20 @@ public final class TagValidator {
      * @param context    id of the {@link TagContext}, or null
      * @param offset     position in the text, -1 when an {@link Element} was checked
      * @param length     number of characters the problem covers
+     * @param reference  what is missing, only for {@link Problem#MISSING_REFERENCE}
      */
     public record Finding(Severity severity, Problem problem, String tag, String value, String suggestion,
-                          String context, int offset, int length) {
+                          String context, int offset, int length, RefKind reference) {
+
+        Finding(Severity severity, Problem problem, String tag, String value, String suggestion, String context,
+                int offset, int length) {
+            this(severity, problem, tag, value, suggestion, context, offset, length, null);
+        }
+
+        /** The same finding in a text that begins earlier. */
+        public Finding movedBy(int characters) {
+            return new Finding(severity, problem, tag, value, suggestion, context, offset + characters, length, reference);
+        }
 
         /**
          * Message in the language of the interface.
@@ -85,6 +107,15 @@ public final class TagValidator {
                 case UNKNOWN_VALUE -> suggestion == null
                         ? bundle.getString("problem.unknown_value").formatted(tag, value)
                         : bundle.getString("problem.unknown_value.suggestion").formatted(tag, value, suggestion);
+                case MISSING_REFERENCE -> {
+                    String kind = bundle.getString("reference." + reference.id());
+                    yield suggestion == null
+                            ? bundle.getString("problem.missing_reference").formatted(tag, value, kind)
+                            : bundle.getString("problem.missing_reference.suggestion")
+                            .formatted(tag, value, kind, suggestion);
+                }
+                case NOT_CLOSED -> bundle.getString("problem.not_closed").formatted(tag);
+                case NOT_OPEN -> bundle.getString("problem.not_open").formatted(tag);
                 case EAW_ADVANCED_ONLY -> bundle.getString("problem.eaw_advanced_only")
                         .formatted(value == null ? tag : value);
                 case IGNORED -> bundle.getString("problem.ignored").formatted(value == null ? tag : value);
@@ -105,6 +136,8 @@ public final class TagValidator {
     private final Target target;
     private final Map<String, Set<String>> projectValues = new HashMap<>();
     private boolean reportIgnored = false;
+    private boolean checkSyntax = true;
+    private Supplier<ReferenceSource> references = () -> null;
 
     public TagValidator(DocsService docs, Target target) {
         this.docs = docs;
@@ -135,6 +168,24 @@ public final class TagValidator {
         return this;
     }
 
+    /**
+     * Whether values are compared with the syntax their tag needs.
+     */
+    public TagValidator checkSyntax(boolean check) {
+        checkSyntax = check;
+        return this;
+    }
+
+    /**
+     * Also reports names that do not exist.
+     *
+     * @param source gives null as long as the names are not known
+     */
+    public TagValidator withReferences(Supplier<ReferenceSource> source) {
+        references = source;
+        return this;
+    }
+
     // --------
     // Input --
     // --------
@@ -146,8 +197,33 @@ public final class TagValidator {
         List<Finding> findings = new ArrayList<>();
         XmlScanner.scan(xml, e -> check(e.path(), e.name(), e.hasChildren() ? null : e.value(), e.start() + 1,
                 e.valueStart(), findings));
+        if (checkSyntax) {
+            for (XmlStructure.Mistake mistake : XmlStructure.check(xml)) {
+                findings.add(new Finding(Severity.ERROR, mistake.closing() ? Problem.NOT_OPEN : Problem.NOT_CLOSED,
+                        mistake.tag(), null, null, null, mistake.offset(), mistake.tag().length()));
+            }
+        }
+        ReferenceSource source = references.get();
+        if (source != null) findings.addAll(ReferenceChecker.check(xml, docs, source));
         findings.sort(Comparator.comparingInt(Finding::offset));
         return findings;
+    }
+
+    /**
+     * Checks the names of game data in a script.
+     */
+    public List<Finding> validateLua(String lua) {
+        ReferenceSource source = references.get();
+        if (source == null) return List.of();
+        return ReferenceChecker.checkLua(lua, source, name -> isInList("GameObjectCategory", name)
+                || isInList("GameObjectProperty", name));
+    }
+
+    private boolean isInList(String enumId, String name) {
+        Set<String> project = projectValues.get(enumId);
+        EnumDefinition definition = docs.enumDefinition(enumId);
+        return project != null && project.contains(name.toLowerCase(Locale.ROOT))
+                || definition != null && definition.find(name) != null;
     }
 
     /**
@@ -243,7 +319,7 @@ public final class TagValidator {
             default -> null;
         };
         if (expected != null) {
-            findings.add(new Finding(Severity.WARNING, Problem.WRONG_TYPE, name, shorten(value), expected,
+            if (checkSyntax) findings.add(new Finding(Severity.ERROR, Problem.WRONG_TYPE, name, shorten(value), expected,
                     context.id(), offset, value.length()));
             return;
         }
@@ -298,7 +374,7 @@ public final class TagValidator {
     /**
      * The most similar name, or null when none is similar enough.
      */
-    private static String nearest(String name, Collection<String> candidates) {
+    static String nearest(String name, Collection<String> candidates) {
         String key = DocsSearch.key(name);
         int limit = Math.min(4, 1 + key.length() / 5);
         String best = null;
@@ -323,7 +399,7 @@ public final class TagValidator {
         return best;
     }
 
-    private static String shorten(String value) {
+    static String shorten(String value) {
         return value.length() <= 60 ? value : value.substring(0, 57) + "...";
     }
 }

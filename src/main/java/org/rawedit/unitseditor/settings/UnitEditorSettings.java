@@ -21,6 +21,19 @@ public class UnitEditorSettings extends Settings {
         super(Instance.project.path() + "/.ue/uniteditor.json");
     }
 
+    /** Settings for one calculation that are never stored. */
+    public static UnitEditorSettings forCalculation(double seconds, String armor, String shield) {
+        UnitEditorSettings settings = new UnitEditorSettings() {
+            @Override
+            public void save() {
+            }
+        };
+        settings.set(KEY_CALC_SHOOT_TIME, seconds);
+        settings.set(KEY_CALC_ARMOR, armor);
+        settings.set(KEY_CALC_SHIELD, shield);
+        return settings;
+    }
+
     @Override
     protected void toDefaults() {
         properties.put(KEY_CALC_SHOOT_TIME, 1);

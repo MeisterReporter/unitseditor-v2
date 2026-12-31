@@ -26,6 +26,10 @@ import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.components.editor.GameFiles;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.data.DefinitionLocation;
+import org.rawedit.unitseditor.components.editor.CodeProblems;
+import org.rawedit.unitseditor.components.editor.FindingStyles;
+import org.rawedit.unitseditor.docs.ProjectValidator;
+import org.rawedit.unitseditor.docs.TagValidator;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.DocumentationEntry;
 import org.rawedit.unitseditor.docs.ui.CompletionPopup;
@@ -120,6 +124,7 @@ public class LuaEditor extends AnchorPane implements Editor {
     private int[][] lastCaretRanges = null;
     private double mouseX;
     private double mouseY;
+    private final CodeProblems problems;
 
     private List<ParsingException> currentErrors = new ArrayList<>();
     private volatile int[][] errorRanges = new int[0][];
@@ -142,6 +147,7 @@ public class LuaEditor extends AnchorPane implements Editor {
         AnchorPane.setBottomAnchor(codeArea, 0.0);
         this.getChildren().add(codeArea);
         document = new CodeDocument(codeArea);
+        problems = new CodeProblems(codeArea, bundle);
         codeArea.plainTextChanges().subscribe(change -> scheduleParsingTask());
         codeArea.caretPositionProperty().addListener((obs, oldValue, newValue) -> applyCaretHighlight(newValue));
         if (ASYNC) {
@@ -472,12 +478,33 @@ public class LuaEditor extends AnchorPane implements Editor {
         documentationDelay.playFromStart();
     }
 
+    @Override
+    public void recheck() {
+        String text = codeArea.getText();
+        Task<StyleSpans<Collection<String>>> task = computeHighlightingAsync();
+        task.setOnSucceeded(e -> {
+            if (text.equals(codeArea.getText())) applyHighlighting(task.getValue());
+        });
+    }
+
     private Task<StyleSpans<Collection<String>>> computeHighlightingAsync() {
         String text = codeArea.getText();
         Task<StyleSpans<Collection<String>>> task = new Task<>() {
             @Override
             protected StyleSpans<Collection<String>> call() {
-                return new Styler(text, errorRanges).style();
+                StyleSpans<Collection<String>> highlighting = new Styler(text, errorRanges).style();
+                List<TagValidator.Finding> findings;
+                try {
+                    findings = ProjectValidator.validateLua(text);
+                } catch (RuntimeException e) {
+                    log.error(e);
+                    findings = List.of();
+                }
+                List<TagValidator.Finding> shown = findings;
+                Platform.runLater(() -> {
+                    if (text.equals(codeArea.getText())) problems.show(shown);
+                });
+                return FindingStyles.underline(highlighting, findings);
             }
         };
         executor.execute(task);
@@ -880,11 +907,17 @@ public class LuaEditor extends AnchorPane implements Editor {
     }
 
     @Override
+    public Node[] bottomBarItems() {
+        return new Node[]{problems.node()};
+    }
+
+    @Override
     public void dispose() {
         cancelDocumentationTask();
         closeDocumentation();
         this.completion.hide();
         document.dispose();
+        problems.dispose();
         this.executor.shutdown();
         if (highlightingSubscription != null) highlightingSubscription.unsubscribe();
     }

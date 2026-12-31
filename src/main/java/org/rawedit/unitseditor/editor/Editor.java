@@ -100,6 +100,12 @@ public interface Editor {
     boolean hasUnsavedChanges();
 
     /**
+     * Looks for problems again although the text is the same, because other files or the settings have changed.
+     */
+    default void recheck() {
+    }
+
+    /**
      * Returns the currently opened file
      */
     File getCurrentFile();

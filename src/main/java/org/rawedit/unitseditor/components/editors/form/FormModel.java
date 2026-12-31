@@ -1,6 +1,7 @@
 package org.rawedit.unitseditor.components.editors.form;
 
 import org.rawedit.unitseditor.agent.XmlOutline.Element;
+import org.rawedit.unitseditor.docs.TagTopics;
 import org.rawedit.unitseditor.docs.DocEntry;
 import org.rawedit.unitseditor.docs.DocsService;
 import org.rawedit.unitseditor.docs.EnumDefinition;
@@ -25,14 +26,15 @@ import java.util.Set;
  * What the form shows for one object, or for several of the same kind at once: their tags in sections. The model is
  * read from the text and never changed. An edit is a change of the text, after which the model is read again.
  *
- * @param objects  names of the shown objects
- * @param type     their tag
- * @param context  id of the documentation context of their tags, or null
- * @param base     the object they are a variant of, or null
- * @param sections the tags by section, without empty sections
+ * @param objects   names of the shown objects
+ * @param type      their tag
+ * @param context   id of the documentation context of their tags, or null
+ * @param base      the object they are a variant of, or null
+ * @param sections  the tags by section, without empty sections
+ * @param inherited all inherited values, also those the form does not show
  */
 public record FormModel(List<String> objects, String type, String context, String base,
-                        Map<String, List<Field>> sections) {
+                        Map<String, List<Field>> sections, Map<String, Inheritance.Value> inherited) {
 
     /**
      * What a model is made from.
@@ -63,9 +65,9 @@ public record FormModel(List<String> objects, String type, String context, Strin
         List<Field> fields = new Reader(docs, input).read(Place.OBJECT, input.objects, path, optional);
 
         Map<String, List<Field>> sections = new LinkedHashMap<>();
-        for (String section : FormSections.ORDER) {
+        for (String section : TagTopics.ORDER) {
             List<Field> own = new ArrayList<>(fields.stream()
-                    .filter(f -> FormSections.of(f.tag(), f.doc()).equals(section)).toList());
+                    .filter(f -> TagTopics.of(f.tag(), f.doc()).equals(section)).toList());
             // The sort is stable, so tags with the same name stay together and all others in the order of the file
             Map<String, Integer> position = new HashMap<>();
             for (Field field : own) position.putIfAbsent(field.tag().toLowerCase(Locale.ROOT), position.size());
@@ -74,7 +76,7 @@ public record FormModel(List<String> objects, String type, String context, Strin
             if (!own.isEmpty()) sections.put(section, own);
         }
         return new FormModel(input.objects.stream().map(Element::name).toList(), first.tag(), id,
-                Inheritance.baseOf(input.text, first), sections);
+                Inheritance.baseOf(input.text, first), sections, input.inherited);
     }
 
     /** Reads the tags of a block or object with everything that is known about them. */

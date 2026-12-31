@@ -31,7 +31,8 @@ class McpServerTest {
                 .required("text", Type.STRING, "What to say").does(a -> {
                     if (a.text("text").equals("bad")) throw new ToolException("Say something nice.");
                     return a.text("text");
-                })));
+                }), new AgentTool("look", Effect.READ, "Shows a picture")
+                .shows(a -> new AgentTool.Output("A picture", new byte[]{1, 2, 3}))));
         server = new McpServer(() -> box, new McpAccess(0, "secret"), "2.0");
         server.start();
     }
@@ -80,5 +81,14 @@ class McpServerTest {
         assertEquals(401, post("{}", "wrong", null).statusCode());
         assertEquals(403, post("{}", "secret", "https://example.com").statusCode());
         assertEquals(403, post("{}", "secret", "https://localhost.example.com").statusCode());
+    }
+
+    @Test
+    void sendsPictures() throws Exception {
+        var content = ask("tools/call", "{\"name\":\"look\"}").getJSONObject("result").getJSONArray("content");
+        assertEquals("A picture", content.getJSONObject(0).getString("text"));
+        assertEquals("image", content.getJSONObject(1).getString("type"));
+        assertEquals("image/png", content.getJSONObject(1).getString("mimeType"));
+        assertEquals("AQID", content.getJSONObject(1).getString("data"));
     }
 }

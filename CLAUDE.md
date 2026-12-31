@@ -26,7 +26,7 @@ jlink and jpackage are taken from the JDK of the toolchain, because the Java tha
 sh gradlew test --tests "org.rawedit.SomeTest.someMethod"    # a single test
 ```
 
-Tests that need game data skip themselves unless these are set: `EAW_GAME_DATA` (folder with `Base/Data` and `FoC/Data`), `UE_TEST_DATA` and `EAW_TEST_DATA` (`:`-separated `Data` folders). The complete run with all of them takes about three minutes. Never write into those folders.
+Tests that need game data skip themselves unless these are set: `EAW_GAME_DATA` (folder with `Base/Data` and `FoC/Data`), `UE_TEST_DATA` and `EAW_TEST_DATA` (`:`-separated `Data` folders), `EAW_INSTALLATION` (installed game with `GameData` and `EAWX`). The complete run with all of them takes about three minutes. Never write into those folders.
 
 - `tools/ui-probe.sh --open <mod>` starts the app on an invisible display (gamescope) with its own user folder in `build/uitest/home`; `UiProbe` then takes clicks, keys and screenshots over HTTP. Use it to look at every change of the interface.
 - `tools/assistant-eval.sh <mod> <ollama model> [task]` measures the Copilot. Run it before and after changing prompt or tools.
@@ -69,6 +69,7 @@ XML files have two views, "Form" and "XML", of one text: the `CodeArea` of `XMLE
 - `FormModel` builds the fields from the text and the documentation (`DocsService`), so a new tag appears in the form as soon as it is documented. There is one `FieldControl` per kind of value.
 - Every change is a small text edit from `unit/XmlEdits`, written with `ObjectForm.write`. Undo, unsaved state, agents and the XML view work with it for free. Never write an object back as a whole.
 - Hardpoints are in other files. `HardpointStore` holds copies of those of the shown unit in a text of its own and writes the changed ones back on saving, through the open tab if there is one.
+- `UnitSummary` computes the damage for the form and for the tool `unit_stats`. A unit can also fire by itself (`Projectile_Types` plus the behaviour `WEAPON`, "In Unit" in the list of hardpoints), as fighters and infantry do.
 - `XmlOutline` is the parser for all of this. It keeps offsets and accepts broken XML.
 - `IdentifierIndex` must know an object before its name can be suggested or followed.
 
@@ -84,11 +85,19 @@ XML files have two views, "Form" and "XML", of one text: the `CodeArea` of `XMLE
 
 `DocsService` answers everything about XML tags and Lua functions from `resources/…/docs/*.json`, which `tools/docs` generates; do not edit them by hand. Tags are looked up by context (`contextOf(path)`), because the same name means different things in different objects. `TagValidator` and `ProjectValidator` produce the findings shown in the editors. `concepts.md` and `examples.md` are guides for the assistants. Publicly visible texts say "observed in the original game" and never how a fact was found.
 
+`Handbook` arranges all entries and guides as pages for browsing; `HandbookView` shows it in the sidebar and in `HandbookWindow`, and `Instance.openHandbook(id)` opens a page. Links in texts use the `ue:` addresses of `DocLinks`.
+
+### References and problems (`references`, `problems`)
+
+- `DocEntry.references` says which kind of name (`RefKind`: text, object, model, sound…) a tag holds, per context. The data come from `tools/docs/mine_references.py`. `References.current()` resolves names in the open project; tooltips, underlining, completion, the form and `ReferenceChecker` all go through it. A name counts as missing only if its kind is known for certain: the original data must give no findings (`ReferenceGameDataTest`).
+- `ProblemService` checks the whole mod with `ModChecker` in the background, `ProblemsPanel` shows the result. `UnusedFiles` decides what nothing uses; it never reports files that replace one of the game or that `docs/files.json` or `docs/loaded-by-game.txt` lists, because the game loads those by itself. `UsedNames` collects the names from all texts and binary files, including parts of names put together in Lua. When in doubt a file counts as used, and without all data of the game nothing is reported. What is checked is set per mod in `ProjectSettings` (`KEY_CHECK_*`).
+
 ### Assistants (`agent`, `org.rawedit.ai`)
 
 The Copilot and external agents share the tools in `agent/ProjectTools`. A tool is an `AgentTool` with an `Effect`: `READ`, `EDIT` (unsaved change in an editor, undoable) or `COMMIT` (writes or starts something, needs the user's consent in the Copilot). All changes go through `Workspace`, whose real implementation `EditorWorkspace` edits the `CodeArea` of the open tab. Results and errors are short English sentences that say what to do next, because small models depend on it.
 
 - `ai/agent/Assistant` is the loop, tuned for local models up to 12B: a constant system prompt, corrections when a model claims or announces something without calling a tool, repeated calls answered from memory. `ai/llm` has the backends; `TextCalls` recovers tool calls written as text.
+- External agents get more than the Copilot: `EditorTools` (tabs, handbook) and `UiTools` (`screenshot`, `list_ui`, `click`, `set_value`…), which reach everything the user can. Mark controls that hold secrets, start programs or answer a permission question with `AgentLock.lock(node)`; they are then neither shown nor usable. Give icon buttons a tooltip, it is their name for agents.
 - `agent/mcp/McpServer` offers the tools over MCP (Streamable HTTP, only on 127.0.0.1, with a token from `~/.ue/mcp.json`), `McpBridge` over stdin/stdout.
 
 ### Starting the game (`launcher`)

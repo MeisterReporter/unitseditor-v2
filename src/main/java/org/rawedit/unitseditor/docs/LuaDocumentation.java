@@ -2,6 +2,13 @@ package org.rawedit.unitseditor.docs;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
+import org.rawedit.unitseditor.references.LuaReferences;
+import org.rawedit.unitseditor.references.RefKind;
+import org.rawedit.unitseditor.references.Reference;
+import org.rawedit.unitseditor.references.ReferenceDocs;
+import org.rawedit.unitseditor.references.ReferenceLookup;
+import org.rawedit.unitseditor.references.ReferenceSource;
+import org.rawedit.unitseditor.references.References;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.Completion;
@@ -19,6 +26,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,6 +45,16 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
     private static final Pattern FUNCTION_DEFINITION = Pattern.compile(
             "(?:local\\s+)?function\\s+([\\w.:]+)\\s*\\(|(?:local\\s+)?([\\w.]+)\\s*=\\s*function\\b");
     private static final Pattern VARIABLE_DEFINITION = Pattern.compile("(?:local\\s+)?([\\w.]+)\\s*=(?!=)");
+
+    private final Supplier<ReferenceSource> names;
+
+    public LuaDocumentation() {
+        this(References::current);
+    }
+
+    LuaDocumentation(Supplier<ReferenceSource> names) {
+        this.names = names;
+    }
 
     @Override
     public void indexProjectFiles() {
@@ -206,8 +225,9 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
 
     @Override
     public List<DocumentationEntry> describe(String text, int pos, File file) {
+        if (isCommentOrString(text, pos)) return reference(text, pos);
         int[] word = wordAt(text, pos);
-        if (word == null || isCommentOrString(text, pos)) return List.of();
+        if (word == null) return List.of();
         String name = text.substring(word[0], word[1]);
         if (LuaTypes.isKeyword(name)) return List.of();
         DocsService docs = DocsService.getInstance();
@@ -239,8 +259,38 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
     }
 
     private static DocumentationEntry builtIn(DocEntry entry) {
-        return new DocumentationEntry(entry.qualifiedName(), KEY_FUNCTION,
-                DocsService.getInstance().toMarkdown(entry, null), null, -1);
+        return new DocumentationEntry(entry.qualifiedName(), KEY_FUNCTION, DocLinks.page(entry, null), null, -1);
+    }
+
+    /**
+     * What a string names: an object, text, sound or script.
+     */
+    private List<DocumentationEntry> reference(String text, int pos) {
+        ReferenceSource source = names.get();
+        if (source == null) return List.of();
+        LuaReferences.Use use = LuaReferences.at(text, pos);
+        String name = use != null ? use.reference().name() : stringAt(text, pos);
+        if (name == null || !Reference.isName(name)) return List.of();
+        RefKind kind = use == null ? null : use.reference().kind();
+        if (kind == null || !source.exists(kind, name)) {
+            RefKind other = ReferenceLookup.guess(source, name);
+            if (other != null) kind = other;
+        }
+        if (kind == null) return List.of();
+        ReferenceDocs docs = new ReferenceDocs(source);
+        String description = docs.describe(kind, name);
+        if (description == null && !use.mixed() && source.canCheck(kind)) description = docs.missing(kind);
+        return description == null ? List.of() : List.of(new DocumentationEntry(name, KEY_VARIABLE, description, null, -1));
+    }
+
+    /** The content of the string around a position, or null in a comment. */
+    private static String stringAt(String text, int pos) {
+        int start = pos, end = pos;
+        while (start > 0 && "\"'\n".indexOf(text.charAt(start - 1)) < 0) start--;
+        while (end < text.length() && "\"'\n".indexOf(text.charAt(end)) < 0) end++;
+        boolean quoted = start > 0 && end < text.length() && text.charAt(end) != '\n'
+                && text.charAt(start - 1) == text.charAt(end);
+        return quoted ? text.substring(start, end) : null;
     }
 
     // -------------
@@ -249,7 +299,14 @@ public class LuaDocumentation extends AbstractDocumentationProvider {
 
     @Override
     public List<Completion> complete(String text, int pos) {
-        if (isCommentOrString(text, pos)) return List.of();
+        if (isCommentOrString(text, pos)) {
+            ReferenceSource source = names.get();
+            LuaReferences.Use use = source == null ? null : LuaReferences.at(text, pos);
+            if (use == null) return List.of();
+            Reference reference = use.reference();
+            return ReferenceLookup.complete(source, reference.kind(), text.substring(reference.offset(), pos), null,
+                    Set.of(), reference.offset(), reference.offset() + reference.name().length());
+        }
         int start = pos, end = pos;
         while (start > 0 && LuaTypes.isNamePart(text.charAt(start - 1))) start--;
         while (end < text.length() && LuaTypes.isNamePart(text.charAt(end))) end++;

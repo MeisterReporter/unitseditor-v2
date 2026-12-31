@@ -35,6 +35,7 @@ import org.rawedit.unitseditor.editor.Editor;
 import org.rawedit.unitseditor.components.editor.CodeDocument;
 import org.rawedit.unitseditor.components.editors.common.FindBar;
 import org.rawedit.unitseditor.components.editor.CodeProblems;
+import org.rawedit.unitseditor.components.editor.FindingStyles;
 import org.rawedit.unitseditor.docs.ProjectValidator;
 import org.rawedit.unitseditor.docs.TagValidator;
 import org.rawedit.unitseditor.editor.EditorDestination;
@@ -364,30 +365,19 @@ public class XMLEditor extends AnchorPane implements Editor {
                     log.error(e);
                     findings = List.of();
                 }
-                return new Analysis(findings.isEmpty() ? highlighting : underline(highlighting, findings), findings);
+                return new Analysis(FindingStyles.underline(highlighting, findings), findings);
             }
         };
         executor.execute(task);
         return task;
     }
 
-    private static StyleSpans<Collection<String>> underline(StyleSpans<Collection<String>> highlighting,
-                                                            List<TagValidator.Finding> findings) {
-        StyleSpansBuilder<Collection<String>> marks = new StyleSpansBuilder<>();
-        int end = 0;
-        for (TagValidator.Finding finding : findings) {
-            int start = finding.offset(), length = Math.min(finding.length(), highlighting.length() - start);
-            if (start < end || length <= 0) continue;
-            marks.add(List.of(), start - end);
-            marks.add(List.of("problem"), length);
-            end = start + length;
-        }
-        marks.add(List.of(), highlighting.length() - end);
-        return highlighting.overlay(marks.create(), (styles, mark) -> {
-            if (mark.isEmpty()) return styles;
-            List<String> both = new ArrayList<>(styles);
-            both.addAll(mark);
-            return both;
+    @Override
+    public void recheck() {
+        String text = codeArea.getText();
+        Task<Analysis> task = analyseAsync();
+        task.setOnSucceeded(e -> {
+            if (text.equals(codeArea.getText())) apply(task.getValue());
         });
     }
 

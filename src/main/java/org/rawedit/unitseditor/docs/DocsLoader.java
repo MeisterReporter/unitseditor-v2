@@ -89,6 +89,7 @@ final class DocsLoader {
                 case "min" -> e.min = in.nextString();
                 case "max" -> e.max = in.nextString();
                 case "enums" -> e.enums = stringMap(in);
+                case "refs" -> e.references = stringMap(in);
                 case "engine" -> e.engine = in.nextString().intern();
                 case "original" -> e.original = in.nextString().intern();
                 case "certainty" -> e.certainty = certainty(in.nextString());

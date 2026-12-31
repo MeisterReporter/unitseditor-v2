@@ -1,5 +1,11 @@
 package org.rawedit.unitseditor.agent;
 
+import java.util.TreeSet;
+import org.rawedit.unitseditor.settings.UnitEditorSettings;
+import org.rawedit.unitseditor.hardpoints.projectiles.damage.types.DATypeData;
+import org.rawedit.unitseditor.hardpoints.projectiles.damage.Damage;
+import org.rawedit.unitseditor.components.editors.unit.UnitSummary;
+import org.rawedit.unitseditor.components.editors.form.Inheritance;
 import org.apache.commons.io.FilenameUtils;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.agent.AgentTool.Effect;
@@ -9,6 +15,7 @@ import org.rawedit.unitseditor.data.IdentifierEntry;
 import org.rawedit.unitseditor.data.Project;
 import org.rawedit.unitseditor.petroglyph.files.dat.DATLanguageCollection;
 import org.rawedit.unitseditor.petroglyph.files.dat.file.DATFile;
+import org.rawedit.unitseditor.unit.XmlEdits;
 import org.rawedit.unitseditor.util.file.FileUtil;
 import org.rawedit.unitseditor.util.file.TextFile;
 import org.rawedit.unitseditor.vfs.DataTier;
@@ -87,6 +94,15 @@ public final class ProjectTools {
                         .optional("path", Type.STRING, "", "File for the new object. Empty for the source's file.")
                         .does(a -> copyObject(a.line("object"), a.line("new_name"), a.line("path"))),
 
+                new AgentTool("unit_stats", Effect.READ, "Damage per second (DPS), total damage and health of units "
+                        + "including all their hardpoints and weapons, for questions about strength and balancing. "
+                        + "Compares several units. Never calculate damage yourself.")
+                        .required("units", Type.STRING, "Names of the units, separated by commas")
+                        .optional("seconds", Type.INTEGER, 60, "How long the units shoot")
+                        .optional("armor_type", Type.STRING, Damage.DEFAULT_ARMOR, "Armor_Type of the target, only if asked for")
+                        .optional("shield_type", Type.STRING, Damage.DEFAULT_SHIELD, "Shield_Armor_Type of the target, only if asked for")
+                        .does(a -> unitStats(a.line("units"), a.number("seconds"), a.line("armor_type"), a.line("shield_type"))),
+
                 new AgentTool("lookup_docs", Effect.READ, "Documentation of XML tags, Lua functions and modding topics. "
                         + "Use it before you use a tag or function you are not sure about.")
                         .required("query", Type.STRING, "Tag name, function name or question")
@@ -140,6 +156,12 @@ public final class ProjectTools {
                         + "wrong values and references to objects that do not exist.")
                         .required("path", Type.STRING, "Path of the file")
                         .does(a -> checkFile(a.line("path"))),
+
+                new AgentTool("list_problems", Effect.READ, "The problems of all saved files of the mod: mistakes, "
+                        + "names that do not exist, missing textures, files nothing uses.")
+                        .optional("query", Type.STRING, "", "Only problems that contain this text, e.g. a file name "
+                                + "or 'unused'")
+                        .does(a -> modProblems(a.line("query"))),
 
                 new AgentTool("get_text", Effect.READ, "Find texts the game shows to the player, such as the shown name "
                         + "of a unit and its tooltips.")
@@ -251,6 +273,19 @@ public final class ProjectTools {
         return Instance.project;
     }
 
+    private String modProblems(String query) throws Exception {
+        project();
+        String wanted = query.toLowerCase(Locale.ROOT);
+        List<String> all = services.modProblems();
+        List<String> found = all.stream().filter(l -> l.toLowerCase(Locale.ROOT).contains(wanted)).toList();
+        if (all.isEmpty()) return "The mod has no known problems.";
+        if (found.isEmpty()) return "None of the %d problems contains '%s'.".formatted(all.size(), query);
+        String result = "%d problems:\n".formatted(found.size())
+                + String.join("\n", found.subList(0, Math.min(found.size(), 80)));
+        return limit(found.size() <= 80 ? result
+                : result + "\n... %d more. Use query to filter.".formatted(found.size() - 80));
+    }
+
     private String checkMod(String query) throws Exception {
         List<String> lines = services.checkMod().lines().filter(l -> !l.isBlank() && !l.startsWith("[INFO]")).toList();
         String wanted = query.toLowerCase(Locale.ROOT);
@@ -310,7 +345,7 @@ public final class ProjectTools {
     }
 
     /** A file of the mod or the game, never one outside of them. */
-    private File any(String path) throws Exception {
+    File any(String path) throws Exception {
         File file = find(path);
         ResourceCache.ensure(file);
         return file;
@@ -704,6 +739,132 @@ public final class ProjectTools {
     }
 
     /** Adds what the player sees to a text key. */
+    // ----------
+    // Balance --
+    // ----------
+
+    /** Shown with the calculated values, as far as a unit has them. */
+    private static final List<String> BALANCE = List.of("Shield_Points", "Shield_Refresh_Rate", "Energy_Capacity",
+            "Max_Speed", "Armor_Type", "Shield_Armor_Type", "Build_Cost_Credits", "Tactical_Build_Cost_Multiplayer",
+            "Population_Value", "AI_Combat_Power");
+
+    private String unitStats(String names, int seconds, String armor, String shield) throws Exception {
+        project();
+        List<String> units = Arrays.stream(names.split("[,;]")).map(String::strip).filter(s -> !s.isEmpty())
+                .distinct().toList();
+        if (units.isEmpty()) throw new ToolException("Give the name of a unit.");
+        if (units.size() > 20) throw new ToolException("At most 20 units at once.");
+        if (seconds < 1 || seconds > 3600) throw new ToolException("seconds must be from 1 to 3600.");
+        // Small models fill in the word itself, and mean any target
+        if (armor.isBlank() || armor.matches("(?i)armou?r|hull|any|default|none")) armor = Damage.DEFAULT_ARMOR;
+        if (shield.isBlank() || shield.matches("(?i)shields?|any|default|none")) shield = Damage.DEFAULT_SHIELD;
+        Set<String> types = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        DATypeData.getAllMods().forEach(m -> types.add(m.getArmor()));
+        for (String type : List.of(armor, shield)) {
+            boolean standard = type.equalsIgnoreCase(Damage.DEFAULT_ARMOR) || type.equalsIgnoreCase(Damage.DEFAULT_SHIELD);
+            if (!standard && !types.contains(type)) {
+                throw new ToolException("There are no damage factors for '%s'. Known: %s".formatted(type,
+                        String.join(", ", types)));
+            }
+        }
+        UnitEditorSettings settings = UnitEditorSettings.forCalculation(seconds, armor, shield);
+        StringBuilder b = new StringBuilder("Damage in %d seconds against %s and %s, if every shot hits.\n"
+                .formatted(seconds, armor, shield));
+        for (String name : units) b.append('\n').append(statsOf(name, settings, units.size() == 1)).append('\n');
+        return limit(b.toString().strip());
+    }
+
+    private String statsOf(String name, UnitEditorSettings settings, boolean detailed) throws Exception {
+        Found unit = object(name);
+        UnitSummary.Values values = valuesOf(unit);
+        List<UnitSummary.Values> hardpoints = new ArrayList<>();
+        List<String> lines = new ArrayList<>(), missing = new ArrayList<>();
+        for (String hardpoint : values.text("HardPoints").split("[,\\s]+")) {
+            if (hardpoint.isBlank()) continue;
+            UnitSummary.Values found;
+            try {
+                found = valuesOf(exactly(hardpoint));
+            } catch (ToolException e) {
+                missing.add(hardpoint);
+                continue;
+            }
+            hardpoints.add(found);
+            UnitSummary one = UnitSummary.of(found, List.of(found), 0, this::projectile, settings);
+            if (detailed && one.weapons() > 0) {
+                lines.add("  %s: %s, hull %.0f, shield %.0f".formatted(hardpoint, found.text("Fire_Projectile_Type"),
+                        one.hull(), one.shield()));
+            }
+        }
+        UnitSummary own = UnitSummary.of(values, List.of(), 0, this::projectile, settings);
+        if (detailed && own.ownWeapon()) {
+            lines.add("  weapon of the unit itself: %s, hull %.0f, shield %.0f".formatted(
+                    String.join(", ", UnitSummary.ownProjectiles(values)), own.hull(), own.shield()));
+        }
+        UnitSummary sum = UnitSummary.of(values, hardpoints, UnitSummary.abilityDamage(unit.text, unit.element),
+                this::projectile, settings);
+        double seconds = sum.seconds();
+        StringBuilder b = new StringBuilder(unit.element.name());
+        b.append("\nHealth: %.0f, hardpoints: %d, weapons: %d".formatted(sum.health(), sum.hardpoints(),
+                sum.weapons() + (sum.ownWeapon() ? 1 : 0)));
+        if (sum.ownWeapon()) b.append(sum.weapons() == 0 ? " (of the unit itself)" : " (one of the unit itself)");
+        List<String> members = membersOf(unit, values);
+        if (!members.isEmpty()) {
+            b.append("\nThis is a group of: ").append(String.join(", ", members))
+                    .append(". Call unit_stats for these units to get the damage.");
+        } else if (sum.weapons() == 0 && !sum.ownWeapon() && sum.hull() == 0 && sum.shield() == 0) {
+            b.append("\nDamage: none. It has no weapon.");
+        } else {
+            b.append("\nHull damage: %.0f (%.1f per second), shield damage: %.0f (%.1f per second), energy damage: %.0f"
+                    .formatted(sum.hull(), sum.hull() / seconds, sum.shield(), sum.shield() / seconds, sum.energy()));
+        }
+        List<String> others = BALANCE.stream().filter(t -> !values.text(t).isBlank())
+                .map(t -> t + ": " + values.text(t)).toList();
+        if (!others.isEmpty()) b.append('\n').append(String.join(", ", others));
+        lines.forEach(line -> b.append('\n').append(line));
+        if (!missing.isEmpty()) b.append("\nNot found: ").append(String.join(", ", missing));
+        return b.toString();
+    }
+
+    /** The units of a squadron or company. */
+    private static List<String> membersOf(Found group, UnitSummary.Values values) {
+        for (String tag : List.of("Squadron_Units", "Company_Units")) {
+            // Every line adds units
+            String own = String.join(",", group.element.childrenNamed(tag).stream().map(e -> e.value(group.text)).toList());
+            List<String> units = XmlEdits.items(own.isBlank() ? values.text(tag) : own);
+            if (!units.isEmpty()) return units.stream().distinct().toList();
+        }
+        return List.of();
+    }
+
+    /** Like {@link #object}, but the game does not guess either. */
+    private Found exactly(String name) throws Exception {
+        Found found = object(name);
+        if (!found.element.name().equalsIgnoreCase(name)) throw new ToolException("There is no object '" + name + "'.");
+        return found;
+    }
+
+    private UnitSummary.Values valuesOf(Found found) {
+        return UnitSummary.Values.of(found.text, found.element,
+                Inheritance.of(found.text, found.element, this::sourceOf));
+    }
+
+    private Inheritance.Source sourceOf(String name) {
+        try {
+            Found found = exactly(name);
+            return new Inheritance.Source(found.text, found.element);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private UnitSummary.Values projectile(String name) {
+        try {
+            return valuesOf(exactly(name));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static String withText(String value) {
         String text = shown(value);
         return text == null ? value : value + " (shown as \"" + shorten(text) + "\", change it with set_text)";
@@ -730,6 +891,9 @@ public final class ProjectTools {
         List<String> names = found.element.children().stream().map(Element::tag).distinct().toList();
         List<String> close = NameMatcher.search(tag, names, 3);
         String text = found.text;
+        if (close.isEmpty() && tag.toLowerCase(Locale.ROOT).matches(".*(weapon|damage|dps|firepower).*")) {
+            return "(not set) Weapons are in the hardpoints of a unit or in its Projectile_Types. Call unit_stats for its damage.";
+        }
         return "(not set)" + (close.isEmpty() ? "" : " similar tags: " + String.join(", ", close.stream()
                 .map(t -> t + " = " + shorten(found.element.childrenNamed(t).getFirst().value(text))).toList()));
     }

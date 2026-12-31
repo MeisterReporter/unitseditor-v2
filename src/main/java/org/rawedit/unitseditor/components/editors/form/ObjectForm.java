@@ -31,6 +31,7 @@ import org.rawedit.unitseditor.components.dialog.AssetChooser;
 import org.rawedit.unitseditor.components.editors.alamo.CommitField;
 import org.rawedit.unitseditor.components.editors.common.EditorUi;
 import org.rawedit.unitseditor.components.editors.form.ProjectNames.Option;
+import org.rawedit.unitseditor.docs.TagTopics;
 import org.rawedit.unitseditor.docs.DocEntry;
 import org.rawedit.unitseditor.docs.DocsService;
 import org.rawedit.unitseditor.docs.ProjectValidator;
@@ -327,6 +328,14 @@ public final class ObjectForm extends VBox implements FormActions {
         }
     }
 
+    /** Shows the rows of these tags, also if only a parent of the object has them, and goes to the first one. */
+    public void goToTags(List<String> tags) {
+        filter.clear();
+        for (String tag : tags) added.put(Place.OBJECT.child(tag, 0), tag);
+        wanted = Place.OBJECT.child(tags.getFirst(), 0);
+        refresh();
+    }
+
     public void dispose() {
         disposed = true;
         delay.stop();
@@ -368,19 +377,21 @@ public final class ObjectForm extends VBox implements FormActions {
                     base.toLowerCase(Locale.ROOT), key -> ProjectNames.object(base));
         });
         return new Result(reading, objects, FormModel.of(DocsService.getInstance(), new FormModel.Input(text, root,
-                objects, inherited, showAll, places, findings(text, root, objects))));
+                objects, inherited, showAll, places, findings(text, root, objects, outline))));
     }
 
     /** Checks only the shown objects, with their places in the whole text. */
-    private static List<TagValidator.Finding> findings(String text, String root, List<Element> objects) {
+    private static List<TagValidator.Finding> findings(String text, String root, List<Element> objects,
+                                                        XmlOutline outline) {
         List<TagValidator.Finding> result = new ArrayList<>();
         String start = "<" + root + ">";
         for (Element object : objects) {
             int shift = object.start() - start.length();
             for (TagValidator.Finding f : ProjectValidator.validate(start + text.substring(object.start(), object.end())
                     + "</" + root + ">")) {
-                result.add(new TagValidator.Finding(f.severity(), f.problem(), f.tag(), f.value(), f.suggestion(),
-                        f.context(), f.offset() + shift, f.length()));
+                // An object that was added to the same file is known before it is saved
+                if (f.problem() == TagValidator.Problem.MISSING_REFERENCE && outline.object(f.value()) != null) continue;
+                result.add(f.movedBy(shift));
             }
         }
         return result;
@@ -415,7 +426,7 @@ public final class ObjectForm extends VBox implements FormActions {
         List<Node> boxes = new ArrayList<>();
         Map<String, List<Field>> fields = new LinkedHashMap<>();
         // Name and type are always there
-        fields.put(FormSections.GENERAL, List.of());
+        fields.put(TagTopics.GENERAL, List.of());
         fields.putAll(model.sections());
         fields.forEach((section, own) -> {
             VBox box = sectionBoxes.computeIfAbsent(section, this::createSection);
@@ -452,7 +463,7 @@ public final class ObjectForm extends VBox implements FormActions {
         VBox list = new VBox();
         list.getStyleClass().add("form-rows");
         VBox box = new VBox(title, list);
-        if (section.equals(FormSections.GENERAL)) box.getChildren().add(1, identity);
+        if (section.equals(TagTopics.GENERAL)) box.getChildren().add(1, identity);
         box.getStyleClass().add("form-section");
         return box;
     }

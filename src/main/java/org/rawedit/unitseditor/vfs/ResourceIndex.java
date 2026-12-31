@@ -56,6 +56,8 @@ public final class ResourceIndex implements ResourceProvider {
     /** Everything the project's own loose files hide, so that a deleted override brings the original back. */
     private final Map<String, ResourceLocation> below = new ConcurrentHashMap<>();
 
+    private volatile boolean complete = true;
+
     private ResourceIndex(List<DataTier> tiers, boolean unlistedArchives) {
         this.tiers = List.copyOf(tiers);
         this.unlistedArchives = unlistedArchives;
@@ -73,6 +75,7 @@ public final class ResourceIndex implements ResourceProvider {
         for (DataTier tier : tiers) {
             if (!tier.data().isDirectory()) {
                 log.warning("No data folder for " + tier.name() + ": " + tier.data());
+                result.complete = false;
                 continue;
             }
             result.indexArchives(tier);
@@ -112,6 +115,7 @@ public final class ResourceIndex implements ResourceProvider {
             }
         } catch (IOException e) {
             log.warning("Skipped archive: " + e.getMessage());
+            complete = false;
         }
     }
 
@@ -277,6 +281,11 @@ public final class ResourceIndex implements ResourceProvider {
 
     public Collection<ResourceLocation> all() {
         return Collections.unmodifiableCollection(index.values());
+    }
+
+    /** False if a folder or an archive could not be read, so that files are missing here. */
+    public boolean isComplete() {
+        return complete;
     }
 
     public List<DataTier> tiers() {

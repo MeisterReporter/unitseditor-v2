@@ -144,6 +144,35 @@ public final class XmlScanner {
         while (!stack.isEmpty()) report(handler, stack.removeLast());
     }
 
+    /**
+     * An item of a value and where it stands in the text.
+     */
+    public record Item(String text, int offset) {
+    }
+
+    /**
+     * The items of a value that begins at a position, without the comments between them. A value ends at the next tag.
+     */
+    public static List<Item> items(String text, int valueStart) {
+        List<Item> items = new ArrayList<>();
+        int i = valueStart, length = text.length();
+        while (i < length) {
+            char c = text.charAt(i);
+            if (c == '<') {
+                if (!text.startsWith("<!--", i)) break;
+                int end = text.indexOf("-->", i + 4);
+                i = end < 0 ? length : end + 3;
+            } else if (Character.isWhitespace(c) || c == ',' || c == '|') {
+                i++;
+            } else {
+                int start = i;
+                while (i < length && !Character.isWhitespace(c = text.charAt(i)) && c != ',' && c != '|' && c != '<') i++;
+                items.add(new Item(text.substring(start, i), start));
+            }
+        }
+        return items;
+    }
+
     private static void addText(Open element, String text, int start, int end) {
         if (element.valueStart < 0) {
             int i = start;

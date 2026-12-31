@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.window;
 
+import org.rawedit.unitseditor.agent.AgentLock;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -73,7 +74,8 @@ public class RunConfigurationsWindow extends BaseWindow {
     private final TextField name = new TextField();
     private final ComboBox<Target> target = new ComboBox<>();
     private final Label targetHint = hint("");
-    private final TextField program = new TextField();
+    /** Which program is started is up to the user, not to agents. */
+    private final TextField program = AgentLock.lock(new TextField());
     private final Label programHint = hint("");
     private final ComboBox<GameType> game = new ComboBox<>();
     private final ComboBox<Start> start = new ComboBox<>();
@@ -87,7 +89,7 @@ public class RunConfigurationsWindow extends BaseWindow {
     private final CheckBox baseMods = new CheckBox();
     private final CheckBox saveFirst = new CheckBox();
     private final ComboBox<String> window = new ComboBox<>();
-    private final TextField arguments = new TextField();
+    private final TextField arguments = AgentLock.lock(new TextField());
     private Node programRow, startRow, mapRow, unitRow, playersRow, spawnsRow, windowRow, argumentsRow;
     /** Set while the form is filled, so that this does not count as a change by the user. */
     private boolean filling;

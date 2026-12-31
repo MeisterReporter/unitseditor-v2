@@ -37,6 +37,7 @@
                     <MenuItem accelerator="Alt+1" onAction="#toggleProjectExplorer" text="%sidebar.project" />
                     <MenuItem accelerator="Shortcut+Shift+O" onAction="#toggleGameFiles" text="%sidebar.game_files" />
                     <MenuItem accelerator="Alt+2" onAction="#toggleTerminal" text="%sidebar.terminal" />
+                    <MenuItem accelerator="Alt+6" onAction="#toggleProblems" text="%sidebar.problems" />
                     <MenuItem accelerator="Alt+3" onAction="#toggleCopilot" text="%sidebar.copilot" />
                     <MenuItem accelerator="Alt+4" onAction="#toggleDocs" text="%sidebar.docs" />
                     <MenuItem accelerator="Alt+5" onAction="#toggleMonitor" text="%sidebar.system_monitor" />
@@ -77,6 +78,14 @@
                         </VBox>
                         <Region VBox.vgrow="ALWAYS" />
                         <VBox fx:id="leftSidebarBottom" alignment="BOTTOM_CENTER" spacing="8.0">
+                            <ToggleButton fx:id="problemsButton" onAction="#toggleProblems" style="-fx-padding: 4px;" styleClass="icon-button">
+                                <graphic>
+                                    <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/alert.svg" />
+                                </graphic>
+                                <tooltip>
+                                    <Tooltip text="%sidebar.problems" />
+                                </tooltip>
+                            </ToggleButton>
                             <ToggleButton fx:id="terminalButton" onAction="#toggleTerminal" style="-fx-padding: 4px;" styleClass="icon-button">
                                 <graphic>
                                     <SvgImageView fitHeight="16.0" fitWidth="16.0" path="/org/rawedit/unitseditor/assets/icons/terminal.svg" />
@@ -152,6 +161,7 @@
         <bottom>
             <HBox spacing="8" style="-fx-background-radius: 0 0 8 8;">
                 <HBox fx:id="bottomBarContent" spacing="8" HBox.hgrow="ALWAYS" />
+                <Button fx:id="problemsStatus" focusTraversable="false" onAction="#toggleProblems" styleClass="status-button" />
                 <ProgressNotificationCenter fx:id="progressCenter" />
                 <styleClass>
                     <String fx:value="status-bar" />

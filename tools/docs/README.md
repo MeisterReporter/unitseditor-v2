@@ -37,6 +37,13 @@ After a change of `data/contexts.json` or of the game data, count the use of the
 python3 tools/docs/mine_usage.py "<Empire at War>"
 ```
 
+The kinds of names that tags hold (`refs`) are found by comparing the values in the original data with everything that
+has a name there. Run it before the generator when the game data or contexts change:
+
+```sh
+python3 tools/docs/mine_references.py "<Empire at War>"
+```
+
 ## Sources
 
 `xml/OriginalTagReference.md`, `original-game-findings.md` and `scripting/HostApiCoverage.md` of the documentation
@@ -46,6 +53,8 @@ folder, and the files in `data/`, which are edited by hand unless noted:
 |---|---|
 | `contexts.json` | contexts of tags |
 | `usage.json` | written by `mine_usage.py` |
+| `references.json` | written by `mine_references.py` |
+| `corrections.txt` | texts that replace those of the reference, where entries contradicted each other |
 | `enums.txt`, `behaviours.txt`, `abilities.txt`, `damage-armor.txt` | allowed values |
 | `context-notes.txt` | tags that mean different things in different contexts |
 | `notes.txt` | additions to single tags |
@@ -64,7 +73,7 @@ Every JSON file is an array with one entry per line. Fields without a value are 
 `container`), `main` (context the text describes when there are several), `type` (readable), `kind` (for checks: `bool`,
 `int`, `float`, `floats`, `ints`, `vector2`, `vector3`, `color`, `text`, `keyword`, `names`, `mask`, `object`,
 `objects`, `sfx`, `speech`, `music`, `faction`, `textid`, `texture`, `block`), `unit`, `default`, `min`, `max`, `enums`
-(context → enum id), `related`, `text`, `note`, and
+(context → enum id), `refs` (context → kind of name), `related`, `text`, `note`, and
 
 - `engine`: `EaW, FoC`, `FoC`, `unused` (known to the game but not used by its data) or `EAWA`, which does nothing in
   the original game;

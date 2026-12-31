@@ -2,6 +2,7 @@ package org.rawedit.unitseditor.docs;
 
 import org.rawedit.logging.Logger;
 import org.rawedit.unitseditor.Instance;
+import org.rawedit.unitseditor.references.References;
 import org.rawedit.unitseditor.settings.ProjectSettings;
 import org.rawedit.unitseditor.settings.SettingsManager;
 import org.rawedit.unitseditor.util.file.TextFile;
@@ -49,6 +50,11 @@ public final class ProjectValidator {
         return current().validate(xml);
     }
 
+    /** Checks the text of a script. Can be called from any thread. */
+    public static List<TagValidator.Finding> validateLua(String lua) {
+        return current().validateLua(lua);
+    }
+
     /** Forgets the names of the project, after its enumerations or settings changed. */
     public static synchronized void reset() {
         validator = null;
@@ -61,6 +67,11 @@ public final class ProjectValidator {
             TagValidator created = new TagValidator(advanced
                     ? TagValidator.Target.EAW_ADVANCED : TagValidator.Target.ORIGINAL);
             if (resources != null) addNames(created, resources);
+            if (Instance.project != null) {
+                ProjectSettings settings = SettingsManager.getInstance().getProject(ProjectSettings.class);
+                created.checkSyntax(settings.getBool(ProjectSettings.KEY_CHECK_SYNTAX));
+                if (settings.getBool(ProjectSettings.KEY_CHECK_REFERENCES)) created.withReferences(References::current);
+            }
             validator = created;
             validatorOf = resources;
             validatorAdvanced = advanced;

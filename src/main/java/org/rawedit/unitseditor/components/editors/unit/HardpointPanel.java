@@ -16,6 +16,9 @@ import java.util.ResourceBundle;
  */
 public final class HardpointPanel extends VBox {
 
+    /** Index of the entry for the weapon of the unit itself, which is no hardpoint of its own. */
+    public static final int IN_UNIT = -2;
+
     /** What the editor does. */
     public interface Actions {
 
@@ -59,7 +62,7 @@ public final class HardpointPanel extends VBox {
     }
 
     public void updateButtons() {
-        boolean none = list.selected().isEmpty();
+        boolean none = list.selected().stream().allMatch(i -> i.index() == IN_UNIT);
         copy.setDisable(none);
         remove.setDisable(none);
     }

@@ -47,6 +47,11 @@ final class EvalServices {
             }
 
             @Override
+            public List<String> modProblems() {
+                return List.of("WARNING XML/Lost.xml: The game does not load it: no file list names it");
+            }
+
+            @Override
             public String checkMod() {
                 return "Game objects: 3\n  Missing (1):\n    lost.xml";
             }

@@ -1,5 +1,10 @@
 package org.rawedit.unitseditor.components.editors.form;
 
+import org.rawedit.unitseditor.references.RefKind;
+import org.rawedit.unitseditor.references.Reference;
+import org.rawedit.unitseditor.references.ReferenceDocs;
+import org.rawedit.unitseditor.references.ReferenceSource;
+import org.rawedit.unitseditor.references.References;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.agent.XmlOutline;
 import org.rawedit.unitseditor.data.IdentifierEntry;
@@ -43,6 +48,12 @@ public final class ProjectNames {
     // ----------
 
     static List<Option> options(Field field) {
+        ReferenceSource source = References.current();
+        RefKind kind = field.doc() == null ? null : Reference.kindAt(field.doc(), field.context(), 0);
+        if (source != null && kind != null) {
+            return source.options(kind, ReferenceDocs.language()).stream().map(o -> new Option(o.name(), o.detail()))
+                    .toList();
+        }
         return switch (field.kind()) {
             case MODEL -> files("Data/Art/Models", "alo");
             case TEXTURE -> textures();
@@ -140,6 +151,12 @@ public final class ProjectNames {
      */
     static IdentifierEntry definition(Field field, String name) {
         if (name.isBlank()) return null;
+        ReferenceSource source = References.current();
+        RefKind reference = field.doc() == null ? null : Reference.kindAt(field.doc(), field.context(), 0);
+        if (source != null && reference != null) {
+            IdentifierEntry target = source.target(reference, name, ReferenceDocs.language());
+            if (target != null) return target;
+        }
         if (field.kind() == FieldKind.MODEL) {
             ResourceIndex resources = Instance.getResources();
             ResourceLocation location = resources == null ? null : resources.find("Data/Art/Models/" + name);

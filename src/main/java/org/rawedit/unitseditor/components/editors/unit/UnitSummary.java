@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The combat values of a unit.
@@ -21,10 +22,17 @@ import java.util.function.Function;
  * @param health     health of the unit, or of all its hardpoints that can be destroyed
  * @param hardpoints number of its hardpoints
  * @param weapons    number of its hardpoints that fire
+ * @param ownWeapon  whether the unit fires by itself as well, as fighters and infantry do
  * @param seconds    the time the damage is for
  */
-public record UnitSummary(double health, int hardpoints, int weapons, double hull, double shield, double energy,
-                          double average, double seconds) {
+public record UnitSummary(double health, int hardpoints, int weapons, boolean ownWeapon, double hull, double shield,
+                          double energy, double average, double seconds) {
+
+    /** The game waits up to ten of its thirty steps per second longer between two volleys of a unit. */
+    private static final double RECHARGE_SPREAD = 10 / 30.0;
+    /** The lists of behaviours a unit can have. */
+    private static final List<String> BEHAVIORS = List.of("Behavior", "SpaceBehavior", "LandBehavior",
+            "TacticalBehavior", "DeployedBehavior");
 
     /** The values of an object by the names of their tags in lower case. */
     public record Values(Map<String, String> tags) {
@@ -61,6 +69,18 @@ public record UnitSummary(double health, int hardpoints, int weapons, double hul
             if (text(tag).isEmpty()) return standard;
             return text(tag).equalsIgnoreCase("yes") || text(tag).equalsIgnoreCase("true");
         }
+    }
+
+    /**
+     * The projectiles a unit fires by itself, without a hardpoint. Empty for units that only have the tag, but not the
+     * behaviour for it, e.g. wrecks that inherit everything of their unit.
+     */
+    public static List<String> ownProjectiles(Values unit) {
+        List<String> projectiles = XmlEdits.items(unit.text(Tags.PROJECTILE_TYPES));
+        List<String> behaviors = BEHAVIORS.stream().map(unit::text).filter(b -> !b.isBlank()).toList();
+        boolean fires = behaviors.isEmpty() || behaviors.stream()
+                .anyMatch(b -> List.of(b.toUpperCase(Locale.ROOT).split("[\\s,|]+")).contains("WEAPON"));
+        return fires ? projectiles : List.of();
     }
 
     /** The damage of abilities that are a weapon, e.g. a super laser. */
@@ -108,28 +128,64 @@ public record UnitSummary(double health, int hardpoints, int weapons, double hul
             shield += damage.getShieldDamage();
             energy += damage.getEnergyDamage();
         }
+        List<String> own = ownProjectiles(unit);
+        for (String projectile : own) {
+            Damage damage = ownDamage(unit, projectile, seconds, projectiles, settings);
+            if (damage == null) continue;
+            // With several projectiles each shot is one of them
+            hull += damage.getHullDamage() / own.size();
+            shield += damage.getShieldDamage() / own.size();
+            energy += damage.getEnergyDamage() / own.size();
+        }
         // Units without such hardpoints, e.g. fighters, have a health of their own
         if (health == 0) health = unit.number(Tags.TACTICAL_HEALTH, 0);
         boolean withEnergy = settings.getBool(UnitEditorSettings.KEY_USE_ENERGY_FOR_AVERAGE_DAMAGE);
         double average = withEnergy ? (hull + shield + energy) / 3 : (hull + shield) / 2;
-        return new UnitSummary(health, hardpoints.size(), weapons, hull, shield, energy, average, seconds);
+        return new UnitSummary(health, hardpoints.size(), weapons, !own.isEmpty(), hull, shield, energy,
+                average, seconds);
     }
 
     /** What a hardpoint does in a time, or null if it does not count. */
     private static Damage damage(Values hardpoint, double seconds, Function<String, Values> projectiles,
                                  UnitEditorSettings settings) {
-        String name = hardpoint.text(Tags.FIRE_PROJECTILE_TYPE);
+        double minimum = hardpoint.number(Tags.FIRE_MIN_RECHARGE_SECONDS, 0);
+        return damage(hardpoint, hardpoint.text(Tags.FIRE_PROJECTILE_TYPE),
+                hardpoint.number(Tags.PROJECTILE_DAMAGE, -1), minimum,
+                hardpoint.number(Tags.FIRE_MAX_RECHARGE_SECONDS, minimum),
+                (int) hardpoint.number(Tags.FIRE_PULSE_COUNT, 1),
+                hardpoint.number(Tags.FIRE_PULSE_DELAY_SECONDS, 0), seconds, projectiles, settings);
+    }
+
+    /** What the weapon of the unit itself does if it only fires this projectile. */
+    private static Damage ownDamage(Values unit, String projectile, double seconds,
+                                    Function<String, Values> projectiles, UnitEditorSettings settings) {
+        double own = unit.number(Tags.PROJECTILE_DAMAGE, 0);
+        double recharge = Math.max(0, unit.number(Tags.PROJECTILE_FIRE_RECHARGE_SECONDS, 0));
+        // Zero does not replace the damage of the projectile here
+        return damage(unit, projectile, own > 0 ? own : -1, recharge, recharge + RECHARGE_SPREAD,
+                Math.max(1, (int) unit.number(Tags.PROJECTILE_FIRE_PULSE_COUNT, 1)),
+                Math.max(0, unit.number(Tags.PROJECTILE_FIRE_PULSE_DELAY_SECONDS, 0)), seconds, projectiles, settings);
+    }
+
+    /**
+     * @param weapon the hardpoint or unit that fires
+     * @param own    damage that replaces the one of the projectile, or less than 0
+     * @param count  shots of a volley
+     */
+    private static Damage damage(Values weapon, String name, double own, double minimum, double maximum, int count,
+                                 double pause, double seconds, Function<String, Values> projectiles,
+                                 UnitEditorSettings settings) {
         List<String> excluded = settings.getList(UnitEditorSettings.KEY_EXCLUDED_PROJECTILES, String.class);
         if (name.isEmpty() || seconds <= 0 || excluded != null && excluded.stream().anyMatch(name::equalsIgnoreCase)) {
             return null;
         }
         Values projectile = projectiles.apply(name);
         if (projectile == null) return null;
-        String type = projectile.text(Tags.DAMAGE_TYPE).isEmpty() ? Damage.DEFAULT_DAMAGE
-                : projectile.text(Tags.DAMAGE_TYPE);
-        // The hardpoint can replace the damage of the projectile
-        double single = hardpoint.number(Tags.PROJECTILE_DAMAGE, projectile.number(Tags.PROJECTILE_DAMAGE,
-                projectile.number(Tags.PROJECTILE_BLAST_AREA_DAMAGE, 0)));
+        // The weapon can replace the damage and its type
+        String type = Stream.of(weapon, projectile).map(v -> v.text(Tags.DAMAGE_TYPE)).filter(t -> !t.isEmpty())
+                .findFirst().orElse(Damage.DEFAULT_DAMAGE);
+        double single = own >= 0 ? own : projectile.number(Tags.PROJECTILE_DAMAGE,
+                projectile.number(Tags.PROJECTILE_BLAST_AREA_DAMAGE, 0));
         Damage damage = new Damage(single,
                 DATypeData.findModByDamageAndArmor(type, settings.getString(UnitEditorSettings.KEY_CALC_ARMOR)),
                 DATypeData.findModByDamageAndArmor(type, settings.getString(UnitEditorSettings.KEY_CALC_SHIELD)));
@@ -137,10 +193,6 @@ public record UnitSummary(double health, int hardpoints, int weapons, double hul
         damage.setDoesShieldDamage(projectile.is(Tags.PROJECTILE_DOES_SHIELD_DAMAGE, true));
         damage.setDoesEnergyDamage(projectile.is(Tags.PROJECTILE_DOES_ENERGY_DAMAGE));
 
-        double minimum = hardpoint.number(Tags.FIRE_MIN_RECHARGE_SECONDS, 0);
-        double maximum = hardpoint.number(Tags.FIRE_MAX_RECHARGE_SECONDS, minimum);
-        int count = (int) hardpoint.number(Tags.FIRE_PULSE_COUNT, 1);
-        double pause = hardpoint.number(Tags.FIRE_PULSE_DELAY_SECONDS, 0);
         // Without any pause it would be an endless number of shots: count one salvo
         if (minimum + maximum <= 0 && (count - 1) * pause <= 0) minimum = maximum = seconds;
         return Damage.calculateDamagePerSeconds(damage, minimum, maximum, count, pause, seconds,

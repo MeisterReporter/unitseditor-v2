@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components.editors.unit;
 
+import org.rawedit.unitseditor.agent.XmlOutline;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.agent.XmlOutline.Element;
 import org.rawedit.unitseditor.docs.ProjectValidator;
@@ -33,9 +34,18 @@ public record UnitProblem(String object, String message, boolean hardpoint, int 
     public static List<UnitProblem> ofTags(String text, Element object, String root, boolean hardpoint, ResourceBundle docs) {
         String start = "<" + root + ">";
         int shift = object.start() - start.length();
+        XmlOutline objects = XmlOutline.of(text);
         return ProjectValidator.validate(start + text.substring(object.start(), object.end()) + "</" + root + ">")
-                .stream().filter(f -> f.severity() == TagValidator.Severity.WARNING)
+                .stream().filter(f -> f.severity() != TagValidator.Severity.INFO && !isKnown(f, objects, hardpoint))
                 .map(f -> new UnitProblem(object.name(), f.message(docs), hardpoint, f.offset() + shift)).toList();
+    }
+
+    /** Whether a missing name is a new object of the same file, or is reported by {@link #ofHardpoint} already. */
+    private static boolean isKnown(TagValidator.Finding finding, XmlOutline objects, boolean hardpoint) {
+        if (finding.problem() != TagValidator.Problem.MISSING_REFERENCE) return false;
+        return objects.object(finding.value()) != null || hardpoint && (isBone(finding.tag())
+                || finding.tag().equalsIgnoreCase(Tags.MODEL_TO_ATTACH)
+                || finding.tag().equalsIgnoreCase(Tags.FIRE_PROJECTILE_TYPE));
     }
 
     /** Checks what a hardpoint uses: bones of the models, its own model and its projectile. */

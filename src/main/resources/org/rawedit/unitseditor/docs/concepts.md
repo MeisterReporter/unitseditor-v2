@@ -26,6 +26,11 @@ an engine or a hangar.
   `Projectile_Does_Shield_Damage` No passes through them, one with `Projectile_Does_Hitpoint_Damage` No (ion weapons)
   does not hurt the hull.
 * Damage per second of a hardpoint: `Fire_Pulse_Count` × damage ÷ (time of the volley + average recharge).
+* Fighters, infantry and most vehicles have no weapon hardpoints. They fire by themselves: `Projectile_Types` names the
+  projectile, `Projectile_Fire_Pulse_Count`, `Projectile_Fire_Pulse_Delay_Seconds` and `Projectile_Fire_Recharge_Seconds`
+  set the volley, and the behaviour `WEAPON` must be in `SpaceBehavior` or `LandBehavior`. A `Projectile_Damage` above 0
+  in the unit replaces the one of the projectile. With several projectiles each shot is one of them.
+* A `Damage_Type` in a hardpoint or unit replaces the one of the projectile.
 * To make a unit stronger, change the hardpoint (`Projectile_Damage`, recharge) or the projectile. A projectile and a
   hardpoint can be used by several units, which then all change.
 

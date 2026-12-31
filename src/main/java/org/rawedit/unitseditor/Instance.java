@@ -72,6 +72,7 @@ public class Instance {
     private static final List<BiConsumer<File, EditorDestination<?>>> openEditorListeners = new CopyOnWriteArrayList<>();
     private static final List<BiConsumer<File, String>> forceOpenEditorListeners = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Boolean>> closeSidePanelListeners = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<String>> handbookListeners = new CopyOnWriteArrayList<>();
     private static final List<Consumer<List<File>>> filesChangedListeners = new CopyOnWriteArrayList<>();
     private static final Map<String, AbstractDocumentationProvider> documentationProviders = new ConcurrentHashMap<>();
 
@@ -244,6 +245,19 @@ public class Instance {
 
     public static void removeFilesChangedListener(Consumer<List<File>> listener) {
         filesChangedListeners.remove(listener);
+    }
+
+    /** Shows a page of the handbook, see {@link org.rawedit.unitseditor.docs.DocLinks#idOf}. */
+    public static void openHandbook(String id) {
+        for (Consumer<String> listener : handbookListeners) listener.accept(id);
+    }
+
+    public static void addHandbookListener(Consumer<String> listener) {
+        handbookListeners.add(listener);
+    }
+
+    public static void removeHandbookListener(Consumer<String> listener) {
+        handbookListeners.remove(listener);
     }
 
     public static void openEditorByIdentifier(IdentifierEntry identifier) {

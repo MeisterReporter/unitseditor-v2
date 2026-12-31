@@ -349,6 +349,12 @@ public class ObjectEditor extends BorderPane implements Editor {
     }
 
     @Override
+    public void recheck() {
+        xml.recheck();
+        form.refresh();
+    }
+
+    @Override
     public void textChanged(String language, String key) {
         form.refresh();
     }

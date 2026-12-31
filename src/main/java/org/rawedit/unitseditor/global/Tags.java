@@ -185,7 +185,7 @@ public class Tags {
     public static final String DAMAGE_PER_FRAME = "DAMAGE_PER_FRAME";
     public static final String FIRE_FRAME = "FIRE_FRAME";
 
-    // In Unit Hardpoint
+    // The weapon of the unit itself, the "In Unit" hardpoint
     public static final String PROJECTILE_TYPES = "PROJECTILE_TYPES";
     public static final String PROJECTILE_FIRE_PULSE_COUNT = "PROJECTILE_FIRE_PULSE_COUNT";
     public static final String PROJECTILE_FIRE_PULSE_DELAY_SECONDS = "PROJECTILE_FIRE_PULSE_DELAY_SECONDS";

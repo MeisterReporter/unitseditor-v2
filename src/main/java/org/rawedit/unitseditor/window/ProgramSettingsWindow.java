@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.window;
 
+import org.rawedit.unitseditor.agent.AgentLock;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
@@ -103,9 +104,9 @@ public class ProgramSettingsWindow extends BaseWindow {
 
         pages.put(Page.GENERAL, general());
         if (Instance.project != null) pages.put(Page.PROJECT, project());
-        pages.put(Page.COPILOT, copilot());
-        pages.put(Page.AGENTS, agents());
-        pages.put(Page.TERMINAL, terminal());
+        pages.put(Page.COPILOT, AgentLock.lock(copilot()));
+        pages.put(Page.AGENTS, AgentLock.lock(agents()));
+        pages.put(Page.TERMINAL, AgentLock.lock(terminal()));
         navigation.getItems().addAll(pages.keySet());
         navigation.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
             @Override
@@ -189,7 +190,7 @@ public class ProgramSettingsWindow extends BaseWindow {
             settings.set(ProgramSettings.KEY_EXECUTABLE_PATH, path);
         });
         return page(row("language", language, hint(text("language.hint"))),
-                row("game", withBrowse(game), state));
+                row("game", AgentLock.lock(withBrowse(game)), state));
     }
 
     private Node project() {
@@ -240,6 +241,13 @@ public class ProgramSettingsWindow extends BaseWindow {
         edition.setConverter(names(type -> text("edition." + type.name().toLowerCase())));
         edition.setValue(Instance.project.gameType());
 
+        Map<String, CheckBox> checks = new LinkedHashMap<>();
+        checks.put(ProjectSettings.KEY_CHECK_SYNTAX, new CheckBox(text("checks.syntax")));
+        checks.put(ProjectSettings.KEY_CHECK_REFERENCES, new CheckBox(text("checks.references")));
+        checks.put(ProjectSettings.KEY_CHECK_UNUSED_FILES, new CheckBox(text("checks.unused")));
+        checks.put(ProjectSettings.KEY_CHECK_IN_BACKGROUND, new CheckBox(text("checks.background")));
+        checks.forEach((key, box) -> box.setSelected(project.getBool(key)));
+
         ListView<String> projectiles = new ListView<>();
         projectiles.getItems().addAll(project.getList(ProjectSettings.KEY_PROJECTILE_FILES, String.class));
         projectiles.setPrefHeight(70);
@@ -258,6 +266,11 @@ public class ProgramSettingsWindow extends BaseWindow {
             project.set(ProjectSettings.KEY_DAT_BACKUPS, dat.getValue());
             project.set(ProjectSettings.KEY_MTD_BACKUPS, mtd.getValue());
             project.save();
+            if (checks.entrySet().stream().anyMatch(c -> project.getBool(c.getKey()) != c.getValue().isSelected())) {
+                checks.forEach((key, box) -> project.set(key, box.isSelected()));
+                project.save();
+                ProjectValidator.reset();
+            }
             if (edition.getValue() != Instance.project.gameType()) {
                 Project.mark(Instance.project.path(), edition.getValue());
                 Instance.project = Project.fromPath(Instance.project.path());
@@ -279,6 +292,7 @@ public class ProgramSettingsWindow extends BaseWindow {
                 row("mods", new VBox(6, mods, new HBox(6, installed, browse, remove)), hint(text("mods.hint"))),
                 row("archives", unlisted, hint(text("archives.hint"))),
                 row("advanced", advanced, hint(text("advanced.hint"))),
+                row("checks", new VBox(6, checks.values().toArray(Node[]::new)), hint(text("checks.hint"))),
                 row("projectiles", new HBox(6, projectiles, choose), hint(text("projectiles.hint"))),
                 row("backups.dat", dat), row("backups.mtd", mtd, hint(text("backups.hint"))));
     }

@@ -27,6 +27,9 @@ public interface AgentServices {
     /** The names of the run configurations. */
     List<String> runConfigurations();
 
+    /** The problems of the saved files of the whole mod, one line each. */
+    List<String> modProblems() throws Exception;
+
     /** Starts the game. */
     String launch(String configuration) throws Exception;
 

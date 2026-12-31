@@ -64,11 +64,12 @@ public final class CodeProblems {
 
     public void show(List<Finding> findings) {
         list.getItems().setAll(findings);
-        long warnings = findings.stream().filter(f -> f.severity() == Severity.WARNING).count();
+        boolean errors = findings.stream().anyMatch(f -> f.severity() == Severity.ERROR);
+        boolean warnings = findings.stream().anyMatch(f -> f.severity() == Severity.WARNING);
         button.setText(findings.isEmpty() ? texts.getString("problems.none")
                 : texts.getString("problems.count").formatted(findings.size()));
-        button.getStyleClass().removeAll("status-warning", "status-ok");
-        button.getStyleClass().add(warnings > 0 ? "status-warning" : "status-ok");
+        button.getStyleClass().removeAll("status-error", "status-warning", "status-ok");
+        button.getStyleClass().add(errors ? "status-error" : warnings ? "status-warning" : "status-ok");
         button.setMouseTransparent(findings.isEmpty());
         if (findings.isEmpty()) popup.hide();
     }

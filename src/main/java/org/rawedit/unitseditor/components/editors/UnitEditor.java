@@ -12,6 +12,9 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -91,6 +94,11 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
     private final HardpointPanel hardpoints = new HardpointPanel(texts, this);
     private final SummaryCard summary = new SummaryCard(texts);
     private final Models models = new Models();
+    /** What makes up the weapon of a unit itself. */
+    private static final List<String> WEAPON_TAGS = List.of("Projectile_Types", "Projectile_Fire_Pulse_Count",
+            "Projectile_Fire_Pulse_Delay_Seconds", "Projectile_Fire_Recharge_Seconds");
+    /** What the shown unit fires without a hardpoint. */
+    private List<String> ownProjectiles = List.of();
     private final Projectiles projectiles = new Projectiles();
 
     private final ToggleButton unitsToggle = EditorUi.textToggle(texts.getString("units"), texts.getString("units"));
@@ -135,10 +143,18 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
             hardpoints.updateButtons();
             List<Target> targets = selected.stream().filter(i -> i.index() >= 0)
                     .map(i -> new Target(i.name(), i.index())).toList();
+            hardpointForm.setPlaceholder(texts.getString(isInUnitSelected() ? "hardpoints.in_unit.open"
+                    : "hardpoints.none"));
             hardpointForm.show(targets);
         });
+        hardpoints.list.view().addEventHandler(MouseEvent.MOUSE_CLICKED, event -> openInUnit());
+        hardpoints.list.view().addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER) openInUnit();
+        });
         hardpointForm.setOnRead(reading -> {
-            hardpoints.list.select(hardpointForm.targets().stream().map(Target::index).toList());
+            if (!isInUnitSelected()) {
+                hardpoints.list.select(hardpointForm.targets().stream().map(Target::index).toList());
+            }
             hardpointModel = hardpointForm.model() == null ? "" : hardpointForm.model().fields().stream()
                     .filter(f -> f.tag().equalsIgnoreCase(Tags.MODEL_TO_ATTACH)).map(Field::value).findFirst()
                     .orElse("");
@@ -223,6 +239,19 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
         return hardpointForm.isVisible();
     }
 
+    /** Whether the weapon of the unit itself is selected in the list of the hardpoints. */
+    private boolean isInUnitSelected() {
+        List<ObjectList.Item> selected = hardpoints.list.selected();
+        return selected.size() == 1 && selected.getFirst().index() == HardpointPanel.IN_UNIT;
+    }
+
+    /** The weapon of the unit itself consists of tags of the unit. */
+    private void openInUnit() {
+        if (!isInUnitSelected()) return;
+        showHardpoints(false);
+        form.goToTags(WEAPON_TAGS);
+    }
+
     private void showHardpoints(boolean shown) {
         unitsToggle.setSelected(!shown);
         hardpointsToggle.setSelected(shown);
@@ -284,6 +313,13 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
     public void find(boolean replace) {
         if (isForm() && isHardpoints() && !replace) hardpointForm.focusFilter();
         else super.find(replace);
+    }
+
+    @Override
+    public void recheck() {
+        super.recheck();
+        hardpointForm.refresh();
+        checkDelay.playFromStart();
     }
 
     @Override
@@ -355,7 +391,11 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
             items.add(new ObjectList.Item(all.get(index).name(), projectile.isEmpty() ? detail
                     : detail + " · " + projectile, index, faulty.contains(name.toLowerCase(Locale.ROOT))));
         }
-        hardpointsToggle.setText(texts.getString("hardpoints").formatted(names.size()));
+        if (!ownProjectiles.isEmpty()) {
+            items.add(new ObjectList.Item(texts.getString("hardpoints.in_unit"), texts.getString("hardpoints.in_unit.detail")
+                    .formatted(String.join(", ", ownProjectiles)), HardpointPanel.IN_UNIT, false));
+        }
+        hardpointsToggle.setText(texts.getString("hardpoints").formatted(items.size()));
         List<Target> units = form.targets();
         hardpoints.show(units.isEmpty() ? "" : units.getFirst().name(), items);
         // Those of another unit must not be edited by accident
@@ -365,8 +405,12 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
             targets = items.stream().filter(i -> i.index() >= 0).limit(1)
                     .map(i -> new Target(i.name(), i.index())).toList();
         }
+        hardpointForm.setPlaceholder(texts.getString(isInUnitSelected() ? "hardpoints.in_unit.open"
+                : "hardpoints.none"));
         hardpointForm.show(targets);
-        hardpoints.list.select(targets.stream().map(Target::index).toList());
+        if (!isInUnitSelected() || !targets.isEmpty()) {
+            hardpoints.list.select(targets.stream().map(Target::index).toList());
+        }
     }
 
     private void setNames(List<String> changed) {
@@ -492,19 +536,23 @@ public class UnitEditor extends ObjectEditor implements HardpointPanel.Actions {
 
     /** Calculates the summary and looks for problems of the shown unit. */
     private void check() {
-        if (disposed || !isForm() || form.targets().size() != 1) return;
+        if (disposed || !isForm()) return;
+        if (form.targets().size() != 1) {
+            ownProjectiles = List.of();
+            return;
+        }
         int current = ++request;
         String unitText = xml.codeArea().getText(), hardpointText = store.area().getText();
         Target target = form.targets().getFirst();
         List<String> wanted = names;
         FormModel shown = form.model();
         Map<String, String> tags = new HashMap<>();
+        shown.inherited().values().forEach(v -> tags.put(v.tag().toLowerCase(Locale.ROOT), v.value()));
         for (Field field : shown.fields()) {
-            String value = field.value().isEmpty() && field.inherited() != null ? field.inherited().value()
-                    : field.value();
-            if (!value.isEmpty()) tags.put(field.tag().toLowerCase(Locale.ROOT), value);
+            if (!field.value().isEmpty()) tags.put(field.tag().toLowerCase(Locale.ROOT), field.value());
         }
         UnitSummary.Values unitValues = new UnitSummary.Values(tags);
+        ownProjectiles = UnitSummary.ownProjectiles(unitValues);
         model = MODEL_TAGS.stream().map(unitValues::text).filter(v -> !v.isEmpty()).findFirst().orElse("");
         FormThread.runLong(() -> {
             // Something newer is waiting already

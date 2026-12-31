@@ -1,5 +1,6 @@
 package org.rawedit.unitseditor.components.copilot;
 
+import org.rawedit.unitseditor.agent.AgentLock;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -555,7 +556,8 @@ public class CopilotPanel extends BorderPane {
                 Button yes = new Button(bundle.getString("copilot.allow"));
                 yes.getStyleClass().add("accent");
                 Button no = new Button(bundle.getString("copilot.decline"));
-                VBox card = new VBox(8, text);
+                // Only the user may answer, not another agent
+                VBox card = AgentLock.lock(new VBox(8, text));
                 String content = call.arguments().optString("content");
                 if (!content.isBlank()) {
                     TextArea preview = new TextArea(content);

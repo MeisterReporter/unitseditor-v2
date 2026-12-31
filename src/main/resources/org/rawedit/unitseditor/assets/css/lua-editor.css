@@ -81,3 +81,15 @@
     -rtfx-underline-dash-array: 2 2 !important;
     -fx-font-weight: bold !important;
 }
+
+.problem {
+    -rtfx-underline-color: #c29e4a !important;
+    -rtfx-underline-width: 1px !important;
+    -rtfx-underline-dash-array: 3 2 !important;
+}
+
+.problem-error {
+    -rtfx-underline-color: #db5c5c !important;
+    -rtfx-underline-width: 1.5px !important;
+    -rtfx-underline-dash-array: 3 2 !important;
+}

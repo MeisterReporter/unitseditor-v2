@@ -16,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,7 +41,10 @@ public final class McpServer {
             these tools rather than directly, otherwise unsaved changes in the editor are missed. Look up XML tags and \
             Lua functions with lookup_docs instead of relying on memory: many published lists are wrong. Objects such as \
             units are found with find_object, read with get_object and changed with set_tag and remove_tag. A file of the mod replaces \
-            the game's file with the same path completely.""";
+            the game's file with the same path completely. list_problems shows what is wrong in the whole mod, unit_stats \
+            calculates health and damage. screenshot shows the editor or a file such as a model. Everything without a \
+            tool of its own can be reached like the user does it: list_ui, then click, set_value, press_key and drag. \
+            File dialogs of the system cannot be operated.""";
 
     private final Supplier<ToolBox> tools;
     private final McpAccess access;
@@ -210,8 +214,12 @@ public final class McpServer {
         JSONObject arguments = params.optJSONObject("arguments");
         ToolBox.Result result = box == null ? new ToolBox.Result(false, "No mod is open in Units Editor.")
                 : box.run("Agent", params.optString("name"), arguments == null ? new JSONObject() : arguments);
-        return new JSONObject().put("isError", !result.ok()).put("content", new JSONArray()
-                .put(new JSONObject().put("type", "text").put("text", result.text())));
+        JSONArray content = new JSONArray().put(new JSONObject().put("type", "text").put("text", result.text()));
+        if (result.picture() != null) {
+            content.put(new JSONObject().put("type", "image").put("mimeType", "image/png")
+                    .put("data", Base64.getEncoder().encodeToString(result.picture())));
+        }
+        return new JSONObject().put("isError", !result.ok()).put("content", content);
     }
 
     private static JSONObject result(Object id, JSONObject result) {

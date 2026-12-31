@@ -39,6 +39,7 @@ import org.commonmark.node.ThematicBreak;
 import org.commonmark.parser.Parser;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Shows Markdown with JavaFX nodes. Much lighter than a web view, so that it can follow an answer while it is written.
@@ -48,6 +49,7 @@ public class MarkdownView extends VBox {
     private static final Parser PARSER = Parser.builder().extensions(List.of(TablesExtension.create())).build();
 
     private String markdown = "";
+    private Consumer<String> onLink;
 
     public MarkdownView() {
         getStyleClass().add("markdown");
@@ -56,6 +58,11 @@ public class MarkdownView extends VBox {
     public MarkdownView(String markdown) {
         this();
         setMarkdown(markdown);
+    }
+
+    /** Makes links clickable. Without this they are plain text, because a model may write any address. */
+    public void setOnLink(Consumer<String> onLink) {
+        this.onLink = onLink;
     }
 
     public String getMarkdown() {
@@ -69,7 +76,7 @@ public class MarkdownView extends VBox {
         blocks(PARSER.parse(markdown), this);
     }
 
-    private static void blocks(org.commonmark.node.Node parent, VBox target) {
+    private void blocks(org.commonmark.node.Node parent, VBox target) {
         for (org.commonmark.node.Node n = parent.getFirstChild(); n != null; n = n.getNext()) {
             switch (n) {
                 case Heading h -> target.getChildren().add(flow(h, "md-heading", "md-h" + Math.min(h.getLevel(), 4)));
@@ -96,7 +103,7 @@ public class MarkdownView extends VBox {
         }
     }
 
-    private static void list(org.commonmark.node.Node list, VBox target, int number) {
+    private void list(org.commonmark.node.Node list, VBox target, int number) {
         VBox box = new VBox();
         box.getStyleClass().add("md-list");
         for (org.commonmark.node.Node n = list.getFirstChild(); n != null; n = n.getNext()) {
@@ -113,14 +120,14 @@ public class MarkdownView extends VBox {
         target.getChildren().add(box);
     }
 
-    private static TextFlow flow(org.commonmark.node.Node node, String... classes) {
+    private TextFlow flow(org.commonmark.node.Node node, String... classes) {
         TextFlow flow = new TextFlow();
         flow.getStyleClass().addAll(classes);
         inline(node, flow, false, false);
         return flow;
     }
 
-    private static void inline(org.commonmark.node.Node parent, TextFlow flow, boolean bold, boolean italic) {
+    private void inline(org.commonmark.node.Node parent, TextFlow flow, boolean bold, boolean italic) {
         for (org.commonmark.node.Node n = parent.getFirstChild(); n != null; n = n.getNext()) {
             switch (n) {
                 case org.commonmark.node.Text t -> text(flow, t.getLiteral(), bold, italic, null);
@@ -130,7 +137,15 @@ public class MarkdownView extends VBox {
                 case SoftLineBreak s -> text(flow, " ", bold, italic, null);
                 case HardLineBreak h -> text(flow, "\n", bold, italic, null);
                 case HtmlInline h -> text(flow, h.getLiteral(), bold, italic, "md-code");
-                case Link l -> inline(l, flow, bold, italic);
+                case Link l -> {
+                    int first = flow.getChildren().size();
+                    inline(l, flow, bold, italic);
+                    if (onLink == null) continue;
+                    for (Node part : flow.getChildren().subList(first, flow.getChildren().size())) {
+                        part.getStyleClass().add("md-link");
+                        part.setOnMouseClicked(e -> onLink.accept(l.getDestination()));
+                    }
+                }
                 default -> inline(n, flow, bold, italic);
             }
         }
@@ -176,7 +191,7 @@ public class MarkdownView extends VBox {
         return pane;
     }
 
-    private static Node table(TableBlock table) {
+    private Node table(TableBlock table) {
         GridPane grid = new GridPane();
         grid.getStyleClass().add("md-table");
         int[] row = {0};

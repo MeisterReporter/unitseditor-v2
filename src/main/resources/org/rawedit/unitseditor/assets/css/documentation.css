@@ -76,3 +76,19 @@ img.emoji {
     vertical-align: -0.1em;
     display: inline-block;
 }
+
+img {
+    max-width: 100%;
+    background-color: #2B2D30;
+    border-radius: 4px;
+}
+
+.back {
+    display: inline-block;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+a code {
+    color: inherit;
+}

@@ -27,7 +27,10 @@
 
 ### The way the game sees it
 - Files are found in the order the game loads them: your mod, the mods below it, Forces of Corruption, Empire at War, loose files before archives
-- **Game Files** searches everything that is loaded, including the content of archives. Files of the game are never changed: saving puts a copy into your mod
+- **Originals and game files** browses and searches everything that is loaded, including the content of archives. Files of the game are never changed: saving puts a copy into your mod
+- Names that lead to nothing are underlined, and resting the mouse on one shows what it stands for
+- **Problems of the mod** lists mistakes, missing names and files nothing uses, checked in the background
+- **Handbook** to browse or search: guides, tags by topic, allowed values, Lua and the files of the game
 - Shaders of the mod and the game are translated for the 3D view
 
 ### AI Copilot
@@ -37,6 +40,7 @@
 
 ### External agents
 - Claude Code and other agents that speak MCP get the same tools as the Copilot, working in the open editor
+- They can also take screenshots, list the problems of the mod, compare units and operate the interface like you do
 - Turn it on in **File → Settings → External agents**, which also shows the command to connect
 
 ### Mod Management

@@ -32,7 +32,7 @@ public final class EditorWorkspace implements Workspace {
         this.area = area;
     }
 
-    private static <T> T onFx(Callable<T> action) throws IOException {
+    static <T> T onFx(Callable<T> action) throws IOException {
         try {
             if (Platform.isFxApplicationThread()) return action.call();
             CompletableFuture<T> result = new CompletableFuture<>();
@@ -46,6 +46,7 @@ public final class EditorWorkspace implements Workspace {
             return result.get(60, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             if (e.getCause() instanceof IOException io) throw io;
+            if (e.getCause() instanceof ToolException tool) throw new IOException(tool.getMessage());
             throw new IOException(String.valueOf(e.getCause().getMessage()), e.getCause());
         } catch (TimeoutException e) {
             throw new IOException("The editor is busy, probably with a dialog that waits for the user.", e);

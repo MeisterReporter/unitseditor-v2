@@ -2,6 +2,13 @@ package org.rawedit.unitseditor.docs;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
+import org.rawedit.unitseditor.agent.XmlOutline;
+import org.rawedit.unitseditor.references.RefKind;
+import org.rawedit.unitseditor.references.Reference;
+import org.rawedit.unitseditor.references.ReferenceDocs;
+import org.rawedit.unitseditor.references.ReferenceLookup;
+import org.rawedit.unitseditor.references.ReferenceSource;
+import org.rawedit.unitseditor.references.References;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.docs.core.AbstractDocumentationProvider;
 import org.rawedit.unitseditor.docs.core.Completion;
@@ -13,12 +20,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,26 +44,17 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
     private static final Pattern NAME_ATTRIBUTE = Pattern.compile(
             "\\bname\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
 
-    private volatile Function<DocEntry, Collection<String>> projectNames = XmlDocumentation::identifiers;
+    private final Supplier<ReferenceSource> names;
 
-    /**
-     * Sets where the completion gets the names a tag may have as its value from, for example all units for a tag that
-     * names a unit. The function returns an empty collection for tags it does not know.
-     */
-    public void setProjectNames(Function<DocEntry, Collection<String>> projectNames) {
-        this.projectNames = projectNames;
+    public XmlDocumentation() {
+        this(References::current);
     }
 
     /**
-     * Names the project defines.
+     * @param names what the values of tags can name. It gives null as long as that is not known.
      */
-    private static Collection<String> identifiers(DocEntry tag) {
-        return switch (tag.valueKind()) {
-            case FACTION -> Instance.listFactionIdentifiers();
-            // Copied because another thread may be indexing
-            case OBJECT, OBJECTS -> List.copyOf(Instance.getUnitIdentifier().keySet());
-            default -> List.of();
-        };
+    XmlDocumentation(Supplier<ReferenceSource> names) {
+        this.names = names;
     }
 
     @Override
@@ -173,14 +170,14 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
                 return docs.lookup(lookup.name(), id).map(e -> List.of(builtIn(e, id))).orElse(List.of());
             }
             case KEY_TAG_VALUE -> {
-                List<DocumentationEntry> entries = new ArrayList<>();
+                List<DocumentationEntry> entries = new ArrayList<>(reference(text, location));
                 EnumDefinition.Value value = value(docs, location, lookup.name());
                 if (value != null) {
                     docs.entries().stream()
                             .filter(e -> e.kind() == DocKind.ENUM_VALUE && e.name().equals(value.name())
                                     && e.owner().equals(enumOf(docs, location).id()))
                             .findFirst().ifPresent(e -> entries.add(new DocumentationEntry(e.name(), KEY_TAG_VALUE,
-                                    docs.toMarkdown(e, null), null, -1, false)));
+                                    docs.toLinkedMarkdown(e, null), null, -1, false)));
                 }
                 entries.addAll(preferFile(super.find(lookup.name(), KEY_ATTRIBUTE_VALUE), file));
                 return entries;
@@ -195,8 +192,28 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
     }
 
     private static DocumentationEntry builtIn(DocEntry entry, String context) {
-        return new DocumentationEntry(entry.name(), KEY_TAG, DocsService.getInstance().toMarkdown(entry, context),
-                null, -1, false);
+        return new DocumentationEntry(entry.name(), KEY_TAG, DocLinks.page(entry, context), null, -1, false);
+    }
+
+    /**
+     * What the name at a position stands for, or that there is nothing of that name.
+     */
+    private List<DocumentationEntry> reference(String text, XmlScanner.Location location) {
+        ReferenceSource source = names.get();
+        String name = location.word();
+        if (source == null || !Reference.isName(name)) return List.of();
+        RefKind kind = ReferenceLookup.kindAt(text, location);
+        boolean expected = kind != null;
+        if (!expected || !source.exists(kind, name)) {
+            RefKind other = ReferenceLookup.guess(source, name);
+            if (other != null) kind = other;
+        }
+        if (kind == null) return List.of();
+        ReferenceDocs docs = new ReferenceDocs(source);
+        String description = docs.describe(kind, name);
+        if (description == null && expected && source.canCheck(kind)) description = docs.missing(kind);
+        return description == null ? List.of()
+                : List.of(new DocumentationEntry(name, KEY_TAG_VALUE, description, null, -1, false));
     }
 
     /**
@@ -301,13 +318,23 @@ public class XmlDocumentation extends AbstractDocumentationProvider {
                         value.name().length(), value.modes() == null ? "" : value.modes(), location.start(),
                         location.end(), value::text, value.isEawAdvancedOnly()));
             }
-        } else if (!prefix.isEmpty()) {
-            for (String value : projectNames.apply(tag)) {
-                String name = value.toLowerCase(Locale.ROOT);
-                if (name.contains(prefix)) {
-                    (name.startsWith(prefix) ? result : containing)
-                            .add(new Completion(value, location.start(), location.end()));
+        } else {
+            ReferenceSource source = names.get();
+            RefKind kind = source == null ? null : ReferenceLookup.kindAt(text, location);
+            if (kind != null) {
+                Set<String> without = new HashSet<>(otherItems(text, location));
+                String element = null;
+                if (tag.name().equalsIgnoreCase("Variant_Of_Existing_Type")) {
+                    // An object is based on one of the same type, and never on itself
+                    element = location.path().get(location.path().size() - 2);
+                    XmlOutline.Element object = XmlOutline.of(text).objects().stream()
+                            .filter(o -> o.start() <= pos && pos <= o.end()).findFirst().orElse(null);
+                    if (object != null && object.name() != null) without.add(object.name().toLowerCase(Locale.ROOT));
+                } else if (tag.name().toLowerCase(Locale.ROOT).contains("projectile")) {
+                    element = "Projectile";
                 }
+                return ReferenceLookup.complete(source, kind, prefix, element, without, location.start(),
+                        location.end());
             }
         }
         result.addAll(containing);

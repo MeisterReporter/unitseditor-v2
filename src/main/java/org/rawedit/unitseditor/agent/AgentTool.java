@@ -33,6 +33,18 @@ public final class AgentTool {
                             List<String> values) {
     }
 
+    /**
+     * @param text    the result for the model
+     * @param picture a PNG that belongs to it, or {@code null}
+     */
+    public record Output(String text, byte[] picture) {
+    }
+
+    /** An action with a picture as its result. */
+    public interface Viewer {
+        Output run(Arguments arguments) throws Exception;
+    }
+
     public interface Action {
         /**
          * @return the result for the model
@@ -46,7 +58,7 @@ public final class AgentTool {
     private final String description;
     private final Effect effect;
     private final List<Parameter> parameters = new ArrayList<>();
-    private Action action;
+    private Viewer action;
 
     public AgentTool(String name, Effect effect, String description) {
         this.name = name;
@@ -65,7 +77,12 @@ public final class AgentTool {
     }
 
     public AgentTool does(Action action) {
-        this.action = action;
+        this.action = arguments -> new Output(action.run(arguments), null);
+        return this;
+    }
+
+    public AgentTool shows(Viewer viewer) {
+        this.action = viewer;
         return this;
     }
 
@@ -101,6 +118,11 @@ public final class AgentTool {
      * Checks and converts the arguments and runs the tool.
      */
     public String run(JSONObject raw) throws Exception {
+        return call(raw).text;
+    }
+
+    /** Like {@link #run}, with the picture. */
+    public Output call(JSONObject raw) throws Exception {
         return action.run(prepare(raw));
     }
 

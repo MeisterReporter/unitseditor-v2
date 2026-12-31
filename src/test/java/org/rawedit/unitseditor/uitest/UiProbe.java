@@ -106,6 +106,20 @@ public final class UiProbe {
                 ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png", file);
                 return "saved " + file + " " + (int) image.getWidth() + "x" + (int) image.getHeight();
             }
+            case "/move" -> {
+                Window w = window(q);
+                Scene scene = w.getScene();
+                javafx.scene.robot.Robot robot = new javafx.scene.robot.Robot();
+                double x = w.getX() + scene.getX() + Double.parseDouble(q.get("x"));
+                double y = w.getY() + scene.getY() + Double.parseDouble(q.get("y"));
+                // A pointer that jumps gives no movement inside of the control
+                robot.mouseMove(x - 2, y);
+                Platform.runLater(() -> {
+                    robot.mouseMove(x, y);
+                    if (q.containsKey("click")) robot.mouseClick(MouseButton.PRIMARY);
+                });
+                return "moved";
+            }
             case "/size" -> {
                 Window w = window(q);
                 w.setWidth(Double.parseDouble(q.get("w")));

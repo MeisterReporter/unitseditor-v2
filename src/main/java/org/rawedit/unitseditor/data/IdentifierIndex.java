@@ -2,23 +2,18 @@ package org.rawedit.unitseditor.data;
 
 import org.apache.commons.io.FilenameUtils;
 import org.rawedit.logging.Logger;
+import org.rawedit.unitseditor.docs.XmlScanner;
 import org.rawedit.unitseditor.global.Tags;
 import org.rawedit.unitseditor.unit.UnitType;
-import org.xml.sax.Attributes;
-import org.xml.sax.InputSource;
-import org.xml.sax.Locator;
-import org.xml.sax.SAXException;
-import org.xml.sax.helpers.DefaultHandler;
+import org.rawedit.unitseditor.util.file.TextFile;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
 import java.io.File;
 import java.io.IOException;
-import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,8 +35,34 @@ public final class IdentifierIndex {
 
     private static final Logger log = Logger.getClientInstance();
 
-    /** Object kinds with a lookup of their own. */
-    public enum Kind {UNIT, HARDPOINT, PROJECTILE, FACTION}
+    /** Object kinds with a lookup of their own. An object can be of several kinds, e.g. a projectile is an object too. */
+    public enum Kind {
+        UNIT, HARDPOINT, PROJECTILE, FACTION,
+        /** Everything the game knows as a type of game object, also planets, particles and markers. */
+        OBJECT,
+        /** A named element inside an object. */
+        ABILITY,
+        SFX, SPEECH, MUSIC, MOVIE, CAMPAIGN, SURFACE_FX, LIGHTNING, BLOB_MATERIAL, TARGETING_PRIORITIES, TRADE_ROUTE, DECAL,
+        TRACK,
+        /** Named elements nothing refers to by its kind. */
+        OTHER
+    }
+
+    /** Elements with a list of their own. All other named ones directly below the root are game objects. */
+    private static final Map<String, Kind> OWN_LISTS = Map.ofEntries(
+            Map.entry("sfxevent", Kind.SFX), Map.entry("speechevent", Kind.SPEECH), Map.entry("musicevent", Kind.MUSIC),
+            Map.entry("hardpoint", Kind.HARDPOINT), Map.entry("faction", Kind.FACTION), Map.entry("movie", Kind.MOVIE),
+            Map.entry("campaign", Kind.CAMPAIGN), Map.entry("surfacefx", Kind.SURFACE_FX),
+            Map.entry("lightningeffect", Kind.LIGHTNING), Map.entry("material", Kind.BLOB_MATERIAL),
+            Map.entry("priority_set", Kind.TARGETING_PRIORITIES), Map.entry("traderoute", Kind.TRADE_ROUTE),
+            Map.entry("decal", Kind.DECAL), Map.entry("dynamictrack", Kind.TRACK),
+            Map.entry("commandbarcomponent", Kind.OTHER), Map.entry("mousepointer", Kind.OTHER),
+            Map.entry("lightsource", Kind.OTHER), Map.entry("tacticalcamera", Kind.OTHER),
+            Map.entry("traderouteline", Kind.OTHER), Map.entry("lensflare", Kind.OTHER));
+    /** Files whose named elements are no game objects, by their root. */
+    private static final Set<String> OTHER_ROOTS = Set.of("guidialogs", "weather_scenarios", "weathermodifies",
+            "blackmarketitems", "hero_clashes", "radarmap", "difficulty_adjustments", "starwars3dtextscroll",
+            "eventparams", "story");
 
     private record Definition(Kind kind, String name) {
     }
@@ -49,6 +70,8 @@ public final class IdentifierIndex {
     private final Map<File, Map<String, List<IdentifierEntry>>> byFile = new ConcurrentHashMap<>();
     private final Map<File, List<Definition>> definitions = new ConcurrentHashMap<>();
     private final Map<Kind, Map<String, List<File>>> byKind = new EnumMap<>(Kind.class);
+    /** The element of each object, e.g. {@code SpaceUnit}, by its key. */
+    private final Map<String, String> elements = new ConcurrentHashMap<>();
     /** Files that do not belong to the project but to the game or a base mod. */
     private final Set<File> baseFiles = ConcurrentHashMap.newKeySet();
     private final Map<String, List<IdentifierEntry>> base = new ConcurrentHashMap<>();
@@ -143,53 +166,48 @@ public final class IdentifierIndex {
         }
     }
 
-    private static void parseXml(File file, List<IdentifierEntry> entries, List<Definition> defined) {
-        DefaultHandler handler = new DefaultHandler() {
-            private Locator locator;
+    private record Named(XmlScanner.Element element, String name) {
+    }
 
-            @Override
-            public void setDocumentLocator(Locator locator) {
-                this.locator = locator;
-            }
-
-            @Override
-            public InputSource resolveEntity(String publicId, String systemId) {
-                // Never follow references out of a mod's file
-                return new InputSource(new StringReader(""));
-            }
-
-            @Override
-            public void startElement(String uri, String localName, String qName, Attributes attributes) {
-                String name = attributes.getValue("Name");
-                if (name == null) name = attributes.getValue("name");
-                if (name == null || name.isBlank()) return;
-                name = name.trim();
-                entries.add(new IdentifierEntry(name, locator != null ? locator.getLineNumber() : -1, file));
-                Kind kind = kindOf(qName);
-                if (kind != null) defined.add(new Definition(kind, name));
-            }
-
-            @Override
-            public void fatalError(org.xml.sax.SAXParseException e) throws SAXException {
-                throw e;
-            }
-        };
+    /**
+     * Collects all elements with a name. Like the game, it reads on behind mistakes that a normal parser refuses.
+     */
+    private void parseXml(File file, List<IdentifierEntry> entries, List<Definition> defined) {
+        String text;
         try {
-            SAXParserFactory factory = SAXParserFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.newSAXParser().parse(org.rawedit.unitseditor.util.file.TextFile.xml(file), handler);
-        } catch (ParserConfigurationException | IOException | SAXException e) {
-            // What was read before the error stays valid
-            log.warning("Cannot parse %s completely: %s".formatted(file.getAbsolutePath(), e.getMessage()));
+            text = TextFile.read(file).text();
+        } catch (IOException e) {
+            log.warning("Cannot read %s: %s".formatted(file.getAbsolutePath(), e.getMessage()));
+            return;
+        }
+        List<Named> found = new ArrayList<>();
+        XmlScanner.scan(text, element -> element.attributes().forEach((attribute, name) -> {
+            if (attribute.equalsIgnoreCase("Name") && !name.isBlank()) found.add(new Named(element, name.trim()));
+        }));
+        found.sort(Comparator.comparingInt(named -> named.element.start()));
+        int line = 1, position = 0;
+        for (Named named : found) {
+            for (; position < named.element.start(); position++) if (text.charAt(position) == '\n') line++;
+            entries.add(new IdentifierEntry(named.name, line, file));
+            for (Kind kind : kindsOf(named.element)) defined.add(new Definition(kind, named.name));
+            if (named.element.path().size() == 1) elements.put(IdentifierEntry.key(named.name), named.element.name());
         }
     }
 
-    private static Kind kindOf(String tag) {
-        if (UnitType.isType(tag)) return Kind.UNIT;
-        if (tag.equalsIgnoreCase(Tags.HARDPOINT)) return Kind.HARDPOINT;
-        if (tag.equalsIgnoreCase(Tags.PROJECTILE)) return Kind.PROJECTILE;
-        if (tag.equalsIgnoreCase(Tags.FACTION)) return Kind.FACTION;
-        return null;
+    private static Set<Kind> kindsOf(XmlScanner.Element element) {
+        String tag = element.name();
+        Set<Kind> kinds = EnumSet.noneOf(Kind.class);
+        if (UnitType.isType(tag)) kinds.add(Kind.UNIT);
+        if (tag.equalsIgnoreCase(Tags.HARDPOINT)) kinds.add(Kind.HARDPOINT);
+        if (tag.equalsIgnoreCase(Tags.PROJECTILE)) kinds.add(Kind.PROJECTILE);
+        if (tag.equalsIgnoreCase(Tags.FACTION)) kinds.add(Kind.FACTION);
+        List<String> path = element.path();
+        if (path.size() > 1) {
+            kinds.add(Kind.ABILITY);
+        } else if (path.size() == 1 && !OTHER_ROOTS.contains(path.getFirst().toLowerCase(Locale.ROOT))) {
+            kinds.add(OWN_LISTS.getOrDefault(tag.toLowerCase(Locale.ROOT), Kind.OBJECT));
+        }
+        return kinds;
     }
 
     // ---------
@@ -233,6 +251,17 @@ public final class IdentifierIndex {
         if (files == null) return List.of();
         List<File> own = files.stream().filter(f -> !baseFiles.contains(f)).toList();
         return own.isEmpty() ? files : own;
+    }
+
+    public boolean contains(Kind kind, String name) {
+        return byKind.get(kind).containsKey(name.trim());
+    }
+
+    /**
+     * The element that defines an object, e.g. {@code SpaceUnit}, or null.
+     */
+    public String elementOf(String name) {
+        return elements.get(IdentifierEntry.key(name));
     }
 
     /**

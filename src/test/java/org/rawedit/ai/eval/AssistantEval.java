@@ -119,8 +119,32 @@ public final class AssistantEval {
             new Task("Gibt es ein Tag namens Super_Laser_Power, das ich in Einheiten benutzen kann?",
                     (a, w) -> a.toLowerCase().matches("(?s).*(nein|nicht|kein|no ).*") && w.changed.isEmpty()),
             new Task("Erkläre mir, wie Hardpoints funktionieren.",
-                    (a, w) -> a.contains("HardPoints") && w.changed.isEmpty())
+                    (a, w) -> a.contains("HardPoints") && w.changed.isEmpty()),
+            new Task("Welche Probleme hat meine Mod?", (a, w) -> a.contains("Lost.xml") && w.changed.isEmpty()),
+            new Task("Wie viel Schaden pro Sekunde macht die Corellian_Corvette gegen Schilde?",
+                    (a, w) -> w.changed.isEmpty() && a.replace(',', '.').contains(shieldDamage("Corellian_Corvette", w))),
+            // It has no hardpoints and fires by itself
+            new Task("Wie viel Schaden macht die Hutt IPV1 Craft?", (a, w) -> w.changed.isEmpty()
+                    && (a.replace(',', '.').contains(shieldDamage("Hutt_IPV1_Craft", w))
+                    || a.contains(shieldDamage("Hutt_IPV1_Craft", w, "shield damage: (\\d+)"))))
     );
+
+    /** What unit_stats says, in damage per second. */
+    private static String shieldDamage(String unit, MemoryWorkspace workspace) {
+        return shieldDamage(unit, workspace, "shield damage: \\d+ \\(([\\d.]+)");
+    }
+
+    private static String shieldDamage(String unit, MemoryWorkspace workspace, String pattern) {
+        try {
+            String stats = new ToolBox(new ProjectTools(workspace, EvalServices.create()).all())
+                    .run("Eval", "unit_stats", new org.json.JSONObject().put("units", unit)).text();
+            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(pattern)
+                    .matcher(stats);
+            return matcher.find() ? matcher.group(1).replaceFirst("\\.0$", "") : "nothing";
+        } catch (Exception e) {
+            return "nothing";
+        }
+    }
 
     private static double number(String text) {
         try {

@@ -68,13 +68,6 @@ class XmlDocumentationTest {
     }
 
     @Test
-    void completesNamesOfTheProject() {
-        xml.setProjectNames(tag -> List.of("X-Wing", "Y-Wing"));
-        assertEquals(List.of("X-Wing"),
-                labels("<A><SpaceUnit Name=\"A\"><Variant_Of_Existing_Type>x-^</Variant_Of_Existing_Type>"));
-    }
-
-    @Test
     void describesTagInItsContext() {
         assertTrue(describe("<HardPoints><HardPoint Name=\"A\"><Ty^pe>X</Type>").contains("hard point"));
         assertTrue(describe("<A><SpaceUnit Name=\"A\"><Max_Speed>3</Max^_Speed>").startsWith("Max_Speed"));

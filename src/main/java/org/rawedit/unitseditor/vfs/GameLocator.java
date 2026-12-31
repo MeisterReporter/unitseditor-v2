@@ -241,6 +241,13 @@ public final class GameLocator {
         return tiers;
     }
 
+    /** Whether the tiers contain all of the game the project builds upon. */
+    public static boolean hasGame(Project project, List<DataTier> tiers) {
+        List<DataTier.Kind> needed = project.gameType() == GameType.FoC
+                ? List.of(DataTier.Kind.EAW, DataTier.Kind.FOC) : List.of(DataTier.Kind.EAW);
+        return tiers.stream().map(DataTier::kind).toList().containsAll(needed);
+    }
+
     // ---------
     // Helper --
     // ---------

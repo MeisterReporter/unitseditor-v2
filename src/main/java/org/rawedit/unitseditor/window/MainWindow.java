@@ -39,7 +39,6 @@ import org.rawedit.unitseditor.components.NotificationCenter;
 import org.rawedit.unitseditor.editor.EditorDestination;
 import org.rawedit.unitseditor.agent.AgentHub;
 import org.rawedit.unitseditor.agent.EditorServices;
-import org.rawedit.unitseditor.agent.EditorWorkspace;
 import org.rawedit.unitseditor.components.copilot.CopilotPanel;
 import org.rawedit.unitseditor.components.IslandsTitleBar;
 import org.rawedit.unitseditor.components.ProgressNotificationCenter;
@@ -66,11 +65,16 @@ import java.io.File;
 import org.fxmisc.richtext.CodeArea;
 import org.rawedit.javafx.DialogBuilder;
 import org.rawedit.logging.LoggingType;
-import org.rawedit.unitseditor.components.DocsPanel;
+import org.rawedit.unitseditor.components.HandbookView;
 import javafx.scene.control.Alert;
 import org.rawedit.unitseditor.Globals;
 import java.util.function.Consumer;
 import java.util.function.BiConsumer;
+import org.rawedit.unitseditor.components.ProblemsPanel;
+import org.rawedit.unitseditor.problems.ProblemService;
+import org.rawedit.unitseditor.docs.TagValidator.Severity;
+import org.rawedit.unitseditor.settings.Language;
+import java.util.ResourceBundle;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -114,7 +118,8 @@ public class MainWindow extends BaseWindow {
     private MenuItem scenicViewItem;
     @FXML
     private ToggleButton docsButton;
-    private DocsPanel docsPanel;
+    private HandbookView docsPanel;
+    private HandbookWindow handbookWindow;
     private RunBar runBar;
 
     @FXML
@@ -135,6 +140,12 @@ public class MainWindow extends BaseWindow {
     @FXML
     private ToggleButton terminalButton;
     private TerminalConsole terminalConsole;
+    @FXML
+    private ToggleButton problemsButton;
+    @FXML
+    private Button problemsStatus;
+    private ProblemService problems;
+    private ProblemsPanel problemsPanel;
     private Node leftPanel;
     private double leftWidth = 300;
     // Main Window
@@ -172,10 +183,12 @@ public class MainWindow extends BaseWindow {
     private final BiConsumer<File, EditorDestination<?>> openEditorListener = this::openEditor;
     private final BiConsumer<File, String> forceOpenEditorListener = this::forceOpenEditor;
     private final Consumer<Boolean> closeSidePanelListener = this::closeCurrentSidePanel;
+    private final Consumer<String> handbookListener = this::openHandbook;
     private final Consumer<List<File>> filesChangedListener =
             files -> Platform.runLater(() -> {
                 projectExplorer.filesChanged(files);
                 tabPane.filesChanged(files);
+                tabPane.recheck();
                 if (gameFiles != null && gameFiles.isVisible()) gameFiles.search();
             });
 
@@ -218,6 +231,7 @@ public class MainWindow extends BaseWindow {
         Instance.addForceOpenEditorListener(forceOpenEditorListener);
         Instance.addCloseSidePanelListener(closeSidePanelListener);
         Instance.addFilesChangedListener(filesChangedListener);
+        Instance.addHandbookListener(handbookListener);
         // Initialize UI
         projectExplorer.setRootDirectory(Instance.project.data());
         projectExplorer.setContextMenuSupplier(this::createProjectExplorerContextMenu);
@@ -234,8 +248,12 @@ public class MainWindow extends BaseWindow {
         notificationItem.button().setOnAction(e ->
                 openRightPanel(notificationItem.button(), notificationItem.content()));
         mainRightSidebar.getChildren().addFirst(notificationItem.button());
+        // Problems of the mod
+        problems = new ProblemService();
+        problems.resultProperty().addListener((obs, old, result) -> showProblemCount(result));
+        showProblemCount(problems.resultProperty().get());
         // Copilot
-        AgentHub.open(new EditorWorkspace(tabPane), new EditorServices(runBar));
+        AgentHub.open(tabPane, new EditorServices(runBar, problems));
         String problem = AgentHub.applySettings();
         if (problem != null) log.warning("The agent interface is not available: " + problem);
         copilot = new CopilotPanel();
@@ -267,7 +285,10 @@ public class MainWindow extends BaseWindow {
             Instance.removeForceOpenEditorListener(forceOpenEditorListener);
             Instance.removeCloseSidePanelListener(closeSidePanelListener);
             Instance.removeFilesChangedListener(filesChangedListener);
+            Instance.removeHandbookListener(handbookListener);
+            if (handbookWindow != null) handbookWindow.close();
             AgentHub.close();
+            problems.close();
             IconManager.clearCache();
             systemMonitor.dispose();
             if (terminalConsole != null) terminalConsole.dispose();
@@ -388,7 +409,10 @@ public class MainWindow extends BaseWindow {
 
     @FXML
     private void toggleDocs() {
-        if (docsPanel == null) docsPanel = new DocsPanel();
+        if (docsPanel == null) docsPanel = new HandbookView(id -> {
+            if (rightPanel == docsPanel) toggleDocs();
+            handbookWindow = HandbookWindow.open(id);
+        });
         setPanel(SidebarItem.RIGHT, docsButton, docsPanel);
     }
 
@@ -398,7 +422,14 @@ public class MainWindow extends BaseWindow {
         Editor editor = tabPane.currentEditor();
         String word = editor == null || editor.codeArea() == null ? "" : editor.codeArea().getSelectedText();
         if (rightPanel == null || rightPanel != docsPanel) toggleDocs();
-        docsPanel.show(word.contains("\n") ? "" : word);
+        docsPanel.search(word.contains("\n") ? "" : word);
+    }
+
+    /** Shows a page of the handbook, in its window if that is open. */
+    private void openHandbook(String id) {
+        if (handbookWindow != null && handbookWindow.show(id)) return;
+        if (docsPanel == null || rightPanel != docsPanel) toggleDocs();
+        docsPanel.open(id);
     }
 
     @FXML
@@ -481,6 +512,7 @@ public class MainWindow extends BaseWindow {
         svg.setOpacity(0.66);
         settingsButton.setGraphic(svg);
         settingsButton.setStyle("-fx-padding: 4px");
+        settingsButton.setTooltip(new Tooltip(bundle.getString("menu.file.program_settings")));
         settingsButton.setOnAction(this::openProgramSettings);
 
         runBar = new RunBar(Instance.project, tabPane::saveAll);
@@ -537,6 +569,29 @@ public class MainWindow extends BaseWindow {
             terminalConsole = new TerminalConsole();
         }
         openBottomPanel(terminalButton, terminalConsole);
+    }
+
+    @FXML
+    private void toggleProblems() {
+        if (problemsPanel == null) problemsPanel = new ProblemsPanel(problems);
+        openBottomPanel(problemsButton, problemsPanel);
+    }
+
+    private void showProblemCount(ProblemService.Result result) {
+        ResourceBundle docs = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/editors/docs",
+                Language.getLocale(), getClass().getClassLoader());
+        problemsStatus.setVisible(result.problems() != null);
+        if (result.problems() == null) return;
+        long errors = result.problems().stream().filter(p -> p.severity() == Severity.ERROR).count();
+        long warnings = result.problems().stream().filter(p -> p.severity() == Severity.WARNING).count();
+        List<String> parts = new ArrayList<>();
+        if (errors > 0) parts.add(docs.getString("problems.errors").formatted(errors));
+        if (warnings > 0) parts.add(docs.getString("problems.warnings").formatted(warnings));
+        problemsStatus.setText(docs.getString("problems.status").formatted(parts.isEmpty()
+                ? docs.getString("problems.status.none") : String.join(", ", parts)));
+        problemsStatus.setTooltip(new Tooltip(docs.getString("problems.status.tooltip")));
+        problemsStatus.getStyleClass().removeAll("status-error", "status-warning", "status-ok");
+        problemsStatus.getStyleClass().add(errors > 0 ? "status-error" : warnings > 0 ? "status-warning" : "status-ok");
     }
 
     private void toggleEditorButton(ActionEvent actionEvent) {
@@ -650,6 +705,8 @@ public class MainWindow extends BaseWindow {
         ProgramSettingsWindow.open(page, () -> {
             showCopilotButton();
             copilot.updateModel();
+            problems.later();
+            tabPane.recheck();
         });
     }
 

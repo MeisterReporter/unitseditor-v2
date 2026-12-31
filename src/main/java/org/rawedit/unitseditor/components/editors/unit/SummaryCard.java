@@ -51,7 +51,8 @@ public final class SummaryCard extends FlowPane {
     public void show(UnitSummary summary, String armor, String shieldType) {
         health.setText(format(summary.health()));
         hardpoints.setText(format(summary.hardpoints()));
-        weaponTip.setText(texts.getString("summary.weapons").formatted(summary.weapons()));
+        weaponTip.setText(texts.getString("summary.weapons").formatted(summary.weapons())
+                + (summary.ownWeapon() ? "\n" + texts.getString("summary.own_weapon") : ""));
         hull.setText(format(summary.hull()));
         shield.setText(format(summary.shield()));
         energy.setText(format(summary.energy()));

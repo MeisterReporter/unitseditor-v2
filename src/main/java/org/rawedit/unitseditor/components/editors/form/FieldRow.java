@@ -101,6 +101,10 @@ final class FieldRow extends VBox {
             title.setText(field.value());
             EditorUi.setShown(children, !field.children().isEmpty());
         }
+        name.getStyleClass().removeAll("error", "warning");
+        field.findings().stream().map(TagValidator.Finding::severity).min(java.util.Comparator.naturalOrder())
+                .filter(s -> s != TagValidator.Severity.INFO).ifPresent(s -> name.getStyleClass()
+                        .add(s == TagValidator.Severity.ERROR ? "error" : "warning"));
         List<Node> lines = field.findings().stream().<Node>map(f -> problem(f, problemTexts)).toList();
         problems.getChildren().setAll(lines);
         EditorUi.setShown(problems, !lines.isEmpty());
@@ -111,7 +115,12 @@ final class FieldRow extends VBox {
         label.setWrapText(true);
         label.setMinHeight(Region.USE_PREF_SIZE);
         label.getStyleClass().add("form-problem");
-        if (finding.severity() == TagValidator.Severity.WARNING) label.getStyleClass().add("warning");
+        switch (finding.severity()) {
+            case ERROR -> label.getStyleClass().add("error");
+            case WARNING -> label.getStyleClass().add("warning");
+            case INFO -> {
+            }
+        }
         return label;
     }
 

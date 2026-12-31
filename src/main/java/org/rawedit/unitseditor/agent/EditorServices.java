@@ -1,5 +1,10 @@
 package org.rawedit.unitseditor.agent;
 
+import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
+import java.nio.file.Path;
+import java.util.ResourceBundle;
+import org.rawedit.unitseditor.problems.ProblemService;
 import org.rawedit.unitseditor.Instance;
 import org.rawedit.unitseditor.components.RunBar;
 import org.rawedit.unitseditor.docs.ProjectValidator;
@@ -16,9 +21,24 @@ import java.util.Locale;
 public final class EditorServices implements AgentServices {
 
     private final RunBar run;
+    private final ProblemService problems;
 
-    public EditorServices(RunBar run) {
+    public EditorServices(RunBar run, ProblemService problems) {
         this.run = run;
+        this.problems = problems;
+    }
+
+    @Override
+    public List<String> modProblems() throws Exception {
+        ResourceBundle texts = ResourceBundle.getBundle("org/rawedit/unitseditor/bundle/editors/docs", Locale.US,
+                getClass().getClassLoader());
+        Path data = Instance.project.data().toPath();
+        List<String> lines = new ArrayList<>(problems.check().get(2, TimeUnit.MINUTES).stream().map(p ->
+                "%s: %s%s: %s".formatted(p.severity(),
+                p.file().toPath().startsWith(data) ? data.relativize(p.file().toPath()).toString().replace('\\', '/')
+                        : p.file().getPath(), p.line() > 0 ? ":" + p.line() : "", p.message(texts))).toList());
+        if (problems.isUnusedUnknown()) lines.add("INFO: " + texts.getString("problems.unused_unknown"));
+        return lines;
     }
 
     @Override
@@ -28,8 +48,9 @@ public final class EditorServices implements AgentServices {
 
     @Override
     public List<String> problems(File file, String text) {
-        return file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")
-                ? AgentDocs.lines(ProjectValidator.validate(text), text) : List.of();
+        String name = file.getName().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".lua")) return AgentDocs.lines(ProjectValidator.validateLua(text), text);
+        return name.endsWith(".xml") ? AgentDocs.lines(ProjectValidator.validate(text), text) : List.of();
     }
 
     @Override
